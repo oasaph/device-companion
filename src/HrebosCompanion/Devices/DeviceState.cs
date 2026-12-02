@@ -4,12 +4,13 @@ using System.IO;
 namespace Hrebos
 {
     public enum MouseConnectionState { Unknown, ReceiverMissing, ReceiverUnavailable, MouseOffline, MouseOnline }
-    public enum MouseTransport { Unknown, WirelessReceiver, UsbCable }
+    public enum MouseTransport { Unknown, WirelessReceiver, UsbCable, Bluetooth }
     public struct ConnectionReading
     {
         public string ModelId;
         public MouseConnectionState State;
         public MouseTransport Transport;
+        public string PhysicalId;
         public DateTime ObservedAt;
     }
 

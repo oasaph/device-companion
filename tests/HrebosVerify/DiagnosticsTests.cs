@@ -130,6 +130,10 @@ namespace Hrebos
             Check(root.GetProperty("Dpi").ValueKind == JsonValueKind.Null && root.GetProperty("PollingCode").GetInt32() == 0 &&
                 root.GetProperty("Transport").GetString() == "Unknown" && root.GetProperty("BatteryPercent").GetInt32() == -1 &&
                 !root.GetProperty("TelemetryCurrent").GetBoolean() && root.GetProperty("Timeline").GetArrayLength() == 0, "missing snapshot fabricated telemetry");
+            using JsonDocument bluetooth = JsonDocument.Parse(new DiagnosticsState().CreateSupportJson(
+                new CompanionSettings(), null, new BatteryReading { Percent = -1 }, 0, false, MouseTransport.Bluetooth));
+            Check(bluetooth.RootElement.GetProperty("Transport").GetString() == "Bluetooth",
+                "Bluetooth input-only transport is retained without a snapshot");
         }
     }
 }

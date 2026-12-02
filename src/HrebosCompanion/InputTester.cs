@@ -25,7 +25,7 @@ namespace Hrebos
         private readonly TesterTelemetry telemetry = new TesterTelemetry();
         private readonly TextBlock dpiStatus = Ui.Text(""), wheelStatus = Ui.Text(""), movementStatus = Ui.Text("");
         private bool dpiAvailable, shownDpi, shownMoving, systemMotion;
-        private bool wired;
+        private bool wired, bluetoothInput;
         private long preferenceCheck;
         private readonly TextBlock status = Ui.Text("");
         private readonly TextBlock warning = Ui.Text("", foreground: Ui.Warning);
@@ -105,11 +105,11 @@ namespace Hrebos
             if (dirty || preferencesChanged || telemetry.DpiActive(now) != shownDpi || telemetry.Moving(now) != shownMoving || state.HasLongHold(now) != shownLongHold || projection.RecentButtons(now) != shownRecentMask || projection.WheelDirection(now) != shownWheelDirection) RenderState();
         }
 
-        internal void UpdateDpiContext(bool available, int stage, bool cable)
+        internal void UpdateDpiContext(bool available, int stage, bool cable, bool bluetooth = false)
         {
-            bool changed = dpiAvailable != available || wired != cable;
+            bool changed = dpiAvailable != available || wired != cable || bluetoothInput != bluetooth;
             if (!pageActive || telemetry.Stage == 0 || wired != cable) telemetry.SetBaseline(stage);
-            dpiAvailable = available; wired = cable;
+            dpiAvailable = available; wired = cable; bluetoothInput = bluetooth;
             if (changed) { dirty = true; if (!pageActive) RenderState(); }
         }
         internal void ObserveDpiStage(int stage)
@@ -258,7 +258,7 @@ namespace Hrebos
             shownMoving = IsTesting && telemetry.Moving(now());
             model.SetDpiActivity(shownDpi);
             floor.SetOffset(telemetry.FloorX, telemetry.FloorY, animateFloor.IsChecked == true && systemMotion);
-            dpiStatus.Text = !dpiAvailable ? L.Get("Views.Tester.DpiUnavailable")
+            dpiStatus.Text = !dpiAvailable ? L.Get(bluetoothInput ? "Views.Tester.DpiUnavailableBluetooth" : "Views.Tester.DpiUnavailable")
                 : L.Get(telemetry.PreviousStage > 0
                     ? (wired ? "Views.Tester.DpiChangedCable" : "Views.Tester.DpiChanged")
                     : (wired ? "Views.Tester.DpiCable" : "Views.Tester.Dpi"), telemetry.Stage, telemetry.DpiEvents, telemetry.PreviousStage);

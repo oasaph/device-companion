@@ -4,7 +4,7 @@ using System.IO;
 
 namespace Hrebos
 {
-    internal enum HidBus { Usb, Other }
+    internal enum HidBus { Usb, Bluetooth, Other }
     internal sealed record HidEndpoint(string NativePath, string PhysicalId, HidBus Bus,
         ushort VendorId, ushort ProductId, ushort Revision, int InterfaceNumber,
         ushort UsagePage, ushort Usage, byte ReportId, int InputPayloadBytes,
@@ -16,6 +16,12 @@ namespace Hrebos
     {
         IReadOnlyList<HidEndpoint> Enumerate();
         IHidReportTransport Open(HidEndpoint endpoint);
+    }
+    // Optional capability: standard HID input collections on a Bluetooth link.
+    // These expose no vendor control collection, so they are discovery-only.
+    internal interface IBluetoothInputDiscovery
+    {
+        IReadOnlyList<PeripheralInputIdentity> EnumerateBluetoothInputs();
     }
     internal interface IHidReportTransport : IDisposable
     {

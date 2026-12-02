@@ -28,6 +28,23 @@ namespace Hrebos
             return model != null;
         }
 
+        // Bluetooth HID input is discovery-only: it has no vendor control
+        // collection, so it can bind the input tester but not a settings session.
+        internal bool TryDiscoverBluetoothInput(out PeripheralDefinition model, out PeripheralInputIdentity input)
+        {
+            model = null;
+            input = null;
+            if (!(backend is IBluetoothInputDiscovery discovery)) return false;
+            foreach (PeripheralInputIdentity candidate in discovery.EnumerateBluetoothInputs())
+            {
+                if (!TryMatchInput(candidate, out PeripheralDefinition match, out MouseTransport transport) ||
+                    transport != MouseTransport.Bluetooth) continue;
+                if (model != null) { model = null; input = null; return false; }
+                model = match; input = candidate;
+            }
+            return model != null;
+        }
+
         // Never use registration order to resolve overlapping model identities.
         internal bool TryMatch(HidEndpoint endpoint, out PeripheralCandidate match)
         {

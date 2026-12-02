@@ -65,6 +65,7 @@ namespace Hrebos
         private MouseConnectionState connection = MouseConnectionState.Unknown;
         private MouseTransport transport = MouseTransport.Unknown;
         private string connectionModelId;
+        private string connectionPhysicalId;
         private bool current, stale = true, hardwareDirty, profileDirty, filling, savingLive, busy, confirming, writing, reloadEditor;
         private bool exiting, closing, testing, started, lowNotified;
         private int displayedStage, trayStage = -1, trayPercent = -2;
@@ -95,7 +96,7 @@ namespace Hrebos
             live.IsChecked = settings.LiveUpdates; interval.Value = settings.ReconciliationSeconds;
             mappings.IsChecked = settings.Enabled; feedback.IsChecked = settings.ProfileFeedback; threshold.Value = settings.LowBatteryThreshold;
             profiles = new ProfileEditor(settings.Profiles); historyView = new BatteryHistoryView(history);
-            diagnosticsView = new DiagnosticsView(diagnostics, () => diagnostics.CreateSupportJson(settings, current ? snapshot : null, battery, displayedStage, current), () => Refresh(false));
+            diagnosticsView = new DiagnosticsView(diagnostics, () => diagnostics.CreateSupportJson(settings, current ? snapshot : null, battery, displayedStage, current, transport), () => Refresh(false));
             refresh = Ui.Button(L.Get("Shell.Refresh"), async () => await Refresh(false));
             reload = Ui.Button(L.Get("Shell.Reload"), async () => { if (!hardwareDirty || await this.dialogs.Confirm(this, L.Get("Shell.DiscardTitle"), L.Get("Shell.DiscardBody"), L.Get("Shell.DiscardReload"))) await Refresh(true); });
             apply = Ui.Button(L.Get("Shell.Apply"), async () => await ApplyHardware()); Ui.Primary(apply);

@@ -44,6 +44,12 @@ namespace Hrebos
         private MouseConnectionState connectionState;
         private MouseTransport connectionTransport;
         private string connectionModelId;
+        private string connectionPhysicalId;
+        // Worker-only Bluetooth input fallback. The BLE mode exposes no vendor
+        // control collection, so it never owns an IPeripheralDriver.
+        private string bluetoothModelId;
+        private string bluetoothPhysicalId;
+        private bool bluetoothFallback;
 
         public event Action<MouseSnapshot> SnapshotReceived;
         public event Action<int> StageChanged;
@@ -238,14 +244,38 @@ namespace Hrebos
                 if (request != null && request.ReselectTransport) CloseDevice();
                 if (device == null)
                 {
-                    PublishConnection(new ConnectionReading { State = MouseConnectionState.Unknown, ObservedAt = DateTime.UtcNow });
-                    device = registry.Open();
-                    activeModel = device.Model;
-                    device.StageChanged += OnStageChanged;
-                    device.BatteryChanged += OnBatteryChanged;
-                    device.ConnectionChanged += OnConnectionChanged;
+                    if (bluetoothFallback && registry.TryDiscoverBluetoothInput(out PeripheralDefinition activeBluetooth, out PeripheralInputIdentity activeInput))
+                    {
+                        UseBluetooth(activeBluetooth, activeInput);
+                        return;
+                    }
+                    bluetoothFallback = false;
+                    try
+                    {
+                        device = registry.Open();
+                        bluetoothModelId = null; bluetoothPhysicalId = null;
+                        activeModel = device.Model;
+                        device.StageChanged += OnStageChanged;
+                        device.BatteryChanged += OnBatteryChanged;
+                        device.ConnectionChanged += OnConnectionChanged;
+                    }
+                    catch (ReceiverNotFoundException) when (registry.TryDiscoverBluetoothInput(out PeripheralDefinition foundModel, out PeripheralInputIdentity foundInput))
+                    {
+                        UseBluetooth(foundModel, foundInput);
+                        return;
+                    }
                 }
                 result = request == null ? device.ReadSnapshot() : request.Execute(device);
+                // A receiver can stay enumerated while the mouse is switched to
+                // Bluetooth. Prefer Bluetooth input only after the control channel
+                // fails to report the mouse online.
+                if (result == null && device.Connection.State != MouseConnectionState.MouseOnline &&
+                    registry.TryDiscoverBluetoothInput(out PeripheralDefinition bluetoothModel, out PeripheralInputIdentity bluetoothInput))
+                {
+                    CloseDevice();
+                    UseBluetooth(bluetoothModel, bluetoothInput);
+                    return;
+                }
                 lastSnapshotAt = ElapsedMilliseconds;
                 if (result != null && !IsStopping())
                 {
@@ -311,25 +341,43 @@ namespace Hrebos
 
         private void PublishConnection(ConnectionReading reading)
         {
-            if (hasConnectionReading && connectionState == reading.State && connectionTransport == reading.Transport && connectionModelId == reading.ModelId) return;
+            if (hasConnectionReading && connectionState == reading.State && connectionTransport == reading.Transport &&
+                connectionModelId == reading.ModelId && connectionPhysicalId == reading.PhysicalId) return;
             hasConnectionReading = true;
             connectionState = reading.State;
             connectionTransport = reading.Transport;
             connectionModelId = reading.ModelId;
+            connectionPhysicalId = reading.PhysicalId;
             if (!IsStopping()) Raise(ConnectionChanged, reading);
+        }
+
+        private void UseBluetooth(PeripheralDefinition model, PeripheralInputIdentity input)
+        {
+            bluetoothFallback = true;
+            bluetoothModelId = model.Id;
+            bluetoothPhysicalId = input.PhysicalId;
+            activeModel = model;
+            reconnectAt = ElapsedMilliseconds + 3000;
+            PublishConnection(new ConnectionReading {
+                State = MouseConnectionState.MouseOnline, ModelId = model.Id,
+                Transport = MouseTransport.Bluetooth, PhysicalId = bluetoothPhysicalId, ObservedAt = DateTime.UtcNow });
         }
 
         private void Disconnect(Exception error)
         {
-            MouseTransport failedTransport = device == null ? MouseTransport.Unknown : device.Transport;
-            string failedModelId = device?.Model.Id;
+            bool bluetooth = device == null && bluetoothModelId != null;
+            MouseTransport failedTransport = device == null ? (bluetooth ? MouseTransport.Bluetooth : MouseTransport.Unknown) : device.Transport;
+            string failedModelId = device?.Model.Id ?? bluetoothModelId;
+            string failedPhysicalId = device == null ? bluetoothPhysicalId : null;
             CloseDevice();
             refreshDue = false;
             reconnectAt = ElapsedMilliseconds + 3000;
+            bluetoothModelId = null; bluetoothPhysicalId = null; bluetoothFallback = false;
+            if (bluetooth) activeModel = null;
             PublishConnection(new ConnectionReading {
-                State = failedTransport == MouseTransport.UsbCable ? MouseConnectionState.MouseOffline :
+                State = failedTransport == MouseTransport.UsbCable || failedTransport == MouseTransport.Bluetooth ? MouseConnectionState.MouseOffline :
                     error is ReceiverNotFoundException ? MouseConnectionState.ReceiverMissing : MouseConnectionState.ReceiverUnavailable,
-                ModelId = failedModelId, Transport = failedTransport, ObservedAt = DateTime.UtcNow });
+                ModelId = failedModelId, Transport = failedTransport, PhysicalId = failedPhysicalId, ObservedAt = DateTime.UtcNow });
             if (!IsStopping()) Raise(Unavailable, error.Message);
         }
 

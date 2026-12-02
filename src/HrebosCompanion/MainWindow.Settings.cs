@@ -92,19 +92,19 @@ namespace Hrebos
         private void HardwareEdited() { if (filling) return; hardwareDirty = editorSnapshot == null || stage.Value != displayedStage || rate.SelectedIndex + 1 != editorSnapshot.PollingCode; if (editorSnapshot != null) for (int i = 0; i < dpi.Length; i++) hardwareDirty |= dpi[i].Value != editorSnapshot.Dpi[i]; UpdateActions(); }
         private void UpdateActions()
         {
-            tester.UpdateDpiContext(settings.LiveUpdates && current && snapshot != null && snapshot.SupportsDpiNotifications && connection == MouseConnectionState.MouseOnline, displayedStage, transport == MouseTransport.UsbCable);
-            apply.IsEnabled = !busy && !confirming && experimental.IsChecked == true && hardwareDirty && EditorMatches(); refresh.IsEnabled = reload.IsEnabled = !busy && !confirming;
-            bool editable = !writing && HasCapability(PeripheralCapabilities.Settings);
+            tester.UpdateDpiContext(settings.LiveUpdates && current && snapshot != null && snapshot.SupportsDpiNotifications && connection == MouseConnectionState.MouseOnline, displayedStage, transport == MouseTransport.UsbCable, transport == MouseTransport.Bluetooth);
+            apply.IsEnabled = !busy && !confirming && experimental.IsChecked == true && hardwareDirty && EditorMatches(); refresh.IsEnabled = !busy && !confirming; reload.IsEnabled = !busy && !confirming && transport != MouseTransport.Bluetooth;
+            bool editable = !writing && transport != MouseTransport.Bluetooth && HasCapability(PeripheralCapabilities.Settings);
             foreach (var field in dpi) field.IsEnabled = editable && HasCapability(PeripheralCapabilities.Dpi);
             stage.IsEnabled = editable && HasCapability(PeripheralCapabilities.Dpi); rate.IsEnabled = editable && HasCapability(PeripheralCapabilities.Polling); experimental.IsEnabled = editable;
-            batteryMetric.IsVisible = HasCapability(PeripheralCapabilities.Battery);
-            dpiMetric.IsVisible = stagesCard.IsVisible = HasCapability(PeripheralCapabilities.Dpi);
-            pollingMetric.IsVisible = HasCapability(PeripheralCapabilities.Polling);
-            customizeButton.IsEnabled = HasCapability(PeripheralCapabilities.Settings);
+            batteryMetric.IsVisible = transport != MouseTransport.Bluetooth && HasCapability(PeripheralCapabilities.Battery);
+            dpiMetric.IsVisible = stagesCard.IsVisible = transport != MouseTransport.Bluetooth && HasCapability(PeripheralCapabilities.Dpi);
+            pollingMetric.IsVisible = transport != MouseTransport.Bluetooth && HasCapability(PeripheralCapabilities.Polling);
+            customizeButton.IsEnabled = transport != MouseTransport.Bluetooth && HasCapability(PeripheralCapabilities.Settings);
             tester.IsEnabled = HasCapability(PeripheralCapabilities.InputTester);
             saveProfiles.IsEnabled = PlatformServices.Current.SupportsMappings && profileDirty;
             toggleMappings.IsEnabled = PlatformServices.Current.SupportsMappings;
-            if (!writing) hardwareStatus.Text = PlatformServices.Current.RequiresContinuousSessionForWrites && !settings.LiveUpdates ? L.Get("Desktop.LinuxWriteNeedsLive") : !HasCapability(PeripheralCapabilities.Settings) ? L.Get("Shell.UnsupportedSettings") : !current ? L.Get("Shell.NeedFresh") : snapshot == null || !snapshot.Model.SupportsSettingsWrites(snapshot.Transport, snapshot.Firmware) ? L.Get("Shell.UnverifiedFirmware") : editorSnapshot == null ? L.Get("Shell.UnsupportedSettings") : stale ? L.Get("Shell.Reconciling") : hardwareDirty && !EditorMatches() ? L.Get("Shell.ChangedWhileEditing") : hardwareDirty ? L.Get("Shell.HardwareUnsaved") : L.Get("Shell.HardwareSynced");
+            if (!writing) hardwareStatus.Text = transport == MouseTransport.Bluetooth && !current ? L.Get("Shell.BluetoothNoSettings") : PlatformServices.Current.RequiresContinuousSessionForWrites && !settings.LiveUpdates ? L.Get("Desktop.LinuxWriteNeedsLive") : !HasCapability(PeripheralCapabilities.Settings) ? L.Get("Shell.UnsupportedSettings") : !current ? L.Get("Shell.NeedFresh") : snapshot == null || !snapshot.Model.SupportsSettingsWrites(snapshot.Transport, snapshot.Firmware) ? L.Get("Shell.UnverifiedFirmware") : editorSnapshot == null ? L.Get("Shell.UnsupportedSettings") : stale ? L.Get("Shell.Reconciling") : hardwareDirty && !EditorMatches() ? L.Get("Shell.ChangedWhileEditing") : hardwareDirty ? L.Get("Shell.HardwareUnsaved") : L.Get("Shell.HardwareSynced");
             UpdateFreshness();
         }
         private async Task ApplyHardware()

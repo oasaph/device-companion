@@ -14,10 +14,12 @@ namespace Hrebos
     {
         private const string Control = @"\\?\hid#vid_a8a5&pid_2255&mi_02#control";
         private const string Input = @"\\?\hid#vid_a8a5&pid_2255&mi_00#mouse";
+        private const string Bluetooth = @"\\?\HID#{00001812-0000-1000-8000-00805F9B34FB}_Dev_VID&012717_PID&32B0_REV&2410_C6118A933E6B&Col01\9&3A406278&0&0000#{4d1e55b2-f16f-11cf-88cb-001111000030}";
         internal static void Run()
         {
             TestCases.Run("windows-hid.discovery.selection", Selection);
             TestCases.Run("windows-hid.discovery.input-fields", InputFields);
+            TestCases.Run("windows-hid.discovery.bluetooth-input", BluetoothInput);
             TestCases.Run("windows-hid.discovery.raw-mouse-interface", RawMouseInterface);
             TestCases.Run("windows-hid.open.revalidation", Revalidation);
             TestCases.Run("windows-hid.transfer.framing-lifetime", Framing);
@@ -102,6 +104,26 @@ namespace Hrebos
                 else Throws<IOException>(() => backend.TryGetInputIdentity(Input, out _));
                 Check(native.Preparsed.Count == 0 && native.Handles.All(h => h.IsClosed), "input capability failure releases resources: " + fault);
             }
+        }
+        private static void BluetoothInput()
+        {
+            using var native = new Fake();
+            native.Paths.Clear(); native.Paths.Add(Bluetooth);
+            native.Vendor = 0x2717; native.Product = 0x32b0;
+            native.Mouse = true; native.Caps.UsagePage = 1; native.Caps.Usage = 2;
+            native.Caps.InputButtonCaps = 1; native.Caps.InputValueCaps = 3;
+            var backend = new WindowsHidBackend(native);
+            Check(backend.Enumerate().Count == 0, "Bluetooth HID collections cannot become a control endpoint");
+            Check(backend.TryGetInputIdentity(Bluetooth, out var identity) && identity.Bus == HidBus.Bluetooth &&
+                identity.VendorId == 0x2717 && identity.ProductId == 0x32b0 && identity.InterfaceNumber == -1 &&
+                identity.IsMouse && identity.HasRelativeX && identity.HasRelativeY &&
+                identity.HasLeft && identity.HasRight && identity.HasMiddle &&
+                identity.PhysicalId == native.Container.ToString("D"),
+                "Bluetooth HID mouse collection resolves as input-only identity");
+            var inputs = backend.EnumerateBluetoothInputs();
+            Check(inputs.Count == 1 && inputs[0] == identity, "Bluetooth discovery returns the same validated mouse identity");
+            native.Caps.Usage = 1;
+            Check(backend.EnumerateBluetoothInputs().Count == 0, "Bluetooth discovery excludes non-mouse HID collections");
         }
         private static void RawMouseInterface()
         {

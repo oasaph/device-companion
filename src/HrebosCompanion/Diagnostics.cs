@@ -100,6 +100,7 @@ namespace Hrebos
         {
             "WirelessReceiver" => L.Get("Views.Transport.WirelessReceiver"),
             "UsbCable" => L.Get("Views.Transport.UsbCable"),
+            "Bluetooth" => L.Get("Views.Transport.Bluetooth"),
             "Unknown" => L.Get("Views.Transport.Unknown"),
             _ => L.Get("Views.Transport.Unknown")
         };
@@ -117,12 +118,12 @@ namespace Hrebos
             _ => L.Get("Views.Diagnostics.Kind.Other")
         };
 
-        internal string CreateSupportJson(CompanionSettings settings,MouseSnapshot snapshot,BatteryReading battery,int activeStage,bool telemetryCurrent = false)
+        internal string CreateSupportJson(CompanionSettings settings,MouseSnapshot snapshot,BatteryReading battery,int activeStage,bool telemetryCurrent = false,MouseTransport transport = MouseTransport.Unknown)
         {
             var report=new SupportReport{Runtime=Environment.Version.ToString(),Platform=Environment.OSVersion.VersionString,ExportedUtc=DateTime.UtcNow,
                 FullReads=FullReads,DpiEvents=DpiEvents,BatteryEvents=BatteryEvents,UnavailableEvents=UnavailableEvents,Connection=Connection,
                 LiveUpdates=settings.LiveUpdates,MappingsEnabled=settings.Enabled,ReconciliationSeconds=settings.ReconciliationSeconds,ProfileCount=settings.Profiles.Count,
-                BatteryPercent=battery.Percent,Charging=battery.Charging,TelemetryCurrent=telemetryCurrent,Transport=snapshot==null?"Unknown":snapshot.Transport.ToString(),ActiveStage=activeStage,PollingCode=snapshot==null?0:snapshot.PollingCode,
+                BatteryPercent=battery.Percent,Charging=battery.Charging,TelemetryCurrent=telemetryCurrent,Transport=snapshot==null?transport.ToString():snapshot.Transport.ToString(),ActiveStage=activeStage,PollingCode=snapshot==null?0:snapshot.PollingCode,
                 Dpi=snapshot==null?null:(int[])snapshot.Dpi.Clone(),Timeline=new List<DiagnosticEvent>(timeline)};
             using(var stream=new MemoryStream()){new DataContractJsonSerializer(typeof(SupportReport)).WriteObject(stream,report);return Encoding.UTF8.GetString(stream.ToArray());}
         }

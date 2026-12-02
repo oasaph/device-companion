@@ -44,6 +44,14 @@ namespace Hrebos
             Check(registry.TryMatchInput(input, out PeripheralDefinition inputModel, out MouseTransport transport) &&
                 inputModel == model && transport == MouseTransport.UsbCable, "Observed input collection uses model matcher");
             Check(!registry.TryMatchInput(input with { ProductId = 0x1234 }, out inputModel, out transport), "Unknown raw input stays unselected");
+            var bluetooth = new PeripheralInputIdentity("fixture-bt", "fixture-bt-A", HidBus.Bluetooth,
+                If603Definition.BluetoothVendorId, If603Definition.BluetoothProductId, -1, true, true, true, true, true, true);
+            Check(registry.TryMatchInput(bluetooth, out inputModel, out transport) &&
+                inputModel == model && transport == MouseTransport.Bluetooth, "Bluetooth mouse input uses the model matcher");
+            Check(!registry.TryMatchInput(bluetooth with { VendorId = 0x1234 }, out inputModel, out transport) &&
+                !registry.TryMatchInput(bluetooth with { IsMouse = false }, out inputModel, out transport) &&
+                !registry.TryMatchInput(bluetooth with { HasLeft = false }, out inputModel, out transport),
+                "Bluetooth input requires the IF-603 identity and a complete mouse collection");
             Reject<ReceiverNotFoundException>(() => registry.Select(Array.Empty<PeripheralCandidate>()));
             Reject<IOException>(() => registry.Select(new[] { cable, cable }));
             PeripheralRegistry ambiguous = new PeripheralRegistry(new ScriptedHidTransport(), model, model);
@@ -63,6 +71,13 @@ namespace Hrebos
             Check(WindowsHidPath.TryParse(Cable, out ushort vendor, out ushort product, out int iface) && vendor == 0xa8a4 && product == 0x2255 && iface == 2, "Captured cable path");
             Check(WindowsHidPath.TryParse(Receiver.ToUpperInvariant(), out vendor, out product, out iface) && vendor == 0xa8a5, "Case-insensitive receiver tokens");
             Check(WindowsHidPath.TryParse(Cable.Replace("vid_a8a4&pid_2255", "pid_2255&vid_a8a4"), out vendor, out product, out iface), "Hardware token order");
+            const string bluetooth = @"\\?\HID#{00001812-0000-1000-8000-00805F9B34FB}_Dev_VID&012717_PID&32B0_REV&2410_C6118A933E6B&Col01\9&3A406278&0&0000#{4d1e55b2-f16f-11cf-88cb-001111000030}";
+            Check(WindowsHidPath.TryParseInput(bluetooth, out vendor, out product, out iface, out bool isBluetooth) &&
+                vendor == 0x2717 && product == 0x32b0 && iface == -1 && isBluetooth, "Captured Bluetooth HID path identity");
+            Check(WindowsHidPath.InputCollectionPath(bluetooth.Replace("#{4d1e55b2-f16f-11cf-88cb-001111000030}", "#{378de44c-56ef-11d1-bc8c-00a0c91405dd}")) == bluetooth,
+                "Bluetooth mouse-class raw path resolves to the HID collection");
+            Check(!WindowsHidPath.TryParseInput(bluetooth.Replace("00001812", "00001813"), out vendor, out product, out iface, out isBluetooth),
+                "Non-HID Bluetooth service is not an input path");
             foreach (string invalid in new[] { null, "", "prefix" + Cable, Cable.Replace("hid#", "usb#"), Cable.Replace("vid_a8a4", "vid_a8a40"),
                 Cable.Replace("vid_a8a4", "vid_a8a4&vid_a8a5"), Cable.Replace("pid_2255", "pid_2255&pid_2255"),
                 Cable.Replace("&mi_02", "&&mi_02"), Cable.Replace("mi_02", "mi_00&mi_02"), Cable.Replace("mi_02", "mi_020") })
@@ -110,6 +125,8 @@ namespace Hrebos
             Check(snapshot.SupportsDpiNotifications, "Cable DPI notifications supported");
             snapshot.Transport = MouseTransport.WirelessReceiver;
             Check(snapshot.SupportsDpiNotifications, "Receiver DPI notifications retained");
+            snapshot.Transport = MouseTransport.Bluetooth;
+            Check(!snapshot.SupportsDpiNotifications, "Bluetooth snapshots cannot claim vendor DPI notifications");
 
             byte[] battery = new byte[64];
             Array.Copy(Hex("aa 30 a5 71 0a 01 01 00 64 01"), battery, 10);
@@ -137,13 +154,14 @@ namespace Hrebos
             foreach (MouseTransport deviceTransport in Enum.GetValues<MouseTransport>())
             foreach (MouseTransport snapshotTransport in Enum.GetValues<MouseTransport>())
             {
-                if (deviceTransport != MouseTransport.Unknown && deviceTransport == snapshotTransport)
+                bool writable = deviceTransport == MouseTransport.UsbCable || deviceTransport == MouseTransport.WirelessReceiver;
+                if (writable && deviceTransport == snapshotTransport)
                 {
                     DeviceIdentity.RequireSettingsWrite(deviceTransport, snapshotTransport);
                     continue;
                 }
                 Reject<InvalidOperationException>(() => DeviceIdentity.RequireSettingsWrite(deviceTransport, snapshotTransport));
-                if (deviceTransport != MouseTransport.Unknown)
+                if (writable)
                 {
                     var scripted = new ScriptedHidTransport(deviceTransport == MouseTransport.UsbCable);
                     using MouseDevice device = scripted.Device();
@@ -156,6 +174,8 @@ namespace Hrebos
             Reject<InvalidOperationException>(() => monitor.ApplyAsync(new MouseSnapshot { Transport = MouseTransport.Unknown }, null, 0, 0));
             string cableFirmware = @"YJX.co.mouse\xAA\x02\x03220Nov  4 202510:53:55May  6 202415:15:45";
             Check(Protocol.SupportsSettingsWrites(MouseTransport.UsbCable, cableFirmware), "Captured cable firmware permits settings writes");
+            Check(!Protocol.SupportsSettingsWrites(MouseTransport.Bluetooth, cableFirmware), "Bluetooth input has no settings write channel");
+            Check(!If603Definition.Instance.SupportsDpiNotifications(MouseTransport.Bluetooth), "Bluetooth input has no vendor DPI notifications");
             Check(!Protocol.SupportsSettingsWrites(MouseTransport.UsbCable, cableFirmware + "other") &&
                 !Protocol.SupportsSettingsWrites(MouseTransport.UsbCable, "YJX.co.mouse271220") &&
                 !Protocol.SupportsSettingsWrites(MouseTransport.WirelessReceiver, cableFirmware), "Changed or cross-transport firmware cannot enable writes");

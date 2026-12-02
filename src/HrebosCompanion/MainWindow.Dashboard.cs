@@ -43,17 +43,32 @@ namespace Hrebos
         private void AcceptConnection(ConnectionReading reading)
         {
             bool modelChanged = connectionModelId != reading.ModelId;
-            bool changed = connection != reading.State || transport != reading.Transport || modelChanged;
+            bool changed = connection != reading.State || transport != reading.Transport || modelChanged ||
+                !String.Equals(connectionPhysicalId, reading.PhysicalId, StringComparison.Ordinal);
             bool transportChanged = transport != reading.Transport;
-            connection = reading.State; transport = reading.Transport; connectionModelId = reading.ModelId; diagnostics.SetConnection(connection);
+            connection = reading.State; transport = reading.Transport; connectionModelId = reading.ModelId; connectionPhysicalId = reading.PhysicalId; diagnostics.SetConnection(connection);
             if (transportChanged) diagnostics.Record("transport", transport.ToString(), TransportName());
             if (!changed && (connection != MouseConnectionState.MouseOnline || current)) return;
             current = false; stale = true; if (modelChanged || transportChanged || connection != MouseConnectionState.MouseOnline) history.MarkGap("Mouse connection: " + connection + " / " + transport);
-            if (modelChanged || transportChanged || connection != MouseConnectionState.MouseOnline) tester.SetDevice(null);
+            if (reading.Transport == MouseTransport.Bluetooth)
+            {
+                if (connection == MouseConnectionState.MouseOnline) tester.SetDevice(reading.PhysicalId);
+                else tester.SetDevice(null);
+            }
+            else if (modelChanged || transportChanged || connection != MouseConnectionState.MouseOnline) tester.SetDevice(null);
             PresentConnection(); UpdateActions();
         }
         private void PresentConnection()
         {
+            if (transport == MouseTransport.Bluetooth)
+            {
+                status.Text = L.Get(connection == MouseConnectionState.MouseOnline ? "Shell.BluetoothOnline" : "Shell.BluetoothOffline");
+                batteryValue.Text = "—"; dpiValue.Text = "—"; rateValue.Text = "—";
+                lowBattery.IsVisible = false;
+                details.Text = L.Get("Shell.BluetoothInputOnly");
+                UpdateTray(0); if (tray != null) tray.ToolTipText = L.Get("Shell.TrayStatus", AppIdentity.Name, status.Text);
+                return;
+            }
             status.Text = connection switch { MouseConnectionState.MouseOffline => transport == MouseTransport.UsbCable ? L.Get("Shell.CableOffline") : L.Get("Shell.ReceiverOffline"), MouseConnectionState.ReceiverMissing => L.Get("Shell.Missing"), MouseConnectionState.ReceiverUnavailable => L.Get("Shell.Unavailable"), MouseConnectionState.MouseOnline => L.Get("Shell.OnlineRefreshing"), _ => L.Get("Shell.CheckingConnection") };
             batteryValue.Text = battery.Percent < 0 ? "—" : L.Get("Shell.BatteryLastKnown", battery.Percent);
             dpiValue.Text = snapshot == null || displayedStage < 1 || displayedStage > snapshot.Dpi.Length ? "—" : L.Get("Shell.DpiLastKnown", snapshot.Dpi[displayedStage - 1]); rateValue.Text = "—";
@@ -112,7 +127,7 @@ namespace Hrebos
             string reading = lastRead == default ? L.Get("Shell.NoRead") : L.Get("Shell.ReadAge", Math.Max(0, (int)(DateTime.UtcNow - lastRead).TotalSeconds));
             freshness.Text = L.Get(busy ? "Shell.FreshnessRefreshing" : "Shell.Freshness", reading, L.Get(settings.LiveUpdates ? "Shell.LiveOn" : "Shell.LivePaused"), L.Get(current ? "Shell.ReadingsCurrent" : "Shell.ReadingsLastKnown"));
         }
-        private string TransportName() => L.Get(transport == MouseTransport.UsbCable ? "Shell.TransportUsb" : transport == MouseTransport.WirelessReceiver ? "Shell.TransportWireless" : "Shell.TransportUnknown");
+        private string TransportName() => L.Get(transport == MouseTransport.UsbCable ? "Shell.TransportUsb" : transport == MouseTransport.WirelessReceiver ? "Shell.TransportWireless" : transport == MouseTransport.Bluetooth ? "Shell.TransportBluetooth" : "Shell.TransportUnknown");
         private static string FormatDpi(int[] values) => string.Join(" / ", values.Select(value => value.ToString(L.Culture)));
         private bool HasCapability(PeripheralCapabilities capability) => ((snapshot?.Model ?? monitor.ActiveModel ?? editorModel).Capabilities & capability) != 0;
     }

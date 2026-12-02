@@ -8,7 +8,7 @@ using Native = Hrebos.WindowsHidReportTransport.Native;
 
 namespace Hrebos
 {
-    internal sealed class WindowsHidBackend : IHidBackend
+    internal sealed class WindowsHidBackend : IHidBackend, IBluetoothInputDiscovery
     {
         private readonly WindowsHidNative native;
         internal WindowsHidBackend(WindowsHidNative native = null) => this.native = native ?? WindowsHidNative.Instance;
@@ -31,8 +31,8 @@ namespace Hrebos
         internal void RevalidateMetadata(HidEndpoint endpoint)
         {
             bool found = false;
-            VisitMetadata((path, physical, bus, vendor, product, iface) => {
-                if (found || !String.Equals(path, endpoint.NativePath, StringComparison.OrdinalIgnoreCase) ||
+            EnumerateMetadata((path, physical, bus, vendor, product, iface, bluetooth) => {
+                if (found || bluetooth || !String.Equals(path, endpoint.NativePath, StringComparison.OrdinalIgnoreCase) ||
                     !String.Equals(physical, endpoint.PhysicalId, StringComparison.Ordinal) || bus != endpoint.Bus ||
                     vendor != endpoint.VendorId || product != endpoint.ProductId || iface != endpoint.InterfaceNumber)
                     throw new IOException(L.Get("Device.IdentityChanged"));
@@ -44,31 +44,49 @@ namespace Hrebos
         {
             rawPath = WindowsHidPath.InputCollectionPath(rawPath);
             PeripheralInputIdentity found = null;
-            Visit((path, physical, bus, vendor, product, iface, probe) => {
-                if (iface != 0 || !String.Equals(path, rawPath, StringComparison.OrdinalIgnoreCase)) return;
-                Native.Attributes attributes = Attributes(probe);
-                if (attributes.VendorId != vendor || attributes.ProductId != product) return;
-                if (!native.HidD_GetPreparsedData(probe, out IntPtr preparsed)) throw native.Error(L.Get("Device.InspectCapabilities"));
-                try
-                {
-                    if (native.HidP_GetCaps(preparsed, out Native.Capabilities caps) != 0x00110000)
-                        throw new IOException(L.Get("Device.DecodeCapabilities"));
-                    bool x = false, y = false, left = false, right = false, middle = false;
-                    InspectFields(preparsed, caps.InputValueCaps, false, (page, min, max, relative) => {
-                        if (page != 1 || !relative) return;
-                        x |= min <= 0x30 && max >= 0x30; y |= min <= 0x31 && max >= 0x31;
-                    });
-                    InspectFields(preparsed, caps.InputButtonCaps, true, (page, min, max, relative) => {
-                        if (page != 9) return;
-                        left |= min <= 1 && max >= 1; right |= min <= 2 && max >= 2; middle |= min <= 3 && max >= 3;
-                    });
-                    found = new PeripheralInputIdentity(path, physical, bus, vendor, product, iface,
-                        caps.UsagePage == 1 && caps.Usage == 2, x, y, left, right, middle);
-                }
-                finally { native.HidD_FreePreparsedData(preparsed); }
-            }, rawPath);
+            VisitInput((path, physical, bus, vendor, product, iface, bluetooth, probe) => {
+                if (!String.Equals(path, rawPath, StringComparison.OrdinalIgnoreCase)) return;
+                // Bluetooth Raw Input is a mouse collection with no vendor control
+                // interface; require that mouse capability before binding it.
+                found = ReadInputIdentity(path, physical, bus, vendor, product, iface, bluetooth, probe);
+            }, rawPath, false);
             identity = found;
             return found != null;
+        }
+        public IReadOnlyList<PeripheralInputIdentity> EnumerateBluetoothInputs()
+        {
+            List<PeripheralInputIdentity> inputs = new List<PeripheralInputIdentity>();
+            VisitInput((path, physical, bus, vendor, product, iface, bluetooth, probe) => {
+                PeripheralInputIdentity input = ReadInputIdentity(path, physical, bus, vendor, product, iface, true, probe);
+                if (input != null) inputs.Add(input);
+            }, null, true);
+            return inputs;
+        }
+        private PeripheralInputIdentity ReadInputIdentity(string path, string physical, HidBus bus, ushort vendor,
+            ushort product, int iface, bool requireMouse, SafeFileHandle probe)
+        {
+            Native.Attributes attributes = Attributes(probe);
+            if (attributes.VendorId != vendor || attributes.ProductId != product) return null;
+            if (!native.HidD_GetPreparsedData(probe, out IntPtr preparsed)) throw native.Error(L.Get("Device.InspectCapabilities"));
+            try
+            {
+                if (native.HidP_GetCaps(preparsed, out Native.Capabilities caps) != 0x00110000)
+                    throw new IOException(L.Get("Device.DecodeCapabilities"));
+                bool mouse = caps.UsagePage == 1 && caps.Usage == 2;
+                if (requireMouse && !mouse) return null;
+                bool x = false, y = false, left = false, right = false, middle = false;
+                InspectFields(preparsed, caps.InputValueCaps, false, (page, min, max, relative) => {
+                    if (page != 1 || !relative) return;
+                    x |= min <= 0x30 && max >= 0x30; y |= min <= 0x31 && max >= 0x31;
+                });
+                InspectFields(preparsed, caps.InputButtonCaps, true, (page, min, max, relative) => {
+                    if (page != 9) return;
+                    left |= min <= 1 && max >= 1; right |= min <= 2 && max >= 2; middle |= min <= 3 && max >= 3;
+                });
+                return new PeripheralInputIdentity(path, physical, bus, vendor, product, iface,
+                    mouse, x, y, left, right, middle);
+            }
+            finally { native.HidD_FreePreparsedData(preparsed); }
         }
         private void InspectFields(IntPtr preparsed, ushort count, bool buttons, Action<ushort, ushort, ushort, bool> visit)
         {
@@ -98,15 +116,30 @@ namespace Hrebos
         }
         private void Visit(Action<string, string, HidBus, ushort, ushort, int, SafeFileHandle> visitor, string exactPath = null)
         {
-            VisitMetadata((path, physical, bus, vendor, product, iface) => {
+            EnumerateMetadata((path, physical, bus, vendor, product, iface, bluetooth) => {
+                if (bluetooth || bus != HidBus.Usb || iface != 2 ||
+                    (vendor != 0xa8a4 && vendor != 0xa8a5) || product != 0x2255) return;
                 using SafeFileHandle probe = native.CreateFile(path, 0, 3, 0);
                 if (probe.IsInvalid) throw native.Error(L.Get("Device.InspectTransport"));
                 visitor(path, physical, bus, vendor, product, iface, probe);
             }, exactPath);
         }
+        private void VisitInput(Action<string, string, HidBus, ushort, ushort, int, bool, SafeFileHandle> visitor,
+            string exactPath, bool bluetoothOnly)
+        {
+            EnumerateMetadata((path, physical, bus, vendor, product, iface, bluetooth) => {
+                if (bluetoothOnly && !bluetooth) return;
+                if (!bluetooth && iface != 0) return;
+                using SafeFileHandle probe = native.CreateFile(path, 0, 3, 0);
+                if (probe.IsInvalid) throw native.Error(L.Get("Device.InspectTransport"));
+                visitor(path, physical, bus, vendor, product, iface, bluetooth, probe);
+            }, exactPath, bluetoothOnly);
+        }
         // SetupAPI properties remain readable while the report transport owns its
         // exclusive handle. Revalidation must not open a competing HID handle.
-        private void VisitMetadata(Action<string, string, HidBus, ushort, ushort, int> visitor, string exactPath)
+        // USB and Bluetooth interfaces share this metadata pass; callers apply
+        // their own control/input filtering before opening a probe.
+        private void EnumerateMetadata(Action<string, string, HidBus, ushort, ushort, int, bool> visitor, string exactPath, bool bluetoothOnly = false)
         {
             native.HidD_GetHidGuid(out Guid guid);
             IntPtr devices = native.SetupDiGetClassDevs(ref guid);
@@ -132,14 +165,13 @@ namespace Hrebos
                         if (!native.GetDetail(devices, ref data, detail, needed, out needed, ref info)) throw native.Error(L.Get("Device.InterfacePath"));
                         string path = Marshal.PtrToStringUni(IntPtr.Add(detail, 4));
                         if (exactPath != null && !String.Equals(path, exactPath, StringComparison.OrdinalIgnoreCase)) continue;
-                        if (!WindowsHidPath.TryParse(path, out ushort vendor, out ushort product, out int iface) ||
-                            (vendor != 0xa8a4 && vendor != 0xa8a5) || product != 0x2255 || (exactPath == null && iface != 2)) continue;
+                        if (!WindowsHidPath.TryParseInput(path, out ushort vendor, out ushort product, out int iface, out bool bluetooth)) continue;
                         Native.PropertyKey key = new Native.PropertyKey { Format = new Guid("8c7ed206-3f8a-4827-b3ab-ae9e1faefc6c"), Id = 2 };
                         string physical = null;
                         if (native.GetProperty(devices, ref info, ref key, out uint type, out Guid container, out uint size) &&
                             type == 13 && size == 16 && container != Guid.Empty) physical = container.ToString("D");
-                        HidBus bus = HasUsbParent(info.DevInst) ? HidBus.Usb : HidBus.Other;
-                        visitor(path, physical, bus, vendor, product, iface);
+                        HidBus bus = bluetooth ? HidBus.Bluetooth : (bluetoothOnly ? HidBus.Other : (HasUsbParent(info.DevInst) ? HidBus.Usb : HidBus.Other));
+                        visitor(path, physical, bus, vendor, product, iface, bluetooth);
                     }
                     finally { Marshal.FreeHGlobal(detail); }
                 }

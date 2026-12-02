@@ -21,6 +21,7 @@ namespace Hrebos
         {
             ObservationLifecycleTests.EnsureHeadless();
             TestCases.Run("shell.telemetry-stale-apply-and-recovery", Hardware);
+            TestCases.Run("shell.bluetooth-input-only", BluetoothInput);
             TestCases.Run("shell.preferences-persistence-errors", Preferences);
             TestCases.Run("shell.dialog-cancel-and-accept", Dialogs);
         }
@@ -96,6 +97,21 @@ namespace Hrebos
             Check(!Controls<TextBlock>(w).Any(t => t.IsVisible && t.Text == L.Get("Shell.BatteryLowBody", 10)), "Charging clears low battery indication");
             w.WindowState = WindowState.Minimized; w.ActivateExisting();
             Check(w.IsVisible && w.WindowState == WindowState.Normal, "Activation restores minimized application");
+        }
+        private static void BluetoothInput()
+        {
+            using var fixture = new BluetoothFixture();
+            var window = fixture.Window;
+            Pump(() => HasText(window, L.Get("Shell.BluetoothOnline")));
+            Check(HasText(window, L.Get("Shell.BluetoothInputOnly")), "Bluetooth status explains input-only mode");
+            Check(!Controls<TextBlock>(window).Any(t => t.Text == L.Get("Shell.Battery") && t.IsEffectivelyVisible), "Bluetooth hides battery metric");
+            Check(!Named<Button>(window, L.Get("Shell.Customize")).IsEnabled, "Bluetooth disables hardware customization");
+            Navigate(window, 1);
+            Check(!Named<NumericUpDown>(window, L.Get("Shell.ActiveStage")).IsEnabled, "Bluetooth disables settings fields");
+            Check(!Named<Button>(window, L.Get("Shell.Reload")).IsEnabled, "Bluetooth disables hardware reload");
+            Check(HasText(window, L.Get("Shell.BluetoothNoSettings")), "Bluetooth settings page explains the missing control channel");
+            Navigate(window, 4);
+            Check(HasText(window, L.Get("Views.Tester.DpiUnavailableBluetooth")), "Bluetooth tester explains the missing vendor telemetry");
         }
         private static void Preferences()
         {
@@ -185,6 +201,39 @@ namespace Hrebos
                 Device.Wake.Dispose();
                 Directory.Delete(root, true);
             }
+        }
+        private sealed class BluetoothFixture : IDisposable
+        {
+            private readonly string root = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "hrebos-bt-" + Guid.NewGuid().ToString("N"));
+            private readonly MouseMonitor monitor;
+            private bool stopped;
+            internal readonly MainWindow Window;
+            internal BluetoothFixture()
+            {
+                Directory.CreateDirectory(root);
+                var settings = new CompanionSettings { LiveUpdates = true };
+                settings.Save(System.IO.Path.Combine(root, "settings.json"));
+                monitor = new MouseMonitor(new PeripheralRegistry(new BluetoothBackend(), If603Definition.Instance));
+                Window = new MainWindow(settings, false, monitor, new BatteryHistoryStore(root), new InputTester(new Source(), () => 0), null,
+                    false, () => { stopped = true; Window.Close(); }, System.IO.Path.Combine(root, "settings.json"), new StartupBoundary(), new DialogBoundary());
+                Window.Show();
+            }
+            public void Dispose()
+            {
+                Window.Close(); Pump(() => stopped);
+                Directory.Delete(root, true);
+            }
+        }
+        private sealed class BluetoothBackend : IHidBackend, IBluetoothInputDiscovery
+        {
+            private const string Physical = "bluetooth-container";
+            public IReadOnlyList<HidEndpoint> Enumerate() => Array.Empty<HidEndpoint>();
+            public IHidReportTransport Open(HidEndpoint endpoint) => throw new InvalidOperationException("Bluetooth input has no control transport");
+            public IReadOnlyList<PeripheralInputIdentity> EnumerateBluetoothInputs() => new[] {
+                new PeripheralInputIdentity("bluetooth-hid", Physical, HidBus.Bluetooth,
+                    If603Definition.BluetoothVendorId, If603Definition.BluetoothProductId, -1,
+                    true, true, true, true, true, true)
+            };
         }
         private sealed class Source : IMouseObservationSource
         {

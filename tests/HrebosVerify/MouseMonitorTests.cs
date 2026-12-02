@@ -13,6 +13,8 @@ namespace Hrebos
         {
             TestCases.Run("monitor.telemetry.receive-order", TelemetryOrder);
             TestCases.Run("monitor.connection.command-gap", CommandGap);
+            TestCases.Run("monitor.connection.bluetooth-input", BluetoothInputConnection);
+            TestCases.Run("monitor.connection.receiver-offline-bluetooth", ReceiverOfflineBluetooth);
             TestCases.Run("monitor.connection.stale-until-reconciled", ConnectionGap);
             TestCases.Run("monitor.queue.freeze-and-reselect", QueueAndFreeze);
             TestCases.Run("monitor.pause.close-and-reacquire", PauseAndReacquire);
@@ -292,6 +294,134 @@ namespace Hrebos
             Wait(stoppedInSubscriber, "stop from subscriber");
             Done(f.Monitor.StopAsync());
             Check(late == 0, "stop in one subscriber suppresses later subscribers in the same dispatch");
+        }
+
+        private static void BluetoothInputConnection()
+        {
+            var backend = new BluetoothBackend();
+            var monitor = new MouseMonitor(new PeripheralRegistry(backend, If603Definition.Instance));
+            using var signal = new ManualResetEventSlim();
+            ConnectionReading observed = default;
+            bool seen = false;
+            monitor.ConnectionChanged += r =>
+            {
+                if (r.Transport != MouseTransport.Bluetooth || r.State != MouseConnectionState.MouseOnline) return;
+                observed = r; seen = true; signal.Set();
+            };
+            monitor.Start();
+            try
+            {
+                Wait(signal, "Bluetooth input-only connection");
+                Check(seen && observed.ModelId == If603Definition.Instance.Id && observed.PhysicalId == BluetoothBackend.Physical,
+                    "Bluetooth fallback publishes model and physical identity without a control driver");
+            }
+            finally { Done(monitor.StopAsync()); }
+        }
+
+        private static void ReceiverOfflineBluetooth()
+        {
+            var backend = new HybridBackend();
+            var monitor = new MouseMonitor(new PeripheralRegistry(backend, backend.Model));
+            using var signal = new ManualResetEventSlim();
+            ConnectionReading observed = default;
+            bool seen = false;
+            monitor.ConnectionChanged += r =>
+            {
+                if (r.Transport != MouseTransport.Bluetooth || r.State != MouseConnectionState.MouseOnline) return;
+                observed = r; seen = true; signal.Set();
+            };
+            monitor.Start();
+            try
+            {
+                Wait(signal, "Bluetooth after offline receiver");
+                Check(seen && observed.PhysicalId == HybridBackend.Physical, "Offline receiver falls back to Bluetooth input");
+                Check(backend.Driver.Disposed, "Offline receiver control session is closed before Bluetooth binding");
+            }
+            finally { Done(monitor.StopAsync()); }
+        }
+
+        private sealed class HybridDefinition : PeripheralDefinition
+        {
+            internal static readonly HybridDefinition Instance = new HybridDefinition();
+            private readonly PeripheralTransportIdentity identity = new(MouseTransport.WirelessReceiver, 1, 2, 2, 0xff01, 0x10, 0, 64, 64, 0);
+            public override string Id => "hybrid-fixture";
+            public override string DisplayName => "Hybrid fixture";
+            public override string Manufacturer => "Test";
+            public override PeripheralCapabilities Capabilities => PeripheralCapabilities.InputTester;
+            public override PeripheralSettings Settings { get; } = new(100, 8000, 100, 1, 125);
+            public override IReadOnlyList<PeripheralTransportIdentity> SupportedTransports => new[] { identity };
+            public override bool SupportsDpiNotifications(MouseTransport transport) => false;
+            public override bool SupportsSettingsWrites(MouseTransport transport, string firmware) => false;
+            internal override bool TryMatch(HidEndpoint endpoint, out PeripheralTransportIdentity match)
+            { match = identity; return endpoint.VendorId == 1 && endpoint.ProductId == 2; }
+            internal override bool TryMatchInput(PeripheralInputIdentity input, out MouseTransport transport)
+            {
+                transport = MouseTransport.Unknown;
+                if (input == null || input.Bus != HidBus.Bluetooth || input.VendorId != 3 || input.ProductId != 4 ||
+                    !input.IsMouse || !input.HasRelativeX || !input.HasRelativeY ||
+                    !input.HasLeft || !input.HasRight || !input.HasMiddle || String.IsNullOrEmpty(input.PhysicalId)) return false;
+                transport = MouseTransport.Bluetooth; return true;
+            }
+            internal override PeripheralCandidate SelectDevice(IReadOnlyList<PeripheralCandidate> candidates) => candidates[0];
+            internal override void ValidateRequested(MouseSnapshot expected, int[] dpi, int stage, int polling) { }
+            internal override IPeripheralDriver Open(PeripheralCandidate candidate, IHidReportTransport transport) => (IPeripheralDriver)transport;
+        }
+
+        private sealed class HybridBackend : IHidBackend, IBluetoothInputDiscovery
+        {
+            internal const string Physical = "bluetooth-container";
+            internal readonly HybridDefinition Model = HybridDefinition.Instance;
+            internal HybridTransport Driver;
+            public IReadOnlyList<HidEndpoint> Enumerate() => new[] {
+                new HidEndpoint("control", "physical-control", HidBus.Usb, 1, 2, 0, 2, 0xff01, 0x10, 0, 64, 64, 0)
+            };
+            public IHidReportTransport Open(HidEndpoint endpoint) => Driver = new HybridTransport(this, endpoint);
+            public IReadOnlyList<PeripheralInputIdentity> EnumerateBluetoothInputs() => new[] {
+                new PeripheralInputIdentity("bluetooth-hid", Physical, HidBus.Bluetooth, 3, 4, -1,
+                    true, true, true, true, true, true)
+            };
+        }
+
+        private sealed class HybridTransport : IHidReportTransport, IPeripheralDriver
+        {
+            private readonly HybridBackend backend;
+            private readonly HidEndpoint endpoint;
+            internal HybridTransport(HybridBackend backend, HidEndpoint endpoint) { this.backend = backend; this.endpoint = endpoint; }
+            public HidEndpoint Endpoint => endpoint;
+            public object SessionIdentity => this;
+            public bool RequiresContinuousSessionForWrites => false;
+            internal bool Disposed { get; private set; }
+            public PeripheralDefinition Model => backend.Model;
+            public MouseTransport Transport => MouseTransport.WirelessReceiver;
+            public bool IsConnected => !Disposed;
+            public DeviceConnectionState Connection { get; } = new DeviceConnectionState();
+            public BatteryState Battery => Connection.Battery;
+            public StageNotificationOrder Notifications { get; } = new StageNotificationOrder();
+            public event Action<int> StageChanged { add { } remove { } }
+            public event Action<BatteryReading> BatteryChanged { add { } remove { } }
+            public event Action<ConnectionReading> ConnectionChanged { add { } remove { } }
+            public bool TryReadPayload(Span<byte> destination, int timeoutMilliseconds) => false;
+            public void WritePayload(ReadOnlySpan<byte> payload, int timeoutMilliseconds) => throw new InvalidOperationException("fixture has no control I/O");
+            public MouseSnapshot ReadSnapshot()
+            {
+                Connection.Observe(MouseConnectionState.MouseOffline);
+                return null;
+            }
+            public MouseSnapshot Apply(MouseSnapshot expected, int[] dpi, int activeStage, int pollingCode) => throw new InvalidOperationException("fixture has no writes");
+            public bool ReadNotification(int timeoutMilliseconds) => false;
+            public void Dispose() { Disposed = true; }
+        }
+
+        private sealed class BluetoothBackend : IHidBackend, IBluetoothInputDiscovery
+        {
+            internal const string Physical = "bluetooth-container";
+            public IReadOnlyList<HidEndpoint> Enumerate() => Array.Empty<HidEndpoint>();
+            public IHidReportTransport Open(HidEndpoint endpoint) => throw new InvalidOperationException("Bluetooth input has no control transport");
+            public IReadOnlyList<PeripheralInputIdentity> EnumerateBluetoothInputs() => new[] {
+                new PeripheralInputIdentity("bluetooth-hid", Physical, HidBus.Bluetooth,
+                    If603Definition.BluetoothVendorId, If603Definition.BluetoothProductId, -1,
+                    true, true, true, true, true, true)
+            };
         }
 
         private sealed class Block : IDisposable
