@@ -1,0 +1,11 @@
+{
+  "Hid.SessionChanged": "A sessão do dispositivo no Linux mudou. Ative Atualizações ao vivo, recarregue as configurações e revise antes de aplicar. Nenhuma configuração foi gravada.",
+  "Hid.PermissionDenied": "O acesso ao mouse compatível foi negado. Instale a regra de acesso fornecida e reconecte o dispositivo; não execute o aplicativo como root.",
+  "Hid.Busy": "Outra sessão do Hrebos está usando este dispositivo. Feche-a e feche outros programas de configuração do mouse. O bloqueio no Linux exclui apenas sessões cooperantes do Hrebos.",
+  "Hid.Disconnected": "A conexão com o mouse foi interrompida. Reconecte o cabo USB ou receptor e atualize.",
+  "Hid.Failed": "A comunicação com o mouse no Linux falhou. Feche outros programas de configuração, reconecte o dispositivo e atualize.",
+  "Hid.Architecture": "O acesso ao dispositivo no Linux requer a versão x64.",
+  "Hid.WriteOverrun": "A gravação HID no Linux excedeu o prazo. O resultado é incerto; não repita sem verificar. O aplicativo aguardou a operação do kernel antes de liberar o dispositivo.",
+  "Hid.IncompleteReport": "O dispositivo transferiu um relatório HID incompleto (esperados {0} bytes).",
+  "Hid.CableOnlineQuery": "A consulta de conexão é exclusiva do receptor e não é enviada pelo cabo USB."
+}

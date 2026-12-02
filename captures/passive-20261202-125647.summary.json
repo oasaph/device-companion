@@ -1,0 +1,212 @@
+{
+  "source": "captures\\passive-20261202-125647.tsv",
+  "complete_marker": {
+    "at_ms": 83123.629,
+    "summary": "complete raw=637 vendor=9 excluded=0 dropped=0"
+  },
+  "phases": {
+    "0": {
+      "at_ms": 4.346,
+      "instruction": "BASELINE: keep the mouse still; no buttons."
+    },
+    "1": {
+      "at_ms": 5008.711,
+      "instruction": "DPI: press the physical DPI button SIX times, about 2 seconds apart. Count carefully."
+    },
+    "2": {
+      "at_ms": 23071.744,
+      "instruction": "BACK SIDE BUTTON: press and release THREE times."
+    },
+    "3": {
+      "at_ms": 33046.996,
+      "instruction": "FORWARD SIDE BUTTON: press and release THREE times."
+    },
+    "4": {
+      "at_ms": 43105.277,
+      "instruction": "WHEEL: scroll UP 3 notches, pause, then DOWN 3."
+    },
+    "5": {
+      "at_ms": 53052.62,
+      "instruction": "MIDDLE CLICK: press and release the wheel THREE times."
+    },
+    "6": {
+      "at_ms": 63014.004,
+      "instruction": "LEFT / RIGHT: click LEFT twice, then RIGHT twice. Keep the pointer in the blank area of this window."
+    },
+    "7": {
+      "at_ms": 73097.17,
+      "instruction": "MOVEMENT: gently move the mouse left/right, then up/down."
+    }
+  },
+  "button_edges_by_phase": {
+    "2:back_down": 3,
+    "2:back_up": 3,
+    "3:right_down": 1,
+    "3:forward_down": 3,
+    "3:right_up": 1,
+    "3:forward_up": 3,
+    "5:middle_down": 3,
+    "5:middle_up": 3,
+    "6:left_down": 2,
+    "6:left_up": 2,
+    "6:right_down": 2,
+    "6:right_up": 2
+  },
+  "wheel_events": [
+    {
+      "at_ms": 44674.881,
+      "phase": 4,
+      "axis": "vertical",
+      "delta": 120
+    },
+    {
+      "at_ms": 45196.44,
+      "phase": 4,
+      "axis": "vertical",
+      "delta": 120
+    },
+    {
+      "at_ms": 45396.181,
+      "phase": 4,
+      "axis": "vertical",
+      "delta": 120
+    },
+    {
+      "at_ms": 46236.528,
+      "phase": 4,
+      "axis": "vertical",
+      "delta": 120
+    },
+    {
+      "at_ms": 47381.477,
+      "phase": 4,
+      "axis": "vertical",
+      "delta": -120
+    },
+    {
+      "at_ms": 47836.526,
+      "phase": 4,
+      "axis": "vertical",
+      "delta": -120
+    },
+    {
+      "at_ms": 48266.341,
+      "phase": 4,
+      "axis": "vertical",
+      "delta": -120
+    }
+  ],
+  "motion_by_phase": {
+    "3": {
+      "reports": 28,
+      "dx": -14,
+      "dy": -25
+    },
+    "4": {
+      "reports": 10,
+      "dx": -21,
+      "dy": 2
+    },
+    "7": {
+      "reports": 540,
+      "dx": -133,
+      "dy": -36
+    }
+  },
+  "vendor_reports": [
+    {
+      "at_ms": 7235.242,
+      "phase": 1,
+      "windows_report": "00 AA FA AE 24 0A 01 01 01 10 05 02 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00",
+      "payload_length": 64,
+      "notification_subtype": "0x10",
+      "dpi_stage": 5,
+      "candidate_polling_code": 2
+    },
+    {
+      "at_ms": 8875.269,
+      "phase": 1,
+      "windows_report": "00 AA FA AE 25 0A 01 01 01 10 06 02 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00",
+      "payload_length": 64,
+      "notification_subtype": "0x10",
+      "dpi_stage": 6,
+      "candidate_polling_code": 2
+    },
+    {
+      "at_ms": 10757.254,
+      "phase": 1,
+      "windows_report": "00 AA FA AE 20 0A 01 01 01 10 01 02 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00",
+      "payload_length": 64,
+      "notification_subtype": "0x10",
+      "dpi_stage": 1,
+      "candidate_polling_code": 2
+    },
+    {
+      "at_ms": 12555.211,
+      "phase": 1,
+      "windows_report": "00 AA FA AE 21 0A 01 01 01 10 02 02 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00",
+      "payload_length": 64,
+      "notification_subtype": "0x10",
+      "dpi_stage": 2,
+      "candidate_polling_code": 2
+    },
+    {
+      "at_ms": 14135.211,
+      "phase": 1,
+      "windows_report": "00 AA FA AE 22 0A 01 01 01 10 03 02 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00",
+      "payload_length": 64,
+      "notification_subtype": "0x10",
+      "dpi_stage": 3,
+      "candidate_polling_code": 2
+    },
+    {
+      "at_ms": 15695.218,
+      "phase": 1,
+      "windows_report": "00 AA FA AE 23 0A 01 01 01 10 04 02 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00",
+      "payload_length": 64,
+      "notification_subtype": "0x10",
+      "dpi_stage": 4,
+      "candidate_polling_code": 2
+    },
+    {
+      "at_ms": 17415.24,
+      "phase": 1,
+      "windows_report": "00 AA FA AE 24 0A 01 01 01 10 05 02 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00",
+      "payload_length": 64,
+      "notification_subtype": "0x10",
+      "dpi_stage": 5,
+      "candidate_polling_code": 2
+    },
+    {
+      "at_ms": 18997.22,
+      "phase": 1,
+      "windows_report": "00 AA FA AE 25 0A 01 01 01 10 06 02 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00",
+      "payload_length": 64,
+      "notification_subtype": "0x10",
+      "dpi_stage": 6,
+      "candidate_polling_code": 2
+    },
+    {
+      "at_ms": 46651.228,
+      "phase": 4,
+      "windows_report": "00 AA FA AE 4F 38 01 01 01 D0 44 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00",
+      "payload_length": 64,
+      "notification_subtype": "0xd0",
+      "interpretation": "Non-DPI notification; byte9=68, byte10=0. Battery/charge interpretation is a hypothesis only."
+    }
+  ],
+  "errors": [],
+  "focus_markers": [
+    {
+      "at_ms": 0.002,
+      "phase": -1,
+      "state": "capture_window_inactive"
+    }
+  ],
+  "limits": [
+    "Raw Input used background INPUTSINK and receiver VID/PID filtering.",
+    "Vendor channel captured interface 2 only; other vendor interfaces were not opened.",
+    "Host timestamps are not sensor/RF latency measurements.",
+    "Candidate notification fields require correlation with physical actions."
+  ]
+}

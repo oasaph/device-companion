@@ -1,0 +1,16 @@
+{
+  "Desktop.LinuxUnavailableMappings": "Button remapping and per-application profiles are not available on Linux. Your saved mappings are kept unchanged. Device settings, battery readings and the input tester remain available.",
+  "Desktop.LinuxStartWithSession": "Start {0} with my Linux desktop session",
+  "Desktop.LinuxStartupMoved": "Startup opens a visible window in a Linux desktop session. Enable it again after moving the app. WSLg does not automatically start a desktop session.",
+  "Desktop.LinuxStartupEnabled": "{0} will open at the next Linux desktop-session sign-in.",
+  "Desktop.Minimize": "Minimize",
+  "Desktop.LinuxWriteNeedsLive": "Enable Live updates, then reload the mouse settings before applying changes. Linux writes require the same continuously open device session.",
+  "Desktop.LinuxOtherTools": "Close competing device tools before using this app. Linux locking excludes other Hrebos readers, not other hidraw clients. A device write may wait for the kernel USB timeout; keep the app open until it finishes.",
+  "Desktop.TestStarted": "Device input observation started.",
+  "Desktop.TestStopped": "Device input observation stopped.",
+  "Desktop.OpenFolderFailed": "The folder could not be opened. Install xdg-utils and check that a file manager is available in your desktop session.",
+  "Desktop.UnsafePath": "The path is not a safe, privately owned app location: {0}. Choose an owned directory without symbolic links and restrict app directories to mode 0700.",
+  "Desktop.ActivationFailed": "Another app instance owns the device-reader lock, but its window could not be activated. Close that instance and try again.",
+  "Desktop.StartupUnowned": "The startup entry belongs to another application or is a symbolic link. Remove or rename it yourself before enabling or disabling startup.",
+  "Desktop.DataDirectoryFailed": "The data directory could not be initialized at {0}. Check ownership and permissions. {1}"
+}

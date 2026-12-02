@@ -1,0 +1,217 @@
+# Verification and evidence
+
+[Documentation index](README.md) · [Capability ledger](CAPABILITIES.md) · [Historical UI review](UI-REVIEW.md)
+
+This page consolidates recorded validation through **2026-12-02**. It separates implementation, deterministic regression/replay results, real application checks and physical-device evidence. It is not a claim that every check was repeated after every refactor. The coverage-hardening run below is newer than the original documentation consolidation.
+
+**Windows has actual runtime and IF-603 device evidence. Linux has cross-build, deterministic/replay and packaging evidence only; native Linux runtime and physical HID/evdev validation remain unverified.** Earlier Windows captures are not Linux captures.
+
+## Current platform validation matrix
+
+“Recorded pass” means the corresponding run reported success within the scope below. “Unverified” means no successful observation establishes it; it does not mean the feature is absent or known broken.
+
+| Area | Windows x64 | Linux x64 | Boundary |
+| --- | --- | --- | --- |
+| Build and regression runner | Release solution and executable verifier recorded passing with zero warnings/errors after platform extraction | App and verifier cross-compiled on Windows with zero warnings/errors | Cross-compilation is not a native Linux build or execution |
+| Protocol and platform-independent state | Deterministic checks and scripted real-driver replay passed | Linux framing, descriptors, session identity and evdev decoder/state have deterministic coverage run from Windows | Scripted transport and synthetic fault cases do not validate Linux syscalls or hardware |
+| Application UI and lifecycle | All seven deployed pages opened after extraction; tester surface inspected. Earlier runs verified tray reopen/Exit and second-launch activation | Native RHEL/WSLg launch, rendering, activation and close behavior unverified | Windows UI Automation is not Linux UI proof |
+| Receiver reads and events | Actual IF-603 receiver reads, physical DPI, A5/D0 battery and physical power-off/on observed | Implemented hidraw backend; physical reads/events unverified | Receiver replies can contain cached battery while the mouse is off |
+| Direct-cable reads and events | Separate cable-only enumeration, reads, physical input and six-stage DPI cycle observed | Implemented cable path; physical reads/events unverified | Cable ED and unsolicited battery/connection events remain unsupported |
+| Guarded hardware settings writes | Authorized receiver stage 4→3→4 and cable stage 3→2→3 roundtrips restored original settings bodies | Implemented, but no physical Linux write was performed | Not every DPI/polling value; not power-cycle persistence or firmware recovery |
+| Device-specific input tester | Receiver and cable physical-input evidence exists; individual later UI-only runs had no matching input | Passive evdev implementation and deterministic decoder tests; native input unverified | Available WSL kernel lacks evdev; ordinary WSLg pointer input is not device-scoped evdev proof |
+| Host-side mappings and profile feedback | Hook install/remove, isolated Ctrl+W, signed scroll delivery and non-activating overlay observed | Explicitly unavailable | Physical shift-layer gestures and arbitrary application compatibility remain unverified |
+| Localization and data migration | English/pt-BR page checks, language persistence, migration integrity and accessible-name checks recorded | Shared resources/build coverage only; runtime language/data behavior unverified | No full screen-reader, 200% scaling or RTL validation |
+| Packaging and installation | Self-contained app launched; per-user MSI install/upgrade/downgrade rejection/repair/uninstall and native setup welcome/cancel verified | ELF tar bundle produced; isolated install/reinstall/uninstall exercised under Git Bash | MSI tested on development Windows, not a pristine VM; Git Bash is not Linux desktop execution |
+| Startup registration | Run-key ownership/readback and Preferences state inspected; enabled entry migrated to Hrebos executable | Desktop-session autostart implemented; actual login launch unverified | Actual Windows sign-out/sign-in was not tested either |
+
+The most recent extraction check included a **read-only Windows receiver session**, not another hardware-write roundtrip. Earlier successful cable and receiver writes retain their recorded scope; they are not evidence of post-extraction or Linux writes.
+
+## Windows MSI verification
+
+WiX 5.0.2 built `HrebosCompanion-1.0.0-win-x64.msi` with embedded cabinet and native ICE validation, without warnings. The unsigned package is **49,491,037 bytes** and contains **299 app/runtime files**, excluding capture utilities and PDBs. The x64 per-user package installs under LocalAppData, with a Start menu shortcut and Windows Installer registration. The Windows minimum-build check uses the actual 64-bit CurrentBuildNumber registry value rather than MSI's legacy compatibility OS properties.
+
+`tools/windows/verify-package.ps1` passed on the development Windows account: install 0.9.0, upgrade to 1.0.0, verify every installed file hash/shortcut target and old-product removal, reject downgrade (1603), repair a deliberately removed application DLL, verify payload again, and uninstall. The user-data sentinel and pre-existing startup command were preserved; program files and shortcut were removed. Logs: `artifacts/installer-smoke/e078a97062914be5960ab9eb3b0d55d8/`. The native welcome wizard was visually inspected; keyboard cancellation returned 1602 without installation. Screenshot: `artifacts/installer-welcome.png`.
+
+Signing, SmartScreen reputation, pristine-machine validation and actual Windows 10 minimum-version execution remain unverified. No signing certificate was created or trusted. The app itself was not launched from the installed location in this MSI check; previously verified portable app behavior is separate evidence. Startup remains app-managed: disable it before uninstall. CI packaging/lifecycle steps were added, not remotely executed in this session.
+
+## Coverage-hardening verification
+
+`verify.ps1 -Coverage` passed **87 named results, zero failures**, with zero build warnings/errors. Some legacy results aggregate multiple scenarios. The production-only Windows managed-code baseline is **2,587 / 3,862 lines (66.99%)** and **1,970 / 3,518 branches (56.00%)**, collected by pinned `dotnet-coverage` 18.12.0. No pre-change instrumented baseline exists; these are current measurements, not a claimed percentage improvement. JSON, JUnit and Cobertura artifacts are written under `artifacts/test-results/Windows/` and validated by `tools/testing/check-results.py`.
+
+The run exercises receiver authorization failures, uncertain writes, exact backup contents/order, real registry ownership, virtual transaction deadlines, monitor queue/event/reconnect/shutdown behavior, isolated atomic settings saves, preference preservation, CSV contracts, privacy allowlists, Windows observation-source fault injection and actual headless Avalonia tester/window consumers. Unexpected scripted I/O attempts are counted and latched independently, so an expected production failure cannot swallow a fixture violation.
+
+Lifecycle regressions exposed and now cover retained Raw Input ownership after failed unregister: callbacks stop, resources remain available for cleanup retry, and mappings stay paused until ownership is released. Reset/session transitions discard stale input; device replacement invalidates displayed motion/held knowledge. Monitor subscriber isolation and asynchronous task completion are also covered.
+
+The Linux app/verifier cross-build passed with zero warnings/errors. Windows and Linux locked restores passed after separating their app/verifier lockfiles. Linux-specific observation, startup, activation-child and runtime-path tests are implemented and included in the Ubuntu CI job, but **were not executed locally** because native Linux execution remains blocked. The GitHub workflow has been added, not remotely executed in this session.
+
+The first integration run passed 86 results and failed one headless Reset-button lookup. The test was corrected to select the existing accessible name, then the complete Windows coverage run passed. This was a test-selector defect, not suppressed application behavior.
+
+No physical device access, settings writes, real input registration, deployment or user-profile mutation occurred in this coverage pass. Headless control tests establish behavioral contracts, not visual rendering or accessibility certification. Injected syscall errors and virtual deadlines do not establish actual kernel cancellation, USB timeouts, opened-fd provenance, physical input delivery or power-loss durability. Those native/hardware gates remain separate.
+
+## Ninety-percent coverage milestone
+
+The subsequent Windows run passed **230 named results, zero failures**, with zero build warnings/errors. The unchanged production-only collector scope measured **3,676 / 3,958 lines (92.88%)** and **3,028 / 3,560 branches (85.06%)**. The prior baseline was 66.99% lines / 56.00% branches; production seams and fixes changed the denominator. No production files, native wrappers or UI classes were excluded to meet the target. The 90% line gate passed locally and is enforced in the Windows CI job. Branch coverage is reported, not represented as 90%.
+
+Additional scenarios exercise the actual Windows mapping controller (all shortcut actions, modifiers, partial injection cleanup, focus caching and held-release shutdown), HID discovery/revalidation and overlapped completion/cancellation with injected native calls, real isolated Windows mutex/event activation across processes, isolated registry ownership, startup recovery, actual shell settings confirmation, history/session filtering and exports, diagnostics preview/export, profile editing/removal, localized scrollbars and rendered chart/icon pixel distinctions.
+
+The new history filtering test exposed a real null-template crash during Avalonia item recycling; the template now handles cleared item data. Profile selection/removal tests also cover synchronous text-property updates so delayed text-change events cannot mark a just-loaded profile as edited. Toast expiry is tested through a controllable timer boundary rather than a scheduler-dependent sleep. Headless icon assertions inspect the shared rendered bitmap before platform-specific icon wrapping.
+
+Both Windows and Linux app/verifier builds passed with zero warnings/errors after these changes. The report gate's isolated boundary/failure tests passed. Native Linux execution and physical hardware remain blocked/unverified; Linux has no invented coverage percentage or enforced numeric floor before its own baseline. The configured GitHub workflow has not been run remotely during this session.
+
+The tests do not install real input hooks, inject user input, open the connected HID device, write mouse settings, modify actual startup entries or deploy the app. Remaining uncovered/native boundaries include real P/Invoke behavior, kernel USB cancellation timing, platform file pickers, some application-entry/tray glue and actual Linux runtime/hardware. The managed coverage target does not replace those separate verification gates.
+
+## Windows input collection lookup fix
+
+A user-reported tester regression exposed a native identity distinction absent from the original fixtures: `GetRawInputDeviceInfo` returned the mouse-class interface suffix `{378de44c-56ef-11d1-bc8c-00a0c91405dd}`, while HID enumeration returned `{4d1e55b2-f16f-11cf-88cb-001111000030}` for the same collection. Exact full-path comparison silently rejected all reports. Input lookup now translates only that known class suffix before finding the full collection instance; capability, USB identity and physical-container checks remain required. Other collections, instances and interface classes remain rejected.
+
+The new regression fixture uses the two distinct API path shapes. The verifier passed **231 results**, and build/deployment completed with zero warnings/errors. Read-only metadata inspection changed from no match to the actual IF-603 mouse collection with relative X/Y and three main buttons. The deployed tester then received real selected-mouse movement and displayed **Live · Mappings paused** with changing motion/travel counters; the screenshot was visually inspected. No synthetic mouse input or hardware configuration writes were used. This observation does not claim a fresh test of every button/wheel or Linux input.
+
+## Running verification deliberately
+
+Run these from the repository root with the SDK selected by [`global.json`](../global.json). `HrebosVerify` is an executable regression runner, **not** a `dotnet test` adapter. Build setup is covered by [Development](development.md).
+
+### Windows
+
+```powershell
+# Deterministic checks; no live device access requested
+powershell -NoProfile -ExecutionPolicy Bypass -File .\verify.ps1
+
+# Also query the actual connected device; no settings change requested
+powershell -NoProfile -ExecutionPolicy Bypass -File .\verify.ps1 -LiveRead
+
+# Explicitly prompted temporary stage change, then restoration after successful readback
+powershell -NoProfile -ExecutionPolicy Bypass -File .\verify.ps1 -HardwareRoundtrip
+```
+
+[`verify.ps1`](../verify.ps1) builds by default. Use `-NoBuild` only when the corresponding Windows verifier output already exists; `-Configuration Debug` selects a Debug build. The hardware option requires typing `APPLY`.
+
+### Linux
+
+```bash
+# Build and run the Linux verifier on a Linux host
+bash verify-linux.sh
+
+# Optional real-device reads, after scoped access has been configured
+bash verify-linux.sh --live-read
+
+# Separate, explicit hardware experiment; requires typing APPLY
+bash verify-linux.sh --hardware-roundtrip
+```
+
+[`verify-linux.sh`](../verify-linux.sh) builds the Linux verifier before running it. Set `HREBOS_DOTNET` to the intended SDK executable if necessary. These are reproduction instructions, **not commands recorded as passing on native Linux**.
+
+Close competing device tools and release the companion's live reader before a separate hardware verifier session. Run as a normal user, not root. Do not use a hardware-write option merely to check installation. A successful settings roundtrip requires complete readback before restoration; uncertainty must stop the experiment, not trigger blind retries or rollback. Preserve the pre-write backup and investigate the reported state.
+
+## Physical-device evidence and safety limits
+
+### Receiver
+
+- [Original hardware evidence](../research/mouse-evidence.json) records receiver `A8A5:2255`, its Windows HID surface and the user-authorized stage **4→3→4** change. Original settings-body bytes **8..63** were restored exactly.
+- [Passive capture findings](../captures/FINDINGS.md) link the original and background-repeat recordings. The repeat contains **637 mouse reports and 9 vendor reports**, complete evidence for all five standard buttons, vertical wheel and relative movement, and eight DPI transitions ending at stage 6. It did **not** restore the initial stage in software. Horizontal-pan physical support remains unknown.
+- [Battery-event findings](../captures/BATTERY-FINDINGS.md) document **10 A5/D0 events**, **32 battery-query replies**, and eight exact neighboring-query matches. Two intermediate states were not independently sampled. Earlier **AE/D0** frames remain unvalidated and are ignored; device-reported percentage is not capacity or health.
+- [Online-state findings](../captures/ONLINE-FINDINGS.md) document a guided physical power-off/on experiment with the receiver retained: **26 matched replies, 33 total reports, zero timeouts or I/O errors**. Battery replies remained cached while off. Receiver ED queries and AE-envelope ED notifications therefore have separate decoding and connectivity roles.
+
+Idle sleep, out-of-range and Bluetooth transitions are not established by the power-switch test. Query success alone is not fresh mouse telemetry. Polling Hz is a configured value, not a measured report frequency or latency.
+
+### Direct USB cable
+
+[Direct-cable findings](../research/WIRED-USB-FINDINGS.md) record the user's cable-only setup, receiver removed, and present-only Windows enumeration of `A8A4:2255`. This is not merely charging while communicating over radio.
+
+- [Enumeration and replies](../research/wired-usb-check.json): exact wired firmware, settings and battery framing. The cable's ED reply did not match validated receiver online framing; production cable reads do not use that query.
+- [Physical input](../research/wired-input-check.json): **3,618 target reports**, **3,510 movement reports**, seven downs and seven ups for each of five buttons, and 14 positive/16 negative vertical-wheel reports in the isolated capture.
+- [DPI capture](../research/wired-dpi-events.json) and [live UI observations](../research/wired-dpi-ui.json): six changes **4→5→6→1→2→3**, no queries during the capture's notification window. Cable `AA FA 00` framing differs from receiver `AA FA AE` framing. The first UI observation window received no events; the later window observed the complete cycle. An occluded final screenshot is not visual proof.
+- [Authorized write result](../research/WIRED-USB-FINDINGS.md#authorized-cable-settings-writes): stage **3→2→3**, full body readback and exact original-body restoration, with durable backups before both writes. The cable header ends in `00`, whereas the receiver header ends in `01`; [source excerpts](../research/cable-write-source/excerpts.json) and [retained analysis evidence](../research/cable-write-rea-evidence.json) document its provenance.
+
+The original integrated cable UI check was read-only. Later DPI and authorized-write sections supersede that earlier limitation, without changing what the earlier run actually tested. New physical gestures in the integrated tester, cable unplug/replug recovery and simultaneous live cable/receiver selection were not demonstrated by the isolated input capture.
+
+### What the write results do not prove
+
+A selected-stage roundtrip validates that path on the observed device and firmware. It does **not** establish:
+
+- Every supported DPI-table or polling-rate choice, physical CPI accuracy, or persistence after a power cycle.
+- Safe writes to unknown firmware or another mouse sharing a USB ID.
+- Onboard button remapping, macros, lighting, debounce or undecoded settings fields.
+- Firmware dumping, flashing, recovery or a general factory reset. A settings backup cannot restore erased firmware; see [Firmware access investigation](../research/FIRMWARE-ACCESS.md).
+- Linux device permissions, native transport deadlines, cooperative locking or uninterrupted-session write checks on real hardware.
+
+## Linux implementation and packaging
+
+The recorded implementation pass completed the Windows solution/verifier with zero warnings/errors and exercised deterministic checks covering:
+
+- Normalized Windows/Linux HID report framing and strict descriptor validation.
+- Scripted real-driver receive ordering, stale-session/node identity and uncertain-write safety.
+- Evdev fragmentation, high-resolution wheels, reset and lost-synchronization handling.
+- Localization and data migration regressions.
+
+The Linux application and verifier **cross-compiled on Windows** with zero warnings/errors. The generated `artifacts/packages/HrebosCompanion-linux-x64.tar.gz` contained a Linux ELF executable with executable archive modes, scoped udev rules, desktop/icon assets and user installers. Isolated Git Bash install/reinstall/uninstall preserved user settings. These generated artifacts are not stable documentation links or published download URLs.
+
+### Blocked native verification
+
+Native RHEL 9.5/WSLg runtime and physical Linux HID checks remained unverified because:
+
+- WSL execution changed to **Permission denied** during implementation.
+- `sudo` required interactive authentication.
+- `usbipd-win` was absent, so no supervised USB passthrough was performed.
+- The available WSL kernel had HIDRAW/USBIP but no `CONFIG_INPUT_EVDEV`; it cannot supply physical evdev evidence as configured.
+
+The user elected to continue the available verification with those prerequisites blocked. **No USB forwarding, temporary ACL change, kernel replacement or hardware configuration write occurred in the Linux implementation pass.**
+
+A future authorized run still needs native ELF launch and dependencies, all seven pages, language/narrow-layout behavior, same-user activation, visible `--tray` behavior, close/exit, isolated data paths, scoped device permissions, real receiver/cable reads and events, and physical disconnect/reconnect behavior. Any write roundtrip is a separate deliberate hardware experiment. Physical evdev proof requires a suitable Linux kernel/host; do not replace the existing WSL kernel or substitute desktop pointer events and call that validation.
+
+Linux remapping and per-application activation are intentionally unavailable, not pending test failures. Linux hidraw locks exclude cooperating companion instances, not every other client. An output syscall can wait for the kernel USB timeout; a user-space deadline does not prove cancellation.
+
+## Historical milestones
+
+These are consolidated historical results from the former README, recorded through 2026-12-02. Ordering groups related work rather than assigning unrecorded timestamps. Transient battery samples and statements that a preference “remains enabled” are not current device promises. Exact capture values remain in their original evidence files. Old Osiris names and paths refer to the installation at that milestone.
+
+### Initial application and polling prototype
+
+Build and deterministic protocol/input-state checks passed. The initial three-tab Windows UI was opened and visually inspected; saving disabled fallback profiles through the real UI persisted and reloaded. Real Windows hook install/removal and Ctrl+W delivery to an isolated test window passed. Physical side-button/shift-layer gestures remained unverified; no automatic mappings were left enabled by that check.
+
+An earlier polling prototype verified live **250 ms** reads, preference persistence, unsaved-edit preservation and stage icons. It was superseded by the event-driven reader; the rapid-poll setting is not the current operating model.
+
+### Event-driven dashboard and online-state integration
+
+The event-driven run received **six live DPI notifications with zero full-profile queries during a 20-second window**. It verified immutable settings bytes, preserved edits, blocked stale Apply, reconciliation, paused manual reads and clean shutdown. Battery-ring states were inspected at **16px/32px** on light/dark backgrounds. No configuration writes were sent.
+
+A separate dock/undock integration run received **three A5/D0 charge-state transitions with zero reconciliation queries in a 25-second window**. Dashboard, tray ring and tooltip followed the events without changing edits or raw settings. Regression checks rejected AE/D0, invalid percentage/charge codes and malformed framing.
+
+Live physical power-off/on then verified offline history suppression, no cached offline snapshot, disabled Apply, preserved edits and automatic fresh reconciliation after wake. Missing-receiver and access-error UI presentations were checked separately, **not by physically unplugging the receiver**. No hardware settings were written.
+
+### History, diagnostics, profiles and input tester
+
+History/session persistence and interruption, scroll transformations, support-report redaction/retention and input-state regressions passed. All seven pages were opened and visually inspected. The real receiver supplied **1,923 tester reports**, including **3 positive/7 negative wheel reports**; leaving the page stopped observation. Live battery observations persisted.
+
+Native signed vertical/horizontal scroll delivery and the non-activating profile overlay were verified in an isolated window. A second launch reopened the existing app and exited, leaving one process. Login registration was initially inspected but left disabled; a later refinement enabled `bin\OsirisCompanion.exe --tray` and checked the registry and real Preferences screen. Actual Windows sign-out/sign-in and arbitrary application-specific scroll behavior were not exercised.
+
+The refinement split profiles into Buttons, Scrolling and Shift layer, added a styled history table/empty state, separated diagnostics counters/timeline, and checked default/minimum window layouts. The [UI review](UI-REVIEW.md) retains the subsequent Avalonia migration, tray-registration correction, exact contrast measurements, original screenshots' locations, artwork and tester-workspace checks. Those individual runs explicitly distinguish automated rendering from physical input delivery.
+
+### SDK project organization
+
+Release solution build completed with zero warnings/errors; NuGet locked restore and executable regressions passed. A read-only hardware check and deployed dashboard inspection succeeded. Live updates and the existing login executable path were retained at that time; no hardware configuration writes were sent. Build wrappers disabled SDK CLI telemetry and ASP.NET certificate generation for subsequent invocations.
+
+Research relocation retained all seven files involved in that move byte-for-byte. Local Markdown links and analyzer execution from outside the repository were checked without querying hardware or overwriting archived analysis. Original raw evidence remains under [research](../research/) and [captures](../captures/), not moved into documentation.
+
+### Modularization, localization and data migration
+
+Release solution build and executable regressions passed with zero warnings/errors, covering registry ambiguity/rejection, protocol/write guards, migration collision/retry preservation, language fallback/placeholder parity and model-separated battery sessions. A live wireless read through the extracted driver succeeded; no hardware configuration writes occurred in that refactor.
+
+The deployed app opened all seven pages in Portuguese and English. Changing language in Preferences persisted across restart, and System language was restored on the pt-BR Windows account. Portuguese desktop and **460px-wide** Preferences screenshots were inspected. Fluent scrollbar accessible names and history-list item names were checked in Portuguese.
+
+Legacy data files stayed hash-identical; migrated settings/backups matched, history counts were retained, enabled sign-in registration moved to `HrebosCompanion.exe`, and obsolete Osiris executable artifacts were retired. This did not exercise full screen-reader narration, 200% scaling, RTL locales, simultaneous peripherals or a new cable hardware session.
+
+### Tester floor and platform extraction
+
+Published-build screenshots at **1060px and 460px** verified that the report-driven grid filled the visualization container rather than a fixed **280×360** inset. Artwork stayed centered, scaled down only when necessary and did not enlarge with the floor. Counters/controls remained outside it; movement and animation-consent behavior were unchanged by that layout pass.
+
+After Linux platform extraction, a live Windows receiver read succeeded, all seven deployed Windows pages opened, and the tester surface was visually inspected. The cross-build, replay and packaging results—and the blocked native Linux checks—are recorded [above](#linux-implementation-and-packaging).
+
+## Remaining validation gaps
+
+- Native Linux runtime/UI, permissions, hardware HID and physical evdev checks.
+- Full screen-reader narration, complete keyboard-only workflows, high-contrast mode, 200% scaling and RTL locales. Accessible-name and contrast checks are useful but not accessibility certification.
+- Actual sign-in startup, clean-machine installation/signing validation and broad application-specific mapping/scroll compatibility.
+- Physical shift-layer gesture coverage, horizontal-pan hardware capability, receiver sleep/range/Bluetooth semantics, and the untested cable lifecycle cases identified above.
+- Every DPI/polling value, power-cycle settings persistence and unsupported firmware/device compatibility.
+
+For byte-level protocol confidence and candidate interpretations, use the [capability ledger](CAPABILITIES.md). Keep new observations labeled by platform, transport, firmware, acquisition method and exact limitations rather than promoting historical success to universal support.

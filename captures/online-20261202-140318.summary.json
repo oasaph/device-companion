@@ -1,0 +1,493 @@
+{
+  "source": "captures\\online-20261202-140318.tsv",
+  "end": {
+    "ms": 80184.726,
+    "kind": "end",
+    "phase": 2,
+    "data": "complete replies=26 timeouts=0"
+  },
+  "phases": {
+    "0": {
+      "ms": 102.329,
+      "kind": "phase",
+      "phase": 0,
+      "data": "LEAVE MOUSE ON. Move it gently occasionally. Keep the receiver plugged in; take the mouse off its charging dock."
+    },
+    "1": {
+      "ms": 20015.336,
+      "kind": "phase",
+      "phase": 1,
+      "data": "TURN THE MOUSE OFF NOW using its physical power switch. Do NOT unplug the USB receiver. Leave it off until the next prompt."
+    },
+    "2": {
+      "ms": 50012.093,
+      "kind": "phase",
+      "phase": 2,
+      "data": "TURN THE MOUSE ON NOW, in its original receiver / 2.4 GHz mode. Move it gently. Keep the receiver plugged in until the test ends."
+    }
+  },
+  "reports": [
+    {
+      "ms": 1215.45,
+      "phase": 0,
+      "command": "0xed",
+      "byte8": 2,
+      "byte9": 0,
+      "payload": "aa ed 00 03 01 00 00 00 02 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00",
+      "additive_check": true
+    },
+    {
+      "ms": 4315.301,
+      "phase": 0,
+      "command": "0xed",
+      "byte8": 2,
+      "byte9": 0,
+      "payload": "aa ed 00 03 01 00 00 00 02 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00",
+      "additive_check": true
+    },
+    {
+      "ms": 7413.139,
+      "phase": 0,
+      "command": "0xed",
+      "byte8": 2,
+      "byte9": 0,
+      "payload": "aa ed 00 03 01 00 00 00 02 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00",
+      "additive_check": true
+    },
+    {
+      "ms": 10646.248,
+      "phase": 0,
+      "command": "0x30",
+      "byte8": 68,
+      "byte9": 0,
+      "payload": "aa 30 a5 0b 0a 01 01 00 44 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00",
+      "additive_check": false
+    },
+    {
+      "ms": 13589.132,
+      "phase": 0,
+      "command": "0xed",
+      "byte8": 2,
+      "byte9": 0,
+      "payload": "aa ed 00 03 01 00 00 00 02 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00",
+      "additive_check": true
+    },
+    {
+      "ms": 16674.102,
+      "phase": 0,
+      "command": "0xed",
+      "byte8": 2,
+      "byte9": 0,
+      "payload": "aa ed 00 03 01 00 00 00 02 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00",
+      "additive_check": true
+    },
+    {
+      "ms": 19776.266,
+      "phase": 0,
+      "command": "0xed",
+      "byte8": 2,
+      "byte9": 0,
+      "payload": "aa ed 00 03 01 00 00 00 02 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00",
+      "additive_check": true
+    },
+    {
+      "ms": 22896.233,
+      "phase": 1,
+      "command": "0x30",
+      "byte8": 68,
+      "byte9": 0,
+      "payload": "aa 30 a5 0b 0a 01 01 00 44 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00",
+      "additive_check": false
+    },
+    {
+      "ms": 26002.029,
+      "phase": 1,
+      "command": "0xed",
+      "byte8": 2,
+      "byte9": 0,
+      "payload": "aa ed 00 03 01 00 00 00 02 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00",
+      "additive_check": true
+    },
+    {
+      "ms": 27099.066,
+      "phase": 1,
+      "command": "0xed",
+      "byte8": 1,
+      "byte9": 0,
+      "payload": "aa ed ae 05 01 01 01 01 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00",
+      "additive_check": true
+    },
+    {
+      "ms": 29117.169,
+      "phase": 1,
+      "command": "0xed",
+      "byte8": 1,
+      "byte9": 0,
+      "payload": "aa ed 00 02 01 00 00 00 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00",
+      "additive_check": true
+    },
+    {
+      "ms": 32215.067,
+      "phase": 1,
+      "command": "0xed",
+      "byte8": 1,
+      "byte9": 0,
+      "payload": "aa ed 00 02 01 00 00 00 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00",
+      "additive_check": true
+    },
+    {
+      "ms": 35312.014,
+      "phase": 1,
+      "command": "0x30",
+      "byte8": 68,
+      "byte9": 0,
+      "payload": "aa 30 a5 50 0a 01 01 00 44 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00",
+      "additive_check": true
+    },
+    {
+      "ms": 38393.022,
+      "phase": 1,
+      "command": "0xed",
+      "byte8": 1,
+      "byte9": 0,
+      "payload": "aa ed 00 02 01 00 00 00 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00",
+      "additive_check": true
+    },
+    {
+      "ms": 41484.952,
+      "phase": 1,
+      "command": "0xed",
+      "byte8": 1,
+      "byte9": 0,
+      "payload": "aa ed 00 02 01 00 00 00 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00",
+      "additive_check": true
+    },
+    {
+      "ms": 44571.994,
+      "phase": 1,
+      "command": "0xed",
+      "byte8": 1,
+      "byte9": 0,
+      "payload": "aa ed 00 02 01 00 00 00 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00",
+      "additive_check": true
+    },
+    {
+      "ms": 47668.045,
+      "phase": 1,
+      "command": "0x30",
+      "byte8": 68,
+      "byte9": 0,
+      "payload": "aa 30 a5 50 0a 01 01 00 44 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00",
+      "additive_check": true
+    },
+    {
+      "ms": 51236.08,
+      "phase": 2,
+      "command": "0xed",
+      "byte8": 1,
+      "byte9": 0,
+      "payload": "aa ed 00 02 01 00 00 00 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00",
+      "additive_check": true
+    },
+    {
+      "ms": 52523.927,
+      "phase": 2,
+      "command": "0xe6",
+      "byte8": 1,
+      "byte9": 83,
+      "payload": "aa e6 00 a5 14 49 44 00 01 53 33 45 39 33 3d 33 45 39 33 d6 00 42 2d 34 32 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00",
+      "additive_check": true
+    },
+    {
+      "ms": 52525.929,
+      "phase": 2,
+      "command": "0xe6",
+      "byte8": 1,
+      "byte9": 83,
+      "payload": "aa e6 00 a5 14 49 44 00 01 53 33 45 39 33 3d 33 45 39 33 d7 00 42 2d 34 31 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00",
+      "additive_check": true
+    },
+    {
+      "ms": 52553.166,
+      "phase": 2,
+      "command": "0xed",
+      "byte8": 2,
+      "byte9": 0,
+      "payload": "aa ed ae 06 01 01 01 01 02 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00",
+      "additive_check": true
+    },
+    {
+      "ms": 52573.203,
+      "phase": 2,
+      "command": "0xfa",
+      "byte8": 16,
+      "byte9": 4,
+      "payload": "aa fa ae 24 0a 01 01 01 10 04 03 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00",
+      "additive_check": true
+    },
+    {
+      "ms": 53146.993,
+      "phase": 2,
+      "command": "0xfa",
+      "byte8": 208,
+      "byte9": 80,
+      "payload": "aa fa ae 5b 38 01 01 01 d0 50 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00",
+      "additive_check": true
+    },
+    {
+      "ms": 53914.916,
+      "phase": 2,
+      "command": "0xfa",
+      "byte8": 208,
+      "byte9": 68,
+      "payload": "aa fa ae 4f 38 01 01 01 d0 44 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00",
+      "additive_check": true
+    },
+    {
+      "ms": 54380.943,
+      "phase": 2,
+      "command": "0xed",
+      "byte8": 2,
+      "byte9": 0,
+      "payload": "aa ed 00 03 01 00 00 00 02 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00",
+      "additive_check": true
+    },
+    {
+      "ms": 57479.953,
+      "phase": 2,
+      "command": "0xed",
+      "byte8": 2,
+      "byte9": 0,
+      "payload": "aa ed 00 03 01 00 00 00 02 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00",
+      "additive_check": true
+    },
+    {
+      "ms": 60807.023,
+      "phase": 2,
+      "command": "0x30",
+      "byte8": 68,
+      "byte9": 0,
+      "payload": "aa 30 a5 0b 0a 01 01 00 44 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00",
+      "additive_check": false
+    },
+    {
+      "ms": 63587.066,
+      "phase": 2,
+      "command": "0xed",
+      "byte8": 2,
+      "byte9": 0,
+      "payload": "aa ed 00 03 01 00 00 00 02 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00",
+      "additive_check": true
+    },
+    {
+      "ms": 66681.921,
+      "phase": 2,
+      "command": "0xed",
+      "byte8": 2,
+      "byte9": 0,
+      "payload": "aa ed 00 03 01 00 00 00 02 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00",
+      "additive_check": true
+    },
+    {
+      "ms": 69779.882,
+      "phase": 2,
+      "command": "0xed",
+      "byte8": 2,
+      "byte9": 0,
+      "payload": "aa ed 00 03 01 00 00 00 02 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00",
+      "additive_check": true
+    },
+    {
+      "ms": 73054.881,
+      "phase": 2,
+      "command": "0x30",
+      "byte8": 68,
+      "byte9": 0,
+      "payload": "aa 30 a5 0b 0a 01 01 00 44 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00",
+      "additive_check": false
+    },
+    {
+      "ms": 76002.822,
+      "phase": 2,
+      "command": "0xed",
+      "byte8": 2,
+      "byte9": 0,
+      "payload": "aa ed 00 03 01 00 00 00 02 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00",
+      "additive_check": true
+    },
+    {
+      "ms": 79101.851,
+      "phase": 2,
+      "command": "0xed",
+      "byte8": 2,
+      "byte9": 0,
+      "payload": "aa ed 00 03 01 00 00 00 02 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00",
+      "additive_check": true
+    }
+  ],
+  "timeouts": [],
+  "errors": [],
+  "matches": [
+    {
+      "ms": 1216.216,
+      "kind": "query_match",
+      "phase": 0,
+      "data": "command=ED byte8=2 byte9=0 latency_ms=3"
+    },
+    {
+      "ms": 4315.485,
+      "kind": "query_match",
+      "phase": 0,
+      "data": "command=ED byte8=2 byte9=0 latency_ms=1"
+    },
+    {
+      "ms": 7413.222,
+      "kind": "query_match",
+      "phase": 0,
+      "data": "command=ED byte8=2 byte9=0 latency_ms=1"
+    },
+    {
+      "ms": 10646.36,
+      "kind": "query_match",
+      "phase": 0,
+      "data": "command=30 byte8=68 byte9=0 latency_ms=134"
+    },
+    {
+      "ms": 13589.202,
+      "kind": "query_match",
+      "phase": 0,
+      "data": "command=ED byte8=2 byte9=0 latency_ms=1"
+    },
+    {
+      "ms": 16674.239,
+      "kind": "query_match",
+      "phase": 0,
+      "data": "command=ED byte8=2 byte9=0 latency_ms=1"
+    },
+    {
+      "ms": 19776.431,
+      "kind": "query_match",
+      "phase": 0,
+      "data": "command=ED byte8=2 byte9=0 latency_ms=1"
+    },
+    {
+      "ms": 22896.408,
+      "kind": "query_match",
+      "phase": 1,
+      "data": "command=30 byte8=68 byte9=0 latency_ms=18"
+    },
+    {
+      "ms": 26002.094,
+      "kind": "query_match",
+      "phase": 1,
+      "data": "command=ED byte8=2 byte9=0 latency_ms=1"
+    },
+    {
+      "ms": 29117.268,
+      "kind": "query_match",
+      "phase": 1,
+      "data": "command=ED byte8=1 byte9=0 latency_ms=1"
+    },
+    {
+      "ms": 32215.153,
+      "kind": "query_match",
+      "phase": 1,
+      "data": "command=ED byte8=1 byte9=0 latency_ms=1"
+    },
+    {
+      "ms": 35312.202,
+      "kind": "query_match",
+      "phase": 1,
+      "data": "command=30 byte8=68 byte9=0 latency_ms=2"
+    },
+    {
+      "ms": 38393.113,
+      "kind": "query_match",
+      "phase": 1,
+      "data": "command=ED byte8=1 byte9=0 latency_ms=1"
+    },
+    {
+      "ms": 41485.031,
+      "kind": "query_match",
+      "phase": 1,
+      "data": "command=ED byte8=1 byte9=0 latency_ms=2"
+    },
+    {
+      "ms": 44572.214,
+      "kind": "query_match",
+      "phase": 1,
+      "data": "command=ED byte8=1 byte9=0 latency_ms=2"
+    },
+    {
+      "ms": 47668.226,
+      "kind": "query_match",
+      "phase": 1,
+      "data": "command=30 byte8=68 byte9=0 latency_ms=2"
+    },
+    {
+      "ms": 51236.159,
+      "kind": "query_match",
+      "phase": 2,
+      "data": "command=ED byte8=1 byte9=0 latency_ms=1"
+    },
+    {
+      "ms": 54381.049,
+      "kind": "query_match",
+      "phase": 2,
+      "data": "command=ED byte8=2 byte9=0 latency_ms=2"
+    },
+    {
+      "ms": 57480.049,
+      "kind": "query_match",
+      "phase": 2,
+      "data": "command=ED byte8=2 byte9=0 latency_ms=2"
+    },
+    {
+      "ms": 60807.213,
+      "kind": "query_match",
+      "phase": 2,
+      "data": "command=30 byte8=68 byte9=0 latency_ms=250"
+    },
+    {
+      "ms": 63587.157,
+      "kind": "query_match",
+      "phase": 2,
+      "data": "command=ED byte8=2 byte9=0 latency_ms=2"
+    },
+    {
+      "ms": 66682.127,
+      "kind": "query_match",
+      "phase": 2,
+      "data": "command=ED byte8=2 byte9=0 latency_ms=1"
+    },
+    {
+      "ms": 69779.983,
+      "kind": "query_match",
+      "phase": 2,
+      "data": "command=ED byte8=2 byte9=0 latency_ms=1"
+    },
+    {
+      "ms": 73054.969,
+      "kind": "query_match",
+      "phase": 2,
+      "data": "command=30 byte8=68 byte9=0 latency_ms=183"
+    },
+    {
+      "ms": 76002.889,
+      "kind": "query_match",
+      "phase": 2,
+      "data": "command=ED byte8=2 byte9=0 latency_ms=1"
+    },
+    {
+      "ms": 79101.985,
+      "kind": "query_match",
+      "phase": 2,
+      "data": "command=ED byte8=2 byte9=0 latency_ms=1"
+    }
+  ],
+  "limits": [
+    "Physical power state is user-controlled per prompts; exact switch time not instrumented.",
+    "A timeout is not proof of an offline value; delayed same-command replies cannot be uniquely attributed across reconnects.",
+    "Do not apply vendor byte8==2 meaning without captured phase correlation."
+  ]
+}

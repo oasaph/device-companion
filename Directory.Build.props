@@ -1,0 +1,18 @@
+<Project>
+  <PropertyGroup>
+    <HrebosPlatform Condition="'$(HrebosPlatform)' == '' and $([MSBuild]::IsOSPlatform('Windows'))">Windows</HrebosPlatform>
+    <HrebosPlatform Condition="'$(HrebosPlatform)' == ''">Linux</HrebosPlatform>
+    <PlatformTarget>x64</PlatformTarget>
+    <LangVersion>latest</LangVersion>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <Nullable>disable</Nullable>
+    <Deterministic>true</Deterministic>
+    <WarningLevel>4</WarningLevel>
+    <BaseOutputPath>$(MSBuildThisFileDirectory)artifacts/bin/$(HrebosPlatform)/$(MSBuildProjectName)/</BaseOutputPath>
+    <BaseIntermediateOutputPath>$(MSBuildThisFileDirectory)artifacts/obj/$(HrebosPlatform)/$(MSBuildProjectName)/</BaseIntermediateOutputPath>
+    <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
+  </PropertyGroup>
+  <Target Name="ValidateHrebosPlatform" BeforeTargets="PrepareForBuild" Condition="'$(HrebosPlatform)' != 'Windows' and '$(HrebosPlatform)' != 'Linux'">
+    <Error Text="HrebosPlatform must be Windows or Linux." />
+  </Target>
+</Project>

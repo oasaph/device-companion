@@ -1,0 +1,143 @@
+{
+  "scope": "Direct cable A8A4:2255; user confirmed wireless receiver unplugged. HID metadata and fixed read-only queries only. No configuration writes.",
+  "collections": [
+    {
+      "path": "\\\\?\\hid#vid_a8a4&pid_2255&mi_00&col01#7&df2f07a&0&0000#{4d1e55b2-f16f-11cf-88cb-001111000030}",
+      "vid": "0xa8a4",
+      "pid": "0x2255",
+      "usage_page": "0x1",
+      "usage": "0x2",
+      "input_bytes": 9,
+      "output_bytes": 0,
+      "feature_bytes": 0
+    },
+    {
+      "path": "\\\\?\\hid#vid_a8a4&pid_2255&mi_00&col02#7&df2f07a&0&0001#{4d1e55b2-f16f-11cf-88cb-001111000030}",
+      "vid": "0xa8a4",
+      "pid": "0x2255",
+      "usage_page": "0xc",
+      "usage": "0x1",
+      "input_bytes": 5,
+      "output_bytes": 0,
+      "feature_bytes": 0
+    },
+    {
+      "path": "\\\\?\\hid#vid_a8a4&pid_2255&mi_00&col03#7&df2f07a&0&0002#{4d1e55b2-f16f-11cf-88cb-001111000030}",
+      "vid": "0xa8a4",
+      "pid": "0x2255",
+      "usage_page": "0x1",
+      "usage": "0x80",
+      "input_bytes": 2,
+      "output_bytes": 0,
+      "feature_bytes": 0
+    },
+    {
+      "path": "\\\\?\\hid#vid_a8a4&pid_2255&mi_00&col04#7&df2f07a&0&0003#{4d1e55b2-f16f-11cf-88cb-001111000030}",
+      "vid": "0xa8a4",
+      "pid": "0x2255",
+      "usage_page": "0xffa5",
+      "usage": "0x88",
+      "input_bytes": 2,
+      "output_bytes": 0,
+      "feature_bytes": 0
+    },
+    {
+      "path": "\\\\?\\hid#vid_a8a4&pid_2255&mi_01&col01#7&25b67cbf&0&0000#{4d1e55b2-f16f-11cf-88cb-001111000030}\\kbd",
+      "vid": "0xa8a4",
+      "pid": "0x2255",
+      "usage_page": "0x1",
+      "usage": "0x6",
+      "input_bytes": 9,
+      "output_bytes": 2,
+      "feature_bytes": 0
+    },
+    {
+      "path": "\\\\?\\hid#vid_a8a4&pid_2255&mi_01&col02#7&25b67cbf&0&0001#{4d1e55b2-f16f-11cf-88cb-001111000030}",
+      "vid": "0xa8a4",
+      "pid": "0x2255",
+      "usage_page": "0xc",
+      "usage": "0x1",
+      "input_bytes": 3,
+      "output_bytes": 0,
+      "feature_bytes": 0
+    },
+    {
+      "path": "\\\\?\\hid#vid_a8a4&pid_2255&mi_01&col03#7&25b67cbf&0&0002#{4d1e55b2-f16f-11cf-88cb-001111000030}",
+      "vid": "0xa8a4",
+      "pid": "0x2255",
+      "usage_page": "0x1",
+      "usage": "0x80",
+      "input_bytes": 2,
+      "output_bytes": 0,
+      "feature_bytes": 0
+    },
+    {
+      "path": "\\\\?\\hid#vid_a8a4&pid_2255&mi_01&col04#7&25b67cbf&0&0003#{4d1e55b2-f16f-11cf-88cb-001111000030}",
+      "vid": "0xa8a4",
+      "pid": "0x2255",
+      "usage_page": "0xff05",
+      "usage": "0x2",
+      "input_bytes": 64,
+      "output_bytes": 0,
+      "feature_bytes": 0
+    },
+    {
+      "path": "\\\\?\\hid#vid_a8a4&pid_2255&mi_01&col05#7&25b67cbf&0&0004#{4d1e55b2-f16f-11cf-88cb-001111000030}",
+      "vid": "0xa8a4",
+      "pid": "0x2255",
+      "usage_page": "0xff06",
+      "usage": "0x2",
+      "input_bytes": 64,
+      "output_bytes": 64,
+      "feature_bytes": 0
+    },
+    {
+      "path": "\\\\?\\hid#vid_a8a4&pid_2255&mi_02#7&1df3efd&0&0000#{4d1e55b2-f16f-11cf-88cb-001111000030}",
+      "vid": "0xa8a4",
+      "pid": "0x2255",
+      "usage_page": "0xff01",
+      "usage": "0x10",
+      "input_bytes": 65,
+      "output_bytes": 65,
+      "feature_bytes": 0
+    }
+  ],
+  "queries": [
+    {
+      "name": "firmware",
+      "request": "55 03",
+      "received": [
+        "00 aa 03 00 32 38 00 00 00 59 4a 58 2e 63 6f 2e 6d 6f 75 73 65 aa 02 03 32 32 30 4e 6f 76 20 20 34 20 32 30 32 35 31 30 3a 35 33 3a 35 35 4d 61 79 20 20 36 20 32 30 32 34 31 35 3a 31 35 3a 34 35"
+      ],
+      "response_payload": "aa 03 00 32 38 00 00 00 59 4a 58 2e 63 6f 2e 6d 6f 75 73 65 aa 02 03 32 32 30 4e 6f 76 20 20 34 20 32 30 32 35 31 30 3a 35 33 3a 35 35 4d 61 79 20 20 36 20 32 30 32 34 31 35 3a 31 35 3a 34 35",
+      "status": "reply"
+    },
+    {
+      "name": "settings",
+      "request": "55 0e",
+      "received": [
+        "00 aa 0e 00 e4 38 00 00 00 00 01 03 06 03 20 03 b0 04 40 06 60 09 a0 0f 40 1f 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 02 01 0a ff ff 00 00 00 00 00 00 00 00 00 00"
+      ],
+      "response_payload": "aa 0e 00 e4 38 00 00 00 00 01 03 06 03 20 03 b0 04 40 06 60 09 a0 0f 40 1f 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 02 01 0a ff ff 00 00 00 00 00 00 00 00 00 00",
+      "status": "reply"
+    },
+    {
+      "name": "battery",
+      "request": "55 30 a5 0b 2e 01 01 00 00 00",
+      "received": [
+        "00 aa 30 a5 71 0a 01 01 00 64 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00"
+      ],
+      "response_payload": "aa 30 a5 71 0a 01 01 00 64 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00",
+      "status": "reply"
+    },
+    {
+      "name": "online",
+      "request": "55 ed 00 01 2e 00 00 00",
+      "received": [
+        "00 aa ed 00 2e 2e 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00"
+      ],
+      "response_payload": "aa ed 00 2e 2e 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00",
+      "status": "reply"
+    }
+  ]
+}

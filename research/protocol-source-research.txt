@@ -1,0 +1,93 @@
+OpenMouse K-snake source research for IF-603 (discovery only)
+
+SCOPE AND SOURCE LOCK
+Repository tree first inspected at https://api.github.com/repos/OpenMouse-Project/mouse-protocol/git/trees/main?recursive=1 ; returned commit 088b7dd644663602c53ca92027bb995fb3e65d79, complete tree. Exact relevant files found:
+A https://github.com/OpenMouse-Project/mouse-protocol/blob/088b7dd644663602c53ca92027bb995fb3e65d79/src/ksnake/index.ts
+B https://github.com/OpenMouse-Project/mouse-protocol/blob/088b7dd644663602c53ca92027bb995fb3e65d79/src/drivers/ksnake/hid.ts
+C https://github.com/OpenMouse-Project/mouse-protocol/blob/088b7dd644663602c53ca92027bb995fb3e65d79/src/drivers/ksnake/hid.test.ts
+D https://github.com/OpenMouse-Project/mouse-protocol/blob/088b7dd644663602c53ca92027bb995fb3e65d79/docs/noir-m2-nex-testing.md
+E https://github.com/OpenMouse-Project/mouse-protocol/blob/088b7dd644663602c53ca92027bb995fb3e65d79/captures/attackshark-x11/README.md
+No K-snake/Noir/YJX/IF603-named raw capture file occurs in the complete tree. D is a narrative integration record, C synthetic test doubles, neither a raw IF603 capture. E is an unrelated Attack Shark X11 1d57:fa60, NOT this protocol despite X11 naming. A/B cite vendor https://x1a11.yjx2012.com/ as origin. Other external URLs below were checked only as contradiction controls; their model facts must not be promoted to IF603.
+
+All offsets below are zero-based 64-byte body indices with NO Windows zero report-ID prefix. Add one for local response_windows_buffer indexing. IF603 itself declares report ID 0, 64-byte payload / Windows65, not report6 or F0. Code evidence is not hardware support proof.
+
+COMMAND CATALOG (A symbols)
+- report0 55 03 + zeros: ksnakeGetVersionRequest. ksnakeDecodeVersion takes ASCII digits body23..25 and inserts periods; this is NOT full version-string parsing.
+- report0 55 30 a5 0b 2e 01 01 00 00 00 + zeros: ksnakeGetBatteryRequest / ksnakeDecodeBattery; reply8 percent,9 charging byte. Driver treats any nonzero charging value as charging.
+- report0 55 0e a5 0b 2f 01 01 00 00 00 + zeros: ksnakeGetConfigRequest / ksnakeDecodeConfig.
+- report0 55 0f ae 0a 2f 01 01 00 00 then settings: ksnakeEncodeSetConfig. NOTE body7=00 differs IF603 tested/restored write header body7=01.
+- report0 55 08 a5 0b 20 + zeros: ksnakeGetKeysRequest / ksnakeDecodeKeys; 8 four-byte records at reply8..39.
+- report0 55 09 a5 22 20 00 00 00 then 8 four-byte records body8..39: ksnakeEncodeSetKeys.
+- report0 55 21 00 00 03 00 00 00 00 00 MODE + zeros: ksnakeEncodeSetLightMode, mode at body10. B setLighting sends this immediate command then config write with same mode and confirms only config byte.
+- optional report6 body [0c,LEN,OFFSETlo,OFFSEThi,0,0,0,0,...]: ksnakeGetMacroChunkRequest; len1..56 offset0..4095, reply data body8 onward (ksnakeDecodeMacroChunk). B macroReadReportId falls back to report0 if descriptor does not declare6, WITHOUT changing this body format; experimental getMacroData/getMacros explicitly not reliable on live M2-NEX receiver and not used by editor. Never send this to IF603 by analogy.
+- report0 55 0d 00 00 LEN OFFSETlo OFFSEThi 00 DATA...: ksnakeEncodeMacroChunk, max56 bytes each, bounded 4096.
+- report0 55 10 a5 22 00 00 00 00 05 + zeros: ksnakeEncodeMacroCommit.
+- optional report6 [0f,04,0,...]: ksnakeResetMacroRequest, macro-memory clear. It is NOT report0 55 0f settings. No KsnakeHidClient wrapper calls it.
+No firmware readout/update/recovery, sensor identity query, general factory-reset command or hardware profile-bank selector is implemented in A/B. This is exhaustive only for A/B, not all device firmware commands.
+
+CONFIG READ/WRITE FIELD MATRIX (A ksnakeDecodeConfig / ksnakeEncodeSetConfig; B readStatus/setters)
+R body9 / W9 lightMode. Labels A:0 Off,1 Wave,2 Neon,3 Cycling Flash,4 YOYO Ball,5 Single Flash,6 Breathing Loop. Immediate 21 writes body10 instead. No RGB/speed/brightness fields in this codec.
+R10 / W10 polling one-based1..4 ->125,250,500,1000; internal reportRate=wire-1. Code comments say middle rates initially inferred from panel screenshot/PAW3311; D later reports M2-NEX DPI/polling readback, not timing measurement.
+R11 / W11 enabled DPI count. Six records encoded regardless count; UI countEditable=false. Do not claim number of physically supported settings from serializer range alone.
+R12 / W12 active stage one-based. B internal zero-based.
+R13..24 / W13..24 six uint16 LE DPI values. A integer range200..12000, UI100 step, validator actually accepts ANY integer in range, not only100 multiples. Limits belong X11/M2-NEX, not IF603.
+R48 / W48 scrollFlag. B0 Forward,1 Reverse; unrecognized readStatus values silently treated Forward, not evidence they mean forward.
+R49 / W49 lodValue. A1 Low,2 High; millimeters explicitly only likely1/2 on PAW3311. D M2-NEX returnsff, LOD disabled. IF603 value2 is candidate High, not physical2mm proof.
+R50 / W50 sensorFlag. Raw byte only; default53(0x35). NO individual bit semantics or setter/validated physical effects in A/B.
+R51 / W51 keyRespond. Raw byte only; default2. NO measured units or debounce setter in A/B. Cannot label IF603 value10 as10ms based on this source.
+R52 / W52 sleepLight. B readStatus multiplies by60; setSleepTimeout divides seconds by60. Choices60,180,300,600,1200,1800,3600sec -> wire1,3,5,10,20,30,60 minutes. A default10. D narrative says autosleep1min..1h; no raw timing capture.
+R53 / W53 highspeedMode. Raw byte only; default0; no sensor/performance bit meanings or setter.
+R55 low nibble wakeupFlag; R55 high nibble moveLightFlag. W54 HIGH nibble wakeup; W54 LOW nibble move. This is BOTH an offset shift AND nibble reversal, not a symmetric RMW. A comment admits vendor asymmetry; tests synthesize replies from stored flags and do not prove firmware behavior. A default both1 hides nibble issue.
+Other body8,25..47,54-on-read,55-on-write,56..63: no interpreted meaning. Encoder allocates fresh zero buffer, thus does NOT preserve unknown readback bytes. IF603 safe full-body-preserving write should NOT be replaced by this generic encode.
+Decoder blank/erased heuristic: if reply13,14,15 are all0 or allff, substitutes KSNAKE_DEFAULT_CONFIG, rather than returning unknown. Therefore synthetic/default status must never be counted as observed hardware settings.
+
+BUTTON MAPS (A KSNAKE_BUTTON_NAMES, KSNAKE_BUTTON_WIRE_INDICES, KSNAKE_KEY_TYPE, KSNAKE_BUTTON_ACTIONS, ksnakeDecodeKeys/EncodeSetKeys; B getKeys/setKeys/setButtonMapping)
+Wire slot0 Left,1 Right,2 Middle,3 Backward,4 Forward,5 DPI fixed,6 Scroll up,7 Scroll down. User display order maps[0,1,2,4,3,6,7]. 8*4 records body8..39 are [type,code1,code2,code3]. Physical count still unknown on IF603; wheels are logical actions, not extra physical buttons.
+Types decimal/hex:
+16/10 keyboard: code1 modifier bits, code2 USB HID key usage, code3 retained. Catalog Escape41,Tab43,Caps57,Enter40,Space44,Backspace42,Insert73,Delete76,Home74,End77,PageUp75,PageDown78,arrows80/79/82/81,F1..F12 usages58..69; listed single keys modifier0/code3=0. Arbitrary combinations opaque/lossless on readback; no source-established extended code3 semantics.
+32/20 mouse: code1 bitmask1 left,2 right,4 middle,8 backward,16 forward,0 disabled; catalog code2/3=0.
+33/21 special: (85,0,0)=DPI loop; (56,1,0)=scroll up; (56,255,0)=scroll down.
+48/30 media: usage is code1 LOW byte + code2 HIGH byte (the comment claiming only code1 is incomplete); code3=0 in catalog. Volume+00e9,-00ea,mute00e2,playpause00cd,stop00b7,prev00b6,next00b5,multimedia0183,homepage0223,refresh0227,webstop0226,forward0225,back0224,favorites022a,search0221,calculator0192,mycomputer0194,mail018a.
+112/70 macro: code1 slot0..31. Catalog code2/3=0 but test retail-derived example has (112,0,1,3); binding label ignores code2/3. Repeat/run-mode semantics NOT established; preserve opaque bytes.
+240/f0 vendor controls: (1,1,0)=DPI+, (1,2,0)=DPI-, (2,1,0)=ReportRate+. Comment says captured installed M2-NEX app and read back live receiver. No ReportRate- entry.
+B setKeys requires8 slots and fixed DPI slot5=[33,85,0,0]. B setButtonMapping forbids changing Left; this is app/vendor UI policy, not proof hardware slot0 immutable. A encoder can physically encode any8 records. A 7-entry compatibility map remaps logical order and fills fixed DPI; shorter legacy path pads and appends scroll defaults.
+B getKeys uses matching repeated maps up to5 reads; ksnakeKeysLookPlausible only excludes type0/ff, not all unknown types. M2-NEX sometimes responds allff; code reports unavailable. No IF603 GET_KEYS capture exists locally.
+
+MACRO CONTENT (A ksnakeEncodeMacroData/DecodeMacroData, macroStepFlags)
+32 LE16 pointers at byte0..63; empty pointer0x0040 (decoder also accepts0 legacy); marker bytes64..67=[00,00,80,00]; nonempty records begin68. Each step4 bytes: delay uint16LE, flags, code byte. Flags low3 bits1 modifier/2 keyboard/3 mouse; bit6 press=1/release=0; bit7 terminates current macro. Bits3..5 not interpreted. Delay labeled ms, integer0..65535; encode0 coerces2 claiming vendor min2 and zero invalid firmware. Other byte codes raw0..255. Capacity4096 total, variable length returned through last used record. Pointer starts outside image or unrecognized type/missing terminal rejects decode. A early comment says two2KiB macro profiles but implementation packs one4096 address space with32 slots and no2KiB-bank limit; do not infer bank selector. B setMacroData uploads56-byte chunks then commit; ACKs confirm transport only, not byte readback or persistence/physical action. No reliable M2-NEX onboard read; IF603 onboard macros entirely candidate.
+
+LOCAL IF603 CROSS-CHECK (mouse-evidence.json; offline only)
+After removing Windows leading00:
+settings body8=00;9=01;10=02;11=06;12=04;13..24=20 03 b0 04 40 06 60 09 a0 0f 40 1f;25..48=00;49=02;50=01;51=0a;52=ff;53=ff;54..63=00.
+Candidate matching: lighting1 (name model-dependent); poll wire2 ->250Hz not physically measured; count6; stage4 -> fourth value2400; stages800,1200,1600,2400,4000,8000; scroll0; LOD2; sensorFlag1; keyRespond10; sleepLight255; highspeed255; flags0. Rawff cannot safely be converted to255min/15300sec sleep or enabled high-speed. No known IF603 sensor bit decode.
+Battery body8=45hex=69,9=00 agrees source candidate69% not charging.
+Version text from body8 is YJX.co.mouse271220Mar 20 202618:12:22Feb 20 202420:18:19. A ksnakeDecodeVersion would take body23..25='220' and falsely label2.2.0; do not truncate IF603 identity using this decoder.
+IF603 verified existing write header55 0f ae 0a 2f 01 01 01 differs K-snake body7=00. Existing local evidence proves only authorized stage4->3->4 and restoration of body8..63, not other setters, persistence, physical DPI or polling, macros or LEDs.
+
+CONTRADICTION CONTROLS / MODEL BOUNDARIES
+F https://github.com/mimuruu/EWEADN-GS02-Pro-Control/blob/f31692d28476c82a787d2f933d3b1ba608a14b35/backend/hid.py (GS02.read_config/write_config/read_keys/write_keys/read_version; LIGHT_MODES)
+G https://github.com/mimuruu/EWEADN-GS02-Pro-Control/blob/f31692d28476c82a787d2f933d3b1ba608a14b35/web/js/app.js (pagePerformance,krStep,slStep)
+H https://github.com/naevui/claws-mouse-linux/blob/ed9e0e9cb2a22d531666412a3a41ef46b6541d44/clawsctl.py (info,get_full,set_full,status)
+I https://github.com/naevui/claws-mouse-linux/blob/ed9e0e9cb2a22d531666412a3a41ef46b6541d44/README.md (Protocol notes)
+J https://raw.githubusercontent.com/hex-dump/perihub/main/docs/protocols/yjx-mice.md (current checked, not commit-pinned)
+1. Sensor: K-snake keeps opaque sensorFlag default0x35; G labels ENTIRE sensor_flag value0/1 'Angle Snapping', not a bitfield. That UI label is not a verified sensor register map. Cannot conclude IF603 sensorFlag1 means angle snapping or MotionSync; no such verified semantics in A/B.
+2. Debounce: A raw keyRespond default2, units unspecified. G labels2..20 as milliseconds, writes unscaled key_respond. No measurement or IF603 validation; candidate only. Do not confuse sensorFlag offset50=1 with keyRespond51=10.
+3. Sleep: B sleepLight is minutes*60; G pagePerformance labels SAME named field as seconds ('detik'), light dimming/standby with range0..60. Both defaults10. Timeout/light-off vs sensor sleep also uncertain. IF603ff outside supported choices. Preserve unknown.
+4. Lighting: A Off0/Wave1/Neon2/...Breathing6; F Off6/Wave0/Neon1/...Breathing5. IF603 byte1 could be Wave under A or Neon under F; no universal enum.
+5. LOD: A1 Low,2 High with only likely mm; G adds0=0.7mm and labels1=1mm,2=2mm; D M2-NEXff disables it. Sensor identity PAW3311 for other retail models does not establish IF603 chip.
+6. Transport: F reportF0+63 payload with command at first payload byte and NO55 magic, version command04; IF603 report0+64 body with55 magic, version03. F cannot be copied byte-for-byte, and identical VID/PID is not firmware equivalence. Macro report6 is not declared locally.
+7. Wake/move: A read body55 low/high, writebody54 high/low; F read stripped payload53 high/low and write full packet54 high/low is symmetric for F0. Not an explanation proving A asymmetry safe on IF603.
+8. Version04 meaning: F read_version parses04 as version; I calls04 UTF16LE serial. Neither tested IF603. H/I support03 full text unlike A3-digit slicing.
+9. Header/layout: F GET_CONFIG uses field46(2e), K-snake47(2f); keys F field44(2c), Ksnake32(20); IF603 minimal55 0e was successful. SET_CONFIG Ksnake body7=00 vs locally proven01 and H01. Never assume unused-looking header bytes can be zeroed.
+10. DPI ranges: A200..12000/100 UI step, H50..12000, F200..24000/50 UI step; these are model/software restrictions, not IF603 range evidence.
+11. H set_full hardcodes lighting03 and tailff010a00ff, despite I advising preserve all current fields. Do not adopt that writer or infer those constants universal. I explicitly reports malformed/zero parameter unknown command scans can stop movement until power cycle.
+12. Macro read unavailable does not imply macro writes/storage impossible: F documentation asserts F0-only means no on-chip macros and implements host-side engine; B has report0 macro write and commit despite unreliable reads. This is a limitation of that app/path, not an IF603 impossibility proof.
+13. Source verification claims mixed: A KSNAKE_PRODUCTS verified:false; B intro says retail FW2.1.7 DPI/polling roundtrips; D requires more repeat/capture checks, lighting hidden until independently verified. Treat only exact paths/fields described, no blanket hardware verification.
+14. Additional Claws-only read candidates: I command04 serial (no local capture); H status sends55 50 and calls reply4 'likely polling rate index, unconfirmed'; I aa fa ae event reports stage at9. These are NOT confirmed IF603 capabilities and were not sent. Unknown-command scans were not performed.
+
+No app changes, hardware access, builds or tests. Raw upstream source was read as evidence only; no code copied into application. Sources/code assertions are distinguished above from local observed bytes and physical behavior.
+
+PARENT-SUPPLIED LIVE OBSERVATION UPDATE (not acquired by this research worker)
+Main reports discovery-reads.json now records explicit04 reply with USB string descriptor body8 len2a, body9 type03, UTF16LE body10 onward = D1K_251010b271_S72V1. This supports identifier/serial-like descriptor semantics over GS02's 'version' label; actual serial versus model/build identifier remains unestablished without more provenance.
+Main reports GET_KEYS variant55 08 a5 0b 2c 00 00 00 00 00 yielded aa08 a5002c000000 then44 FF at body8..51 and zeros52..63. This is an unreadable/sentinel response, NOT44 bytes of proven key mappings. Ksnake distinct source request55 08 a5 0b 20 with zerosbody5..63 was provided to Main only as a source-backed read candidate, not tested by this worker.
+Main reports interface1 vendor report10 FF05 input64 and report11 FF06 IN/OUT64. A/B have no handlers or semantics for those channels, no relationship established with optional report6 macros. Input/output declarations do not establish command support. Their role stays unknown; no probing performed here.

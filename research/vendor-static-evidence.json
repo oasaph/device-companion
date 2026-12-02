@@ -1,0 +1,1744 @@
+{
+  "scope": "Public shipped EWEADN JavaScript static analysis only. No target JS execution, browser, WebHID calls, device access, firmware downloads, or app source modifications. Target product compatibility not established.",
+  "acquisition": "functions.read raw URL responses, complete retained raw artifacts recovered when display truncated; SHA256 over returned UTF-8 source bytes (full byte counts matched read metadata where present). Windows Python networking unavailable; read HTTP service succeeded. REA skill and JavaScript guide read; targeted lexical static analysis chosen rather than whole-bundle graph.",
+  "manifest": [
+    {
+      "url": "https://eweadn1.yjx2012.com/_next/static/chunks/app/page-314c3df0a4374a93.js",
+      "sha256": "fd5a6f86049f51af2906e20cb975a9eec4c51a44f47dea73cd7d94b79d2b3e10",
+      "bytes": 470
+    },
+    {
+      "url": "https://eweadn1.yjx2012.com/_next/static/chunks/5145-48ff982246867142.js",
+      "sha256": "115eadeb4f5c3839fe9b0d539019ee231bb36deaab0b4d1ddc76b308de8c9429",
+      "bytes": 128337
+    },
+    {
+      "url": "https://eweadn1.yjx2012.com/_next/static/chunks/7515-926d822392e4c189.js",
+      "sha256": "22e95b4a85dda732f175e2ddfc0fc16fcd6c401746bc3b6a7ccf690e0ad5a2e8",
+      "bytes": 68780
+    },
+    {
+      "url": "https://eweadn1.yjx2012.com/_next/static/chunks/9874-cc0976c2ce0a88f5.js",
+      "bytes": 237458,
+      "sha256": "aeff7b1d2aade606d566c587a25a8e579b5237287e66de90b82f50776c6a9c12"
+    },
+    {
+      "url": "https://eweadn1.yjx2012.com/_next/static/chunks/app/detail/page-808e150d106d20df.js",
+      "bytes": 134484,
+      "sha256": "52ee3a171a79c71b6ec75fdb5d598006029095a345dfb811f75edb66cb7a7d83"
+    },
+    {
+      "url": "https://eweadn1.yjx2012.com/detail",
+      "sha256": "5602ad9dd9c5618939dc1fe783962a096a7aa853dbb13e53544888a2f3684e0b",
+      "bytes": 26853,
+      "role": "linked static HTML"
+    }
+  ],
+  "snippets": [
+    {
+      "label": "models-and-filter",
+      "url": "https://eweadn1.yjx2012.com/_next/static/chunks/7515-926d822392e4c189.js",
+      "source_sha256": "22e95b4a85dda732f175e2ddfc0fc16fcd6c401746bc3b6a7ccf690e0ad5a2e8",
+      "source_character_start_zero_based": 13278,
+      "source_character_end_exclusive": 17630,
+      "source_utf8_byte_start_zero_based": 13392,
+      "source_utf8_byte_end_exclusive": 17756,
+      "text": "tn\")})]})}},7355:function(e,t,o){\"use strict\";o.d(t,{Io:function(){return a},WL:function(){return d},qZ:function(){return c}});let a=[{id:\"E11 PRO\",displayName:\"E11 PRO\",configFile:\"mouse_info_e11pro\"},{id:\"S9SE\",displayName:\"S9SE\",configFile:\"mouse_info_s9se\"},{id:\"X23 carbon\",displayName:\"X23 carbon\",configFile:\"mouse_info_x23carbon\"},{id:\"X23L carbon\",displayName:\"X23L carbon\",configFile:\"mouse_info_x23lcarbon\"},{id:\"E9Carbon\",displayName:\"E9Carbon\",configFile:\"mouse_info_e9carbon\"},{id:\"E9ProCarbon\",displayName:\"E9ProCarbon\",configFile:\"mouse_info_e9procarbon\"},{id:\"GS02 PRO\",displayName:\"GS02 PRO\",configFile:\"mouse_info_gs02pro\"},{id:\"G2SE A\",displayName:\"G2SE A\",configFile:\"mouse_info_g2se_a\"},{id:\"E7 PRO\",displayName:\"E7 PRO\",configFile:\"mouse_info_e7pro\"},{id:\"E7 V3\",displayName:\"E7 V3\",configFile:\"mouse_info_e7v3\"},{id:\"S7 Plus\",displayName:\"S7 Plus\",configFile:\"mouse_info_s7plus\"},{id:\"E7 V2\",displayName:\"E7 V2\",configFile:\"mouse_info_e7v2\"},{id:\"X23SE\",displayName:\"X23SE\",configFile:\"mouse_info_x23se\"},{id:\"X23 Pro\",displayName:\"X23 Pro\",configFile:\"mouse_info_x23_pro\"},{id:\"X23Pro\",displayName:\"X23Pro\",configFile:\"mouse_info_x23pro\"},{id:\"E7\",displayName:\"E7\",configFile:\"mouse_info_e7\"},{id:\"E8\",displayName:\"E8\",configFile:\"mouse_info_e8\"},{id:\"E9\",displayName:\"E9\",configFile:\"mouse_info_e9\"},{id:\"E11\",displayName:\"E11\",configFile:\"mouse_info_e11\"},{id:\"S2\",displayName:\"S2\",configFile:\"mouse_info_s2\"},{id:\"H1\",displayName:\"H1\",configFile:\"mouse_info_h1\"},{id:\"A6\",displayName:\"A6\",configFile:\"mouse_info_a6\"}],n={id:\"G3 A\",displayName:\"G3 A\",configFile:\"mouse_info_e9\"};function d(e){return a.find(t=>e.includes(t.id))||n}async function c(e){try{let t=await o(6787)(\"./\".concat(e.configFile,\".json\"));if(!t||!t.default)throw Error(\"Invalid config file format for \".concat(e.displayName));return t}catch(t){throw console.error(\"Failed to load config for \".concat(e.displayName,\":\"),t),t}}},7829:function(e,t,o){\"use strict\";o.d(t,{$:function(){return g},h:function(){return y}});var a,n,d=o(5950);let c={GENERIC_DESKTOP:1,KEYBOARD:7,BUTTON:9,VENDOR_DEFINED_START:65280},i={MOUSE:2,JOYSTICK:4,GAMEPAD:5,KEYBOARD:6};(a=n||(n={})).Unknown=\"unknown\",a.Mouse=\"mouse\",a.Keyboard=\"keyboard\",a.Gamepad=\"gamepad\",a.Joystick=\"joystick\";let s=(e,t)=>{if(!e.collections)return!1;let o=e.collections.some(e=>{if(e.usagePage===c.GENERIC_DESKTOP)switch(t){case\"mouse\":return e.usage===i.MOUSE;case\"keyboard\":return e.usage===i.KEYBOARD;case\"gamepad\":return e.usage===i.GAMEPAD;case\"joystick\":return e.usage===i.JOYSTICK}switch(t){case\"mouse\":return e.usagePage===c.BUTTON;case\"keyboard\":return e.usagePage===c.KEYBOARD}return!1}),a=e.collections.some(o=>{if(!(o.usagePage>=c.VENDOR_DEFINED_START))return!1;switch(t){case\"mouse\":return 43172===e.vendorId||43173===e.vendorId||14391===e.vendorId;case\"keyboard\":return 43174===e.vendorId||14391===e.vendorId;default:return!1}});return o||a},r=e=>e.collections?s(e,\"mouse\")?\"mouse\":s(e,\"keyboard\")?\"keyboard\":s(e,\"gamepad\")?\"gamepad\":s(e,\"joystick\")?\"joystick\":\"unknown\":(console.log(\"设备 \".concat(e.productName,\" 没有 collections 属性\")),\"unknown\"),l={},u={},_=e=>()=>Promise.race([new Promise((t,o)=>{e((e,a)=>{e?o(e):t(a)})}),new Promise((e,t)=>{setTimeout(()=>{e([])},500)})]),m=e=>e.filter(e=>{var t;return!!(\"mouse\"===r(e)&&(null===(t=e.collections)||void 0===t?void 0:t.some(e=>16===e.usage&&65281===e.usagePage)))}),p=()=>self.crypto&&self.crypto.randomUUID&&self.crypto.randomUUID()||\"path:\".concat(Math.random()),C=e=>{var t,o;let a=e._address||p();e._address=a;let n={_device:e,interface:1,vendorId:null!==(t=e.vendorId)&&void 0!==t?t:-1,productId:null!==(o=e.productId)&&void 0!==o?o:-1,address:a,productName:(0,d._o)(e.productName)};return g.hid_cache[a]=n},g={hid_cache:{},getDeviceType:e=>r(e),requestDevice:async function(){let e=arguments.length>0&&void 0!==arguments[0]?arguments[0]:[],t=await navigator.hid.requestDevice({filters:e});return t.forEach(C),t.sort((e,t)=>e.vendorId-t.vendorId)[0]},getFilteredDevices:async()=>{try{return m(await navigator.hid.getDevices())}catch(e){return[]}},devices:async function(){let e=arguments.length>0&&void 0!==arguments[0]&&arguments[0],t=arguments.length>1&&void 0!==arguments[1]?arguments[1]:[],o=await g.getFilteredDevices();if(0===o.length||e){try{await g.requestDevice(t)}catch(e){return[]}o=await g.getFilteredDevices()}retur"
+    },
+    {
+      "label": "WebHID-framing",
+      "url": "https://eweadn1.yjx2012.com/_next/static/chunks/7515-926d822392e4c189.js",
+      "source_sha256": "22e95b4a85dda732f175e2ddfc0fc16fcd6c401746bc3b6a7ccf690e0ad5a2e8",
+      "source_character_start_zero_based": 17875,
+      "source_character_end_exclusive": 19189,
+      "source_utf8_byte_start_zero_based": 18001,
+      "source_utf8_byte_end_exclusive": 19315,
+      "text": "s(e){this._hidDevice&&(this._hidDevice._device.oninputreport=e)}setupListeners(){this._hidDevice&&this._hidDevice._device.addEventListener(\"inputreport\",e=>{0!==u[this.address].length?u[this.address].shift()(new Uint8Array(e.data.buffer)):l[this.address].push({currTime:Date.now(),message:new Uint8Array(e.data.buffer)})})}read(e){if(u[this.address]=[],this.fastForwardGlobalBuffer(Date.now()),l[this.address].length>0){var t;e(void 0,null===(t=l[this.address].shift())||void 0===t?void 0:t.message)}else u[this.address].push(t=>e(void 0,t))}fastForwardGlobalBuffer(e){let t=l[this.address].length;for(;t;)if(t--,l[this.address][0].currTime<e)l[this.address].shift();else break}async hid_write(e){var t;await this.openPromise;let o=new Uint8Array(e.slice(1));await (null===(t=this._hidDevice)||void 0===t?void 0:t._device.sendReport(e[0],o))}async hid_send_feature_report(e,t){var o,a;await this.openPromise;let n=new Uint8Array(t.slice(1));return await (null===(o=this._hidDevice)||void 0===o?void 0:o._device.sendFeatureReport(e,n)),await (null===(a=this._hidDevice)||void 0===a?void 0:a._device.receiveFeatureReport(e))}async hid_get_feature_report(e,t){var o;return await this.openPromise,new Uint8Array(t.slice(1)),await (null===(o=this._hidDevice)||void 0===o?void 0:o._device.receiveFeatureReport(e))}constr"
+    },
+    {
+      "label": "queue-and-transport",
+      "url": "https://eweadn1.yjx2012.com/_next/static/chunks/7515-926d822392e4c189.js",
+      "source_sha256": "22e95b4a85dda732f175e2ddfc0fc16fcd6c401746bc3b6a7ccf690e0ad5a2e8",
+      "source_character_start_zero_based": 28224,
+      "source_character_end_exclusive": 31166,
+      "source_utf8_byte_start_zero_based": 28358,
+      "source_utf8_byte_end_exclusive": 31300,
+      "text": "SHIFT\":\"\"].filter(e=>\"\"!==e)},4229:function(e,t,o){\"use strict\";o.d(t,{T:function(){return k},Z:function(){return b}});var a=o(7437),n=o(2265),d=o(7829);let c={},i={},s=e=>{let[t,o]=e;return o<<8|t},r=e=>[255&e,e>>8],l=e=>255&e,u=e=>e>>8,_=e=>new d.h(e);class m{getVendorIdId(){return this.getHID().vendorId}getProductId(){return this.getHID().productId}refresh(e){this.address=e,c[e]={hid:_(e)}}get commandQueueWrapper(){return i[this.address]||(i[this.address]={isFlushing:!1,commandQueue:[]}),i[this.address]}async timeout(e){return new Promise((t,o)=>{this.commandQueueWrapper.commandQueue.push({res:t,rej:o,args:()=>new Promise(o=>setTimeout(()=>{o(),t(void 0)},e))}),this.commandQueueWrapper.isFlushing||this.flushQueue()})}async getDeviceData(){let e=arguments.length>0&&void 0!==arguments[0]?arguments[0]:[];return new Promise((t,o)=>{this.commandQueueWrapper.commandQueue.push({res:t,rej:o,args:[\"get\",e]}),this.commandQueueWrapper.isFlushing||this.flushQueue()})}async sendDeviceData(){let e=arguments.length>0&&void 0!==arguments[0]?arguments[0]:[];return new Promise((t,o)=>{this.commandQueueWrapper.commandQueue.push({res:t,rej:o,args:[\"get\",e]}),this.commandQueueWrapper.isFlushing||this.flushQueue()})}async flushQueue(){if(!0!==this.commandQueueWrapper.isFlushing){for(this.commandQueueWrapper.isFlushing=!0;0!==this.commandQueueWrapper.commandQueue.length;){let{res:e,rej:t,args:o}=this.commandQueueWrapper.commandQueue.shift();if(\"function\"==typeof o)await o(),e();else if(\"send_report\"==o[0])try{let[t,...a]=o,n=await this.webhid_send_report(...a);e(n)}catch(e){t(e)}else try{let[t,...a]=o,n=await this.webhid_write_command(...a);e(n)}catch(e){t(e)}}this.commandQueueWrapper.isFlushing=!1}}getHID(){return c[this.address].hid}async webhid_read_command(){return this.getHID().readP()}async webhid_write_command(){let e=arguments.length>0&&void 0!==arguments[0]?arguments[0]:[],t=[...e],o=Array(64).fill(0);t.forEach((e,t)=>{o[t]=e});try{await this.getHID().hid_write(o)}catch(e){console.log(e)}return Array.from(await this.webhid_read_command())}async webhid_send_command(){let e=arguments.length>0&&void 0!==arguments[0]?arguments[0]:[],t=[...e],o=Array(64).fill(0);return t.forEach((e,t)=>{o[t]=e}),await this.getHID().hid_write(o),\"success\"}async webhid_send_report(){let e=arguments.length>0&&void 0!==arguments[0]?arguments[0]:[],t=e[0],o=1e3;82==t&&(o=64),81==t&&(o=20);let a=[...e],n=Array(o).fill(0);a.forEach((e,t)=>{n[t]=e});let d=await this.getHID().send(t,n);return console.debug(\"Command for \".concat(this.address),a,d),d}async sendReport(){let e=arguments.length>0&&void 0!==arguments[0]?arguments[0]:[];return new Promise((t,o)=>{this.commandQueueWrapper.commandQueue.push({res:t,rej:o,args:[\"send_report\",e]}),this.commandQueueWrapper.isFlushing||this.flushQueue()})}constructor(e){if(this.test=!1,this.address=e,\"demo\"==e)this.test=!0,c[e]={hid:new d.h(e)};else if(!c[e]){let t=_(e);c[e]={hid:t}}}}var p=o(9"
+    },
+    {
+      "label": "listeners-and-read-settings",
+      "url": "https://eweadn1.yjx2012.com/_next/static/chunks/7515-926d822392e4c189.js",
+      "source_sha256": "22e95b4a85dda732f175e2ddfc0fc16fcd6c401746bc3b6a7ccf690e0ad5a2e8",
+      "source_character_start_zero_based": 31899,
+      "source_character_end_exclusive": 34793,
+      "source_utf8_byte_start_zero_based": 32033,
+      "source_utf8_byte_end_exclusive": 34975,
+      "text": " S{addListeners(){this.api.getHID().addListeners(e=>{let t={},o=new Uint8Array(e.data.buffer);if(250==o[0]&&208!=o[8]){t={dpi:o[8]-1,reportRate:o[9]-1};let e=this.onListeners.find(e=>\"statu\"==e.name);e&&e.fb(t)}if(237==o[0]){console.log(\"鼠标数据:\",o),t={mouse_status:o[7]};let e=this.onListeners.find(e=>\"mouse_status\"==e.name);e&&e.fb(t)}if(48==o[0]){t={battery:o[7],charge_flag:o[8]};let e=this.onListeners.find(e=>\"battery\"==e.name);e&&e.fb(t)}if(19==o[0]&&226==o[1]){let e=this.onListeners.find(e=>\"match\"==e.name);e&&e.fb(t)}})}async getConnectMode(){let e=this.api.getVendorIdId();return this.api.getProductId(),43172==e?\"有线连接\":\"2.4G连接\"}async getVersionInfo(){let e=Array(64).fill(0);return e[0]=240,e[1]=4,e[2]=1,{version:K((await this.api.sendDeviceData(e)).filter(e=>0!==e).splice(-5),!1).join(\"\")}}async getMouseInfo(){let e=Array(64).fill(0);e[0]=240,e[1]=82,e[2]=1;let t=await this.api.sendDeviceData(e);try{if(82===t[0]){let e=K(t,!1).slice(8,32).join(\"\");if(console.log(\"product_info:\",e),0===t[8])return\"\";return e}}catch(e){console.error(\"获取鼠标信息失败:\",e)}return\"\"}async getBatteryInfo(){let e=Array(64).fill(0);return e[0]=240,e[1]=48,e[2]=1,new Promise((t,o)=>{this.onListeners.push({name:\"battery\",fb:e=>{console.log(\"[getBatteryInfo] 收到目标数据:\",e),this.onListeners=this.onListeners.filter(e=>\"battery\"!==e.name),t({battery_value:e.battery,charge_flag:e.charge_flag})}}),this.api.sendDeviceData(e).catch(e=>{this.onListeners=this.onListeners.filter(e=>\"battery\"!==e.name),o(e)})})}async getMouseKeys(){let e=Array(64).fill(0);e[0]=240,e[1]=8,e[2]=1,e[4]=40;let t=await this.api.sendDeviceData(e),o=t.slice(7),a=[];if(8===t[0]){for(let e=0;e<5;e++)a.push({index:e,keyValue:e,keyName:\"\",lang:\"\",type:o[4*e],code1:o[4*e+1],code2:o[4*e+2],code3:o[4*e+3]});return a}}validateDpiValue(e){return isNaN(e)||e<50?50:e>5e4?5e4:e}async getMouseConfigInfo(){let e=Array(64).fill(0);e[0]=240,e[1]=14,e[2]=1,e[4]=46,e[8]=0,e[9]=0;let t=await this.api.sendDeviceData(e);if(14==t[0])return 0==t[13]&&0==t[14]&&0==t[15]||255==t[13]&&255==t[14]&&255==t[15]?{light_mode:0,report_rate:3,dpi_index:2,dpi_flag:6,dpi_count:6,dpi1_value:800,dpi2_value:1600,dpi3_value:2400,dpi4_value:3200,dpi5_value:5e3,dpi6_value:12e3,scroll_flag:0,lod_value:1,sensor_flag:53,key_respond:8,sleep_light:10,highspeed_mode:0,wakeup_flag:1,move_light_flag:0}:{light_mode:t[8],report_rate:t[9]-1,dpi_index:t[11]-1>0?t[11]-1:0,dpi_flag:t[10],dpi_count:t[10],dpi1_value:this.validateDpiValue(s([t[12],t[13]])),dpi2_value:this.validateDpiValue(s([t[14],t[15]])),dpi3_value:this.validateDpiValue(s([t[16],t[17]])),dpi4_value:this.validateDpiValue(s([t[18],t[19]])),dpi5_value:this.validateDpiValue(s([t[20],t[21]])),dpi6_value:this.validateDpiValue(s([t[22],t[23]])),scroll_flag:t[47],lod_value:t[48],sensor_flag:t[49],key_respond:t[50],sleep_light:t[51],highspeed_mode:t[52],wakeup_flag:t[53]>>4&15,move_light_flag:15&t[53]}}async"
+    },
+    {
+      "label": "write-keys-settings-macros",
+      "url": "https://eweadn1.yjx2012.com/_next/static/chunks/7515-926d822392e4c189.js",
+      "source_sha256": "22e95b4a85dda732f175e2ddfc0fc16fcd6c401746bc3b6a7ccf690e0ad5a2e8",
+      "source_character_start_zero_based": 34793,
+      "source_character_end_exclusive": 37971,
+      "source_utf8_byte_start_zero_based": 34975,
+      "source_utf8_byte_end_exclusive": 38153,
+      "text": " setMouseKeys(e){console.log(\"setMouseKeys\",e);let t=Array(64).fill(0);(0,f.tB)(this.productName),t[0]=240,t[1]=9,t[2]=1,t[4]=40,t[8]=32,t[9]=1,t[10]=0,t[11]=0,t[12]=32,t[13]=2,t[14]=0,t[15]=0,t[16]=32,t[17]=4,t[18]=0,t[19]=0,t[20]=32,t[21]=8,t[22]=0,t[23]=0,t[24]=32,t[25]=16,t[26]=0,t[27]=0,t[28]=33,t[29]=85,t[30]=0,t[31]=0,t[32]=33,t[33]=56,t[34]=1,t[35]=0,t[36]=33,t[37]=56,t[38]=255,t[39]=0;for(let o=0;o<5;o++)t[4*o+0+8]=e[o].type,t[4*o+1+8]=e[o].code1,t[4*o+2+8]=e[o].code2,t[4*o+3+8]=e[o].code3;console.log(\"key_data\",t.map(e=>\"\".concat(Math.max(0,Math.min(255,Math.floor(e||0))).toString(16).padStart(2,\"0\")))),await this.api.sendDeviceData(t)}async resetAllMouseKeys(){let e=Array(64).fill(0);e[0]=240,e[1]=9,e[2]=1,e[4]=40,e[8]=32,e[9]=1,e[10]=0,e[11]=0,e[12]=32,e[13]=2,e[14]=0,e[15]=0,e[16]=32,e[17]=4,e[18]=0,e[19]=0,e[20]=32,e[21]=8,e[22]=0,e[23]=0,e[24]=32,e[25]=16,e[26]=0,e[27]=0,await this.api.sendDeviceData(e)}async setMouseConfigData(e){console.log(\"setMouseConfigData\",e);let t=Array(64).fill(0);t[0]=240,t[1]=15,t[2]=1,t[4]=47,t[8]=0,t[9]=e.light_mode,t[10]=e.report_rate+1,t[11]=e.dpi_count,t[12]=e.dpi_index+1,t[13]=l(e.dpi1_value),t[14]=u(e.dpi1_value),t[15]=l(e.dpi2_value),t[16]=u(e.dpi2_value),t[17]=l(e.dpi3_value),t[18]=u(e.dpi3_value),t[19]=l(e.dpi4_value),t[20]=u(e.dpi4_value),t[21]=l(e.dpi5_value),t[22]=u(e.dpi5_value),t[23]=l(e.dpi6_value),t[24]=u(e.dpi6_value),t[48]=e.scroll_flag,t[49]=e.lod_value,t[50]=e.sensor_flag,t[51]=e.key_respond,t[52]=e.sleep_light,t[53]=e.highspeed_mode,t[54]=e.wakeup_flag<<4|e.move_light_flag,await this.api.sendDeviceData(t)}async getMacroData(){let e=[];for(let t=0;t<4096;t+=56){let o=Math.min(4096-t,56);console.log(9999,o,...r(t)),e.push(this.api.getDeviceData([6,12,o,...r(t)]))}return(await Promise.all(e)).flatMap(e=>e.slice(8)).slice(0,4096)}async setMacro(e){let t=arguments.length>1&&void 0!==arguments[1]?arguments[1]:0,o=Array(64).fill(0),a=0,n=[];e.map((e,t)=>{let d=[];for(let t=0;t<e.actions.length;t++){let o=e.actions[t];if(1==o.type){let e=(0,g.Vd)(o.webCode||\"\");d.push({code:e,action:o.action,delay:o.delay||0})}if(3==o.type){let e=1;\"0\"==o.webCode?e=1:\"1\"==o.webCode?e=4:\"2\"==o.webCode?e=2:\"3\"==o.webCode?e=8:\"4\"==o.webCode&&(e=16),d.push({code:e,action:o.action,delay:o.delay||0})}if(2==o.type){let e=d.length-1;e>=0&&(d[e]={...d[e],delay:d[e].delay+((null==o?void 0:o.delay)||10)})}}if(n.push({type:e.type,list:d}),d.length){let e=r(a+68);o[2*t]=e[0],o[2*t+1]=e[1],a+=4*d.length}else o[2*t]=64,o[2*t+1]=0});let d=Array(a).fill(0),c=0;n.map(e=>{e.list.map((t,o)=>{let a=r(t.delay||2),n=o==e.list.length-1?1:0,i=\"keydown\"==t.action||\"mousedown\"==t.action?1:0,s=(t.code>=224?1:\"mousedown\"==t.action||\"mouseup\"==t.action?3:2)|i<<6|n<<7;d[c]=a[0],d[c+1]=a[1],d[c+2]=s,d[c+3]=t.code>=224?1<<(15&t.code):t.code,c+=4})});let i=[...o,0,0,128,0,...d],s=C().chunk(i,56);for(let e=0;e<s.length;e++){let o=r(2048*t+56*e),a=[s[e].length,o[0],o[1],0,...s[e]],n=255&a.reduce((e,t)=>e+t);await this.api.sendDeviceData([240,13,1,n,...a])}await this.api.sendDeviceData([240,16,1,34,0,0,0,5])}async resetMacroData(){await this.api.sendDeviceData([6,15,4])}async restoreFactorySettings(){}async loadDefaul"
+    },
+    {
+      "label": "factory-reset-composition",
+      "url": "https://eweadn1.yjx2012.com/_next/static/chunks/7515-926d822392e4c189.js",
+      "source_sha256": "22e95b4a85dda732f175e2ddfc0fc16fcd6c401746bc3b6a7ccf690e0ad5a2e8",
+      "source_character_start_zero_based": 45021,
+      "source_character_end_exclusive": 45884,
+      "source_utf8_byte_start_zero_based": 45203,
+      "source_utf8_byte_end_exclusive": 46066,
+      "text": "seKeys())},eU=async e=>{let t=await e.loadDefaultConfig();await eI(e);let o={report_rate:t.config.report_rate,dpi_index:t.config.dpi_index,dpi_flag:t.config.dpi_count,dpi_count:t.config.dpi_count,dpi1_value:t.config.dpi1_value,dpi2_value:t.config.dpi2_value,dpi3_value:t.config.dpi3_value,dpi4_value:t.config.dpi4_value,dpi5_value:t.config.dpi5_value,dpi6_value:t.config.dpi6_value,scroll_flag:t.config.scroll_flag,lod_value:t.config.lod_value,sensor_flag:t.config.sensor_flag,key_respond:t.config.key_respond,sleep_light:t.config.sleep_light,highspeed_mode:t.config.highspeed_mode,wakeup_flag:t.config.wakeup_flag,move_light_flag:t.config.move_light_flag,light_mode:t.config.light_mode};eo(!0),Q(o),eM.updateMouseConfig(f,o),await (null==e?void 0:e.setMouseConfigData(o)),(0,x.g)(l),E(t.keys),eM.updateMouseKeys(f,t.keys),await (null==e?void 0:e.resetAllMouseKey"
+    },
+    {
+      "label": "factory-reset-export",
+      "url": "https://eweadn1.yjx2012.com/_next/static/chunks/7515-926d822392e4c189.js",
+      "source_sha256": "22e95b4a85dda732f175e2ddfc0fc16fcd6c401746bc3b6a7ccf690e0ad5a2e8",
+      "source_character_start_zero_based": 46943,
+      "source_character_end_exclusive": 47055,
+      "source_utf8_byte_start_zero_based": 47125,
+      "source_utf8_byte_end_exclusive": 47237,
+      "text": "seData:eR,resetSingleKey:eA,resetAllMouseKeys:eO,restoreFactorySettings:eU,dpiInit:eF,setDpiInit:eL,profileIndex"
+    },
+    {
+      "label": "lighting-ui-enums",
+      "url": "https://eweadn1.yjx2012.com/_next/static/chunks/app/detail/page-808e150d106d20df.js",
+      "source_sha256": "52ee3a171a79c71b6ec75fdb5d598006029095a345dfb811f75edb66cb7a7d83",
+      "source_character_start_zero_based": 86400,
+      "source_character_end_exclusive": 87571,
+      "source_utf8_byte_start_zero_based": 86564,
+      "source_utf8_byte_end_exclusive": 87735,
+      "text": "EADN A6\",\"EWEADN E7 V2\",\"EWEADN E8\",\"EWEADN G2SE A\",\"S7 Plus\"].includes(f),W=[\"EWEADN G2SE A\",\"EWEADN E7 V2\",\"EWEADN E8\",\"S7 Plus\"].includes(f),[H,Z]=(0,n.useState)([{label:y(\"clickWakeUp\"),value:0},{label:y(\"moveWakeUp\"),value:1}]),[G,K]=(0,n.useState)([{label:y(\"downMoveLight\"),value:0},{label:y(\"upMoveLight\"),value:1}]),[Y]=(0,n.useState)(()=>{let e=[{label:y(\"wave\"),value:0},{label:y(\"neonLight\"),value:1},{label:y(\"touringFlash\"),value:2},{label:y(\"yoyoBall\"),value:3},{label:y(\"unidirectionalFlashing\"),value:4},{label:y(\"circularBreathing\"),value:5},{label:y(\"turnOffTheLight\"),value:6},{label:y(\"red\"),value:7},{label:y(\"green\"),value:8},{label:y(\"blue\"),value:9},{label:y(\"yellow\"),value:10},{label:y(\"cyan\"),value:11},{label:y(\"purple\"),value:12},{label:y(\"white\"),value:13}];return j.includes(\"\")?e.slice(0,7):e}),[q,$]=(0,n.useState)([]);(0,n.useEffect)(()=>{k([{label:y(\"forwardDirection\"),value:0},{label:y(\"reverseDirection\"),value:1}]),E([{label:y(\"clickWakeUp\"),value:0},{label:y(\"moveWakeUp\"),value:1}]),D([{label:y(\"downMoveLight\"),value:0},{label:y(\"upMoveLight\"),value:1}]),$([{name:y(\"lineCorrection\"),tips:y(\"lineCorrectionTip\"),checked:!1,value"
+    },
+    {
+      "label": "sensor-ui-enums",
+      "url": "https://eweadn1.yjx2012.com/_next/static/chunks/app/detail/page-808e150d106d20df.js",
+      "source_sha256": "52ee3a171a79c71b6ec75fdb5d598006029095a345dfb811f75edb66cb7a7d83",
+      "source_character_start_zero_based": 94080,
+      "source_character_end_exclusive": 94879,
+      "source_utf8_byte_start_zero_based": 94268,
+      "source_utf8_byte_end_exclusive": 95067,
+      "text": ":!1}),[g]=(0,n.useState)([{label:\"125\",value:0},{label:\"250\",value:1},{label:\"500\",value:2},{label:\"1000\",value:3}]),[v,j]=(0,n.useState)([]),[w,b]=(0,n.useState)([]),[C,y]=(0,n.useState)(3),[S,k]=(0,n.useState)(0),[N,E]=(0,n.useState)(1),[_,D]=(0,n.useState)([{value:\"0.7mm\",lod:3,checked:!1},{value:\"1mm\",lod:1,checked:!1},{value:\"2mm\",lod:2,checked:!1}]),[T,F]=(0,n.useState)([]),{t:M}=(0,d.$)(\"\");(0,n.useEffect)(()=>{j([{label:M(\"forwardDirection\"),value:0},{label:M(\"reverseDirection\"),value:1}]),b([{label:M(\"clickWakeUp\"),value:0},{label:M(\"moveWakeUp\"),value:1}]),F([{name:M(\"rippleControl\"),tips:M(\"rippleControlTip\"),checked:!1,value:16},{name:M(\"lineCorrection\"),tips:M(\"lineCorrectionTip\"),checked:!1,value:1},{name:M(\"motionSync\"),tips:M(\"motionSyncTip\"),checked:!1,value:32}])},[M]);l"
+    },
+    {
+      "label": "OTA-HID-transport-and-constants",
+      "url": "https://eweadn1.yjx2012.com/_next/static/chunks/app/detail/page-808e150d106d20df.js",
+      "source_sha256": "52ee3a171a79c71b6ec75fdb5d598006029095a345dfb811f75edb66cb7a7d83",
+      "source_character_start_zero_based": 99445,
+      "source_character_end_exclusive": 104636,
+      "source_utf8_byte_start_zero_based": 99657,
+      "source_utf8_byte_end_exclusive": 104980,
+      "text": ")))})})})]})]})})},th=i(3048);class tx{async findDevice(e,t){try{let i=(await navigator.hid.getDevices()).filter(i=>{var s;let n=i.vendorId===e,o=i.productId===t,r=null===(s=i.collections)||void 0===s?void 0:s.some(e=>e.usagePage===tx.USAGE_PAGE);return n&&o&&r});if(0===i.length)throw Error(\"No device found\");this.device=i[0],this.device.opened||await this.device.open(),this.device.addEventListener(\"inputreport\",this.handleInputReport.bind(this))}catch(e){throw e}}handleInputReport(e){if(e.reportId!==tx.REPORT_ID)return;let t=new Uint8Array(e.data.buffer);if(t.length>0){let e=t[0];if(e<=t.length-1){let i=t.slice(1,1+e);this.onDataReceivedCallback&&this.onDataReceivedCallback(i)}}}async sendPayload(e){if(!this.device)throw Error(\"设备未连接\");let t=e.length,i=0;for(;i<t;){let s=Math.min(t-i,tx.PACKET_SIZE-2),n=new Uint8Array(tx.PACKET_SIZE);n[0]=tx.REPORT_ID,n[1]=s,n.set(e.subarray(i,i+s),2);try{await this.device.sendReport(tx.REPORT_ID,n)}catch(t){let e=n.slice(1);try{await this.device.sendReport(tx.REPORT_ID,e)}catch(e){throw Error(\"发送数据失败: \".concat(t.message,\" (尝试不包含 Report ID 也失败: \").concat(e.message,\")\"))}}i+=s}}setOnDataReceived(e){this.onDataReceivedCallback=e}async getProductName(){return this.device?this.device.productName||\"未知设备\":\"\"}getIsConnected(){return null!==this.device&&this.device.opened}async disconnect(){if(this.device&&this.device.opened)try{await this.device.close()}catch(e){console.error(\"关闭设备时出错:\",e)}this.device=null,this.onDataReceivedCallback=null}uint8ArrayToHex(e){return Array.from(e).map(e=>e.toString(16).padStart(2,\"0\").toUpperCase()).join(\" \")}constructor(){this.device=null,this.onDataReceivedCallback=null}}tx.USAGE_PAGE=65451,tx.REPORT_ID=171,tx.PACKET_SIZE=64;class tp{}tp.DEFAULT_MTU_SIZE=23,tp.MAX_MTU_SIZE=4096,tp.DEFAULT_PACKET_SIZE=240,tp.DEFAULT_BLOCK_SIZE=4096,tp.UNDEFINED_BLOCK_SIZE=4294967295;class tu{toString(){return void 0!==this.deviceErrorCode?\"\".concat(this.description,\" (错误代码: 0x\").concat(this.deviceErrorCode.toString(16).toUpperCase(),\")\"):this.description}constructor(e,t,i){this.errorCode=e,this.description=t,this.deviceErrorCode=i}}tu.REPORT_FROM_DEVICE=new tu(2e3,\"设备上报错误\"),tu.REFUSED_BY_DEVICE=new tu(2001,\"设备拒绝了升级\"),tu.TIMEOUT_RECEIVE_RESPONSE=new tu(2002,\"等待设备回复超时\"),tu.DATA_READER_ERROR=new tu(3e3,\"DataReader错误\");class tf{reset(){this.seqNum=0,this.seqNumBlock=0}fallBack(){this.seqNum=this.seqNumBlock}cmdOtaIdentification(){return new Uint8Array(tf.CMD_OTA_IDENTIFICATION)}cmdGetInfoVersion(){let e=new ArrayBuffer(3),t=new DataView(e);return t.setUint8(0,tf.CMD_GET_INFO),t.setUint8(1,this.seqNum++),t.setUint8(2,tf.CMD_GET_INFO_TYPE_VERSION),new Uint8Array(e)}cmdGetInfoUpdate(e,t){if(t.length<4)throw Error(\"hashData长度必须至少为4字节\");let i=new ArrayBuffer(13),s=new DataView(i),n=0;s.setUint8(n++,tf.CMD_GET_INFO),s.setUint8(n++,this.seqNum++),s.setUint8(n++,tf.CMD_GET_INFO_TYPE_UPDATE),s.setUint16(n,e,!0),n+=2;for(let e=0;e<4;e++)s.setUint8(n++,t[e]);for(let e=0;e<4;e++)s.setUint8(n++,tf.FILE_SIZE[e]);return new Uint8Array(i)}cmdGetAllInfo(){let e=this.cmdDataGetInfoVersion(),t=this.cmdDataGetInfoTWS(),i=this.cmdDataGetInfoStatus(),s=this.cmdDataGetInfoChannel(),n=2+e.length+t.length+i.length+s.length,o=new ArrayBuffer(n),r=new DataView(o),a=0;r.setUint8(a++,tf.CMD_GET_INFO_TLV),r.setUint8(a++,this.seqNum++);let l=new Uint8Array(o);return l.set(e,a),a+=e.length,l.set(t,a),a+=t.length,l.set(i,a),a+=i.length,l.set(s,a),new Uint8Array(o)}cmdStartSendHeader(e,t){this.seqNumBlock=this.seqNum;let i=new ArrayBuffer(10),s=new DataView(i),n=0;return s.setUint8(n++,tf.CMD_OTA_INFO),s.setUint8(n++,this.seqNum++),s.setUint32(n,e,!0),n+=4,s.setUint32(n,t,!0),new Uint8Array(i)}cmdReSendHeader(e,t){let i=new ArrayBuffer(10),s=new DataView(i),n=0;return s.setUint8(n++,tf.CMD_OTA_INFO),s.setUint8(n++,this.seqNum++),s.setUint32(n,e,!0),n+=4,s.setUint32(n,t,!0),new Uint8Array(i)}cmdSendDataHeader(){let e=new ArrayBuffer(2),t=new DataView(e);return t.setUint8(0,tf.CMD_SEND_DATA),t.setUint8(1,this.seqNum++),new Uint8Array(e)}cmdDataGetInfoVersion(){return this.generateCmdGetInfoData(tf.CMD_GET_INFO_TYPE_VERSION)}cmdDataGetInfoTWS(){return this.generateCmdGetInfoData(tf.CMD_GET_INFO_TYPE_CAPABILITIES)}cmdDataGetInfoStatus(){return this.generateCmdGetInfoData(tf.CMD_GET_INFO_TYPE_STATUS)}cmdDataGetInfoChannel(){return this.generateCmdGetInfoData(tf.CMD_GET_INFO_TYPE_CHANNEL)}generateCmdGetInfoData(e,t){let i=t?t.length:0,s=new ArrayBuffer(2+i),n=new DataView(s);return n.setUint8(0,e),n.setUint8(1,i),t&&i>0&&new Uint8Array(s).set(t,2),new Uint8Array(s)}constructor(){this.seqNum=0,this.seqNumBlock=0}}tf.FILE_SIZE=[88,0,0,0],tf.CMD_OTA_IDENTIFICATION=[204,170,85,238,18,25,228],tf.CMD_OTA_INFO=160,tf.CMD_SEND_DATA=32,tf.CMD_GET_INFO=145,tf.CMD_NOTIFY_STATUS=144,tf.CMD_GET_INFO_TLV=146,tf.STATE_OK=0,tf.STATE_ERR_SEQ=64,tf.STATE_TWS_DISCONNECTED=128,tf.STATE_DONE=255,tf.STATE_PAUSE=253,tf.STATE_CONTINUE=254,tf.CMD_GET_INFO_TYPE_VERSION=1,tf.CMD_GET_INFO_TYPE_UPDATE=2,tf.CMD_GET_INFO_TYPE_CAPABILITIES=3,tf.INFO_CAPABILITIES_TWS=1,tf.INFO_CAPABILITIES_OTA=2,tf.CMD_GET_INFO_TYPE_STATUS=4,tf.INFO_STATUS_TWS_CONNECTED=1,tf.CMD_GET_INFO_TYPE_CHANNEL=6,tf.INFO_CHANNEL_RIGHT=0,tf.INFO_CHANNEL_LE"
+    },
+    {
+      "label": "OTA-state-and-responses",
+      "url": "https://eweadn1.yjx2012.com/_next/static/chunks/app/detail/page-808e150d106d20df.js",
+      "source_sha256": "52ee3a171a79c71b6ec75fdb5d598006029095a345dfb811f75edb66cb7a7d83",
+      "source_character_start_zero_based": 108000,
+      "source_character_end_exclusive": 109650,
+      "source_utf8_byte_start_zero_based": 108368,
+      "source_utf8_byte_end_exclusive": 110038,
+      "text": "er=null,this.commandGenerator.reset()}async prepareToUpdate(){this.needIdentification&&(await this.sendOtaIdentification(),this.needIdentification=!1),await this.getAllInfo()}async startOTA(){this.notifyOnStart(),await this.getOtaInfoVersion()}isReadyToUpdate(){return null!==this.dataProvider}setOtaData(e){if(!e)throw Error(\"otaData cannot be null\");let t=new tj(e);this.setDataReader(t)}setDataReader(e){if(!e)throw Error(\"dataReader cannot be null\");try{this.dataProvider=new tm(e),this.dataProvider.open(),this.dataProvider.setBlockSize(this.blockSize),this.dataProvider.setPacketSize(this.packetSize),this.checkIfReadyToUpdate()}catch(e){console.error(e),this.notifyOnError(tu.DATA_READER_ERROR)}}checkIfReadyToUpdate(){this.isReadyToUpdate()&&this.notifyOnReady()}processData(e){if(e.length<3){console.log(\"OtaManager: 接收到的数据长度小于3\");return}switch(e[0]){case tf.CMD_NOTIFY_STATUS:let t=e[2];this.processNotifyStatus(t);break;case tf.CMD_GET_INFO:this.cancelTimeout();let i=e[2],s=e.slice(3);this.processGetInfo(i,s);break;case tf.CMD_GET_INFO_TLV:this.cancelTimeout();let n=e.slice(2);this.processGetInfoTLV(n)}}async sendOtaIdentification(){let e=this.commandGenerator.cmdOtaIdentification();await this.btSendData(e)}async getAllInfo(){let e=this.commandGenerator.cmdGetAllInfo();await this.btSendData(e),this.waitingForTimeout()}async getOtaInfoVersion(){let e=this.commandGenerator.cmdGetInfoVersion();await this.btSendData(e),this.waitingForTimeout()}async getOtaInfoUpdate(e){if(this.dataProvider)try{let t=this.dataProvider.getHash(),i=this.commandGenerator.cmdGetInfoUpdate(e,t);await this.btSendData(i),this.waitingForTimeout()}catch(e)"
+    },
+    {
+      "label": "OTA-received-fields",
+      "url": "https://eweadn1.yjx2012.com/_next/static/chunks/app/detail/page-808e150d106d20df.js",
+      "source_sha256": "52ee3a171a79c71b6ec75fdb5d598006029095a345dfb811f75edb66cb7a7d83",
+      "source_character_start_zero_based": 112826,
+      "source_character_end_exclusive": 115275,
+      "source_utf8_byte_start_zero_based": 113278,
+      "source_utf8_byte_end_exclusive": 115743,
+      "text": "or(tu.REPORT_FROM_DEVICE)}}processGetInfo(e,t){switch(this.processInfo(e,t),e){case tf.CMD_GET_INFO_TYPE_VERSION:this.getOtaInfoUpdate(this.otaFirmwareVersion);break;case tf.CMD_GET_INFO_TYPE_UPDATE:this.allowedUpdate?this.sendOtaStart().catch(e=>{console.error(\"发送OTA开始数据失败:\",e),this.notifyOnError(tu.DATA_READER_ERROR)}):(this.cancelTimeout(),this.notifyOnError(tu.REFUSED_BY_DEVICE))}}processGetInfoTLV(e){let t=0;for(;t<e.length-2;){let i=e[t++],s=e[t++],n=e.slice(t,t+s);t+=s,this.processInfo(i,n)}this.checkIfReadyToUpdate()}processInfo(e,t){switch(e){case tf.CMD_GET_INFO_TYPE_VERSION:if(2===t.length){let e=new DataView(t.buffer,t.byteOffset,t.byteLength).getInt16(0,!0);this.notifyOnReceiveVersion(e),this.deviceFirmwareVersion=e}break;case tf.CMD_GET_INFO_TYPE_UPDATE:if(11===t.length){let e=new DataView(t.buffer,t.byteOffset,t.byteLength),i=e.getInt32(0,!0);this.dataProvider&&this.dataProvider.setStartAddress(i),console.log(\"OtaManager: startAddress = \".concat(i));let s=e.getInt32(4,!0);this.blockSize=s,this.dataProvider&&this.dataProvider.setBlockSize(s),console.log(\"OtaManager: blockSize = \".concat(s));let n=e.getInt16(8,!0);this.packetSize=n,this.dataProvider&&this.dataProvider.setPacketSize(n),console.log(\"OtaManager: packetSize = \".concat(n)),this.allowedUpdate=1===t[10],console.log(\"OtaManager: allowedUpdate = \".concat(this.allowedUpdate))}break;case tf.CMD_GET_INFO_TYPE_CAPABILITIES:if(2===t.length){let e=new DataView(t.buffer,t.byteOffset,t.byteLength).getInt16(0,!0),i=(e&tf.INFO_CAPABILITIES_TWS)!=0,s=(e&tf.INFO_CAPABILITIES_OTA)!=0;console.log(\"OtaManager: isTWS: \".concat(i)),console.log(\"OtaManager: isAllowedOTA: \".concat(s)),this.notifyOnReceiveIsTWS(i)}break;case tf.CMD_GET_INFO_TYPE_STATUS:if(2===t.length){let e=(new DataView(t.buffer,t.byteOffset,t.byteLength).getInt16(0,!0)&tf.INFO_STATUS_TWS_CONNECTED)!=0;console.log(\"OtaManager: isTwsConnected: \".concat(e)),this.notifyOnReceiveTWSConnected(e)}break;case tf.CMD_GET_INFO_TYPE_CHANNEL:if(1===t.length){let e=t[0];e===tf.INFO_CHANNEL_LEFT?(console.log(\"OtaManager: Channel: Left\"),this.notifyOnReceiveChannel(!0)):e===tf.INFO_CHANNEL_RIGHT&&(console.log(\"OtaManager: Channel: Right\"),this.notifyOnReceiveChannel(!1))}break;case tf.CMD_GET_INFO_TYPE_COMVERSION:if(2===t.length){let e=\"\".concat(t[0],\".\").concat(t[1]);console.log(\"OtaManager: Communication protocol version: \".concat(e)),this.notifyOnReceiveComVersion(e)}}}waitingForTimeout(){this.canc"
+    },
+    {
+      "label": "OTA-hash",
+      "url": "https://eweadn1.yjx2012.com/_next/static/chunks/app/detail/page-808e150d106d20df.js",
+      "source_sha256": "52ee3a171a79c71b6ec75fdb5d598006029095a345dfb811f75edb66cb7a7d83",
+      "source_character_start_zero_based": 107272,
+      "source_character_end_exclusive": 107550,
+      "source_utf8_byte_start_zero_based": 107640,
+      "source_utf8_byte_end_exclusive": 107918,
+      "text": "for(let s=0;s<n;s++)t[i+s]=this.otaData[e+s];return n}close(){console.log(\"OtaDataReader: close\")}computeHash(e){let t=tv().lib.WordArray.create(e),i=tv().MD5(t),s=new Uint8Array(4),n=i.words;for(let e=0;e<4;e++){let t=n[Math.floor(e/4)],i=e%4;s[e]=t>>>8*(3-i)&255}return s}cons"
+    },
+    {
+      "label": "firmware-model-map",
+      "url": "https://eweadn1.yjx2012.com/_next/static/chunks/app/detail/page-808e150d106d20df.js",
+      "source_sha256": "52ee3a171a79c71b6ec75fdb5d598006029095a345dfb811f75edb66cb7a7d83",
+      "source_character_start_zero_based": 119110,
+      "source_character_end_exclusive": 119750,
+      "source_utf8_byte_start_zero_based": 119696,
+      "source_utf8_byte_end_exclusive": 120336,
+      "text": "ate)(\"\"),P={\"EWEADN E7\":{firmwarePath:\"/firmware/289_2012c_s203_ota_v3.1.1_01091615_EWEADN_E7.fot\",version:\"3.1.1\"},\"EWEADN E9\":{firmwarePath:\"/firmware/348_2012c_s203_ota_v3.1.1_01091349_EWEADN_E9.fot\",version:\"3.1.1\"},\"EWEADN E11 PRO\":{firmwarePath:\"/firmware/349_2012c_paw3311_ota_v3.1.3.fot\",version:\"3.1.3\"},\"EWEADN E11\":{firmwarePath:\"/firmware/349_2012c_s203_ota_v3.1.1_01121131_EWEADN_E11.fot\",version:\"3.1.1\"},\"EWEADN A6\":{firmwarePath:\"/firmware/A6_3311_2020605151029_EWEADN A6_V3.1.5.fot\",version:\"3.1.5\"},\"EWEADN G2SE A\":{firmwarePath:\"/firmware/G11_2012c_s203_v3.2.4_2608131549(1).fot\",version:\"3.2.4\"}},V=(e,t)=>{let i=e.split"
+    },
+    {
+      "label": "firmware-update-call",
+      "url": "https://eweadn1.yjx2012.com/_next/static/chunks/app/detail/page-808e150d106d20df.js",
+      "source_sha256": "52ee3a171a79c71b6ec75fdb5d598006029095a345dfb811f75edb66cb7a7d83",
+      "source_character_start_zero_based": 122308,
+      "source_character_end_exclusive": 122735,
+      "source_utf8_byte_start_zero_based": 122966,
+      "source_utf8_byte_end_exclusive": 123409,
+      "text": "sion:e=>{console.log(\"通信版本:\",e)}}),X=async(e,t)=>(K.current||(K.current=new tx),await K.current.findDevice(e,t),K.current),Q=e=>(Y.current||(Y.current=new tw(J(),e)),Y.current),ee=async(e,t)=>{let i=await tb.loadFirmware(t);e.setOtaData(i),await e.prepareToUpdate()},et=async()=>{try{let t=e.api.getVendorIdId(),i=e.api.getProductId(),s=await X(t,i),n=Q(s);await ee(n,L),console.log(\"开始升级 fotPath\",L),await n.startOTA()}catch(e"
+    }
+  ],
+  "keycode_catalog": [
+    {
+      "name": "leftButton",
+      "desc": "",
+      "lang": "102",
+      "type": 32,
+      "code1": 1,
+      "code2": 0,
+      "code3": 0
+    },
+    {
+      "name": "rightButton",
+      "desc": "",
+      "lang": "104",
+      "type": 32,
+      "code1": 2,
+      "code2": 0,
+      "code3": 0
+    },
+    {
+      "name": "middleButton",
+      "desc": "",
+      "lang": "105",
+      "type": 32,
+      "code1": 4,
+      "code2": 0,
+      "code3": 0
+    },
+    {
+      "name": "forward",
+      "desc": "",
+      "lang": "106",
+      "type": 32,
+      "code1": 16,
+      "code2": 0,
+      "code3": 0
+    },
+    {
+      "name": "backward",
+      "desc": "",
+      "lang": "107",
+      "type": 32,
+      "code1": 8,
+      "code2": 0,
+      "code3": 0
+    },
+    {
+      "name": "scrollUp",
+      "desc": "",
+      "lang": "108",
+      "type": 33,
+      "code1": 56,
+      "code2": 1,
+      "code3": 0
+    },
+    {
+      "name": "scrollDown",
+      "desc": "",
+      "lang": "109",
+      "type": 33,
+      "code1": 56,
+      "code2": 255,
+      "code3": 0
+    },
+    {
+      "name": "fireKey",
+      "desc": "",
+      "lang": "fireKey",
+      "type": 33,
+      "code1": 97,
+      "code2": 0,
+      "code3": 0
+    },
+    {
+      "name": "DPI",
+      "desc": "",
+      "lang": "110_dpi",
+      "type": 33,
+      "code1": 85,
+      "code2": 0,
+      "code3": 0
+    },
+    {
+      "name": "cut",
+      "desc": "",
+      "lang": "102",
+      "type": 16,
+      "code1": 1,
+      "code2": 27,
+      "code3": 0
+    },
+    {
+      "name": "copy",
+      "desc": "",
+      "lang": "104",
+      "type": 16,
+      "code1": 1,
+      "code2": 6,
+      "code3": 0
+    },
+    {
+      "name": "paste",
+      "desc": "",
+      "lang": "123_disable",
+      "type": 16,
+      "code1": 1,
+      "code2": 25,
+      "code3": 0
+    },
+    {
+      "name": "playPause",
+      "desc": "",
+      "lang": "129",
+      "type": 48,
+      "code1": 205,
+      "code2": 0,
+      "code3": 0
+    },
+    {
+      "name": "mute",
+      "desc": "",
+      "lang": "128",
+      "type": 48,
+      "code1": 226,
+      "code2": 0,
+      "code3": 0
+    },
+    {
+      "name": "stopPlaying",
+      "desc": "",
+      "lang": "130",
+      "type": 48,
+      "code1": 183,
+      "code2": 0,
+      "code3": 0
+    },
+    {
+      "name": "previousTrack",
+      "desc": "",
+      "lang": "131",
+      "type": 48,
+      "code1": 182,
+      "code2": 0,
+      "code3": 0
+    },
+    {
+      "name": "nextTrack",
+      "desc": "",
+      "lang": "132",
+      "type": 48,
+      "code1": 181,
+      "code2": 0,
+      "code3": 0
+    },
+    {
+      "name": "volumeUp",
+      "desc": "",
+      "lang": "126",
+      "type": 48,
+      "code1": 233,
+      "code2": 0,
+      "code3": 0
+    },
+    {
+      "name": "volumeDown",
+      "desc": "",
+      "lang": "127",
+      "type": 48,
+      "code1": 234,
+      "code2": 0,
+      "code3": 0
+    },
+    {
+      "name": "multimedia",
+      "desc": "",
+      "lang": "133",
+      "type": 48,
+      "code1": 131,
+      "code2": 1,
+      "code3": 0
+    },
+    {
+      "name": "screenBrightnessUp",
+      "desc": "",
+      "lang": "102",
+      "type": 48,
+      "code1": 111,
+      "code2": 0,
+      "code3": 0
+    },
+    {
+      "name": "screenBrightnessDown",
+      "desc": "",
+      "lang": "123_disable",
+      "type": 48,
+      "code1": 112,
+      "code2": 0,
+      "code3": 0
+    },
+    {
+      "name": "browserHomePage",
+      "desc": "",
+      "lang": "134",
+      "type": 48,
+      "code1": 35,
+      "code2": 2,
+      "code3": 0
+    },
+    {
+      "name": "browserRefresh",
+      "desc": "",
+      "lang": "135",
+      "type": 48,
+      "code1": 39,
+      "code2": 2,
+      "code3": 0
+    },
+    {
+      "name": "browserStop",
+      "desc": "",
+      "lang": "136",
+      "type": 48,
+      "code1": 38,
+      "code2": 2,
+      "code3": 0
+    },
+    {
+      "name": "browserForward",
+      "desc": "",
+      "lang": "137",
+      "type": 48,
+      "code1": 37,
+      "code2": 2,
+      "code3": 0
+    },
+    {
+      "name": "browserBackward",
+      "desc": "",
+      "lang": "138",
+      "type": 48,
+      "code1": 36,
+      "code2": 2,
+      "code3": 0
+    },
+    {
+      "name": "browserFavorite",
+      "desc": "",
+      "lang": "139",
+      "type": 48,
+      "code1": 42,
+      "code2": 2,
+      "code3": 0
+    },
+    {
+      "name": "browserSearch",
+      "desc": "",
+      "lang": "140",
+      "type": 48,
+      "code1": 33,
+      "code2": 2,
+      "code3": 0
+    },
+    {
+      "name": "calculator",
+      "desc": "",
+      "lang": "141",
+      "type": 48,
+      "code1": 146,
+      "code2": 1,
+      "code3": 0
+    },
+    {
+      "name": "myComputer",
+      "desc": "",
+      "lang": "142",
+      "type": 48,
+      "code1": 148,
+      "code2": 1,
+      "code3": 0
+    },
+    {
+      "name": "mailbox",
+      "desc": "",
+      "lang": "143",
+      "type": 48,
+      "code1": 138,
+      "code2": 1,
+      "code3": 0
+    },
+    {
+      "name": "-",
+      "desc": "减号",
+      "lang": "",
+      "type": 16,
+      "code1": 0,
+      "code2": 45,
+      "code3": 0
+    },
+    {
+      "name": "，",
+      "desc": "逗号",
+      "lang": "",
+      "type": 16,
+      "code1": 0,
+      "code2": 54,
+      "code3": 0
+    },
+    {
+      "name": ";",
+      "desc": "分号",
+      "lang": "",
+      "type": 16,
+      "code1": 0,
+      "code2": 51,
+      "code3": 0
+    },
+    {
+      "name": ".",
+      "desc": "句号",
+      "lang": "",
+      "type": 16,
+      "code1": 0,
+      "code2": 55,
+      "code3": 0
+    },
+    {
+      "name": "‘",
+      "desc": "引号",
+      "lang": "",
+      "type": 16,
+      "code1": 0,
+      "code2": 52,
+      "code3": 0
+    },
+    {
+      "name": "[",
+      "desc": "左括号",
+      "lang": "",
+      "type": 16,
+      "code1": 0,
+      "code2": 47,
+      "code3": 0
+    },
+    {
+      "name": "]",
+      "desc": "右括号",
+      "lang": "",
+      "type": 16,
+      "code1": 0,
+      "code2": 48,
+      "code3": 0
+    },
+    {
+      "name": "\\\\",
+      "desc": "反斜杠",
+      "lang": "",
+      "type": 16,
+      "code1": 0,
+      "code2": 49,
+      "code3": 0
+    },
+    {
+      "name": "/",
+      "desc": "斜杠",
+      "lang": "",
+      "type": 16,
+      "code1": 0,
+      "code2": 56,
+      "code3": 0
+    },
+    {
+      "name": "`",
+      "desc": "波浪号",
+      "lang": "",
+      "type": 16,
+      "code1": 0,
+      "code2": 53,
+      "code3": 0
+    },
+    {
+      "name": "=",
+      "desc": "等号",
+      "lang": "",
+      "type": 16,
+      "code1": 0,
+      "code2": 46,
+      "code3": 0
+    },
+    {
+      "name": "0",
+      "desc": "数字 0",
+      "lang": "",
+      "type": 16,
+      "code1": 0,
+      "code2": 39,
+      "code3": 0
+    },
+    {
+      "name": "1",
+      "desc": "数字 1",
+      "lang": "",
+      "type": 16,
+      "code1": 0,
+      "code2": 30,
+      "code3": 0
+    },
+    {
+      "name": "2",
+      "desc": "数字 2",
+      "lang": "",
+      "type": 16,
+      "code1": 0,
+      "code2": 31,
+      "code3": 0
+    },
+    {
+      "name": "3",
+      "desc": "数字 3",
+      "lang": "",
+      "type": 16,
+      "code1": 0,
+      "code2": 32,
+      "code3": 0
+    },
+    {
+      "name": "4",
+      "desc": "数字 4",
+      "lang": "",
+      "type": 16,
+      "code1": 0,
+      "code2": 33,
+      "code3": 0
+    },
+    {
+      "name": "5",
+      "desc": "数字 5",
+      "lang": "",
+      "type": 16,
+      "code1": 0,
+      "code2": 34,
+      "code3": 0
+    },
+    {
+      "name": "6",
+      "desc": "数字 6",
+      "lang": "",
+      "type": 16,
+      "code1": 0,
+      "code2": 35,
+      "code3": 0
+    },
+    {
+      "name": "7",
+      "desc": "数字 7",
+      "lang": "",
+      "type": 16,
+      "code1": 0,
+      "code2": 36,
+      "code3": 0
+    },
+    {
+      "name": "8",
+      "desc": "数字 8",
+      "lang": "",
+      "type": 16,
+      "code1": 0,
+      "code2": 37,
+      "code3": 0
+    },
+    {
+      "name": "9",
+      "desc": "数字 9",
+      "lang": "",
+      "type": 16,
+      "code1": 0,
+      "code2": 38,
+      "code3": 0
+    },
+    {
+      "name": "A",
+      "desc": "字母 A",
+      "lang": "",
+      "type": 16,
+      "code1": 0,
+      "code2": 4,
+      "code3": 0
+    },
+    {
+      "name": "B",
+      "desc": "字母 B",
+      "lang": "",
+      "type": 16,
+      "code1": 0,
+      "code2": 5,
+      "code3": 0
+    },
+    {
+      "name": "C",
+      "desc": "字母 C",
+      "lang": "",
+      "type": 16,
+      "code1": 0,
+      "code2": 6,
+      "code3": 0
+    },
+    {
+      "name": "D",
+      "desc": "字母 D",
+      "lang": "",
+      "type": 16,
+      "code1": 0,
+      "code2": 7,
+      "code3": 0
+    },
+    {
+      "name": "E",
+      "desc": "字母 E",
+      "lang": "",
+      "type": 16,
+      "code1": 0,
+      "code2": 8,
+      "code3": 0
+    },
+    {
+      "name": "F",
+      "desc": "字母 F",
+      "lang": "",
+      "type": 16,
+      "code1": 0,
+      "code2": 9,
+      "code3": 0
+    },
+    {
+      "name": "G",
+      "desc": "字母 G",
+      "lang": "",
+      "type": 16,
+      "code1": 0,
+      "code2": 10,
+      "code3": 0
+    },
+    {
+      "name": "H",
+      "desc": "字母 H",
+      "lang": "",
+      "type": 16,
+      "code1": 0,
+      "code2": 11,
+      "code3": 0
+    },
+    {
+      "name": "I",
+      "desc": "字母 I",
+      "lang": "",
+      "type": 16,
+      "code1": 0,
+      "code2": 12,
+      "code3": 0
+    },
+    {
+      "name": "J",
+      "desc": "字母 J",
+      "lang": "",
+      "type": 16,
+      "code1": 0,
+      "code2": 13,
+      "code3": 0
+    },
+    {
+      "name": "K",
+      "desc": "字母 K",
+      "lang": "",
+      "type": 16,
+      "code1": 0,
+      "code2": 14,
+      "code3": 0
+    },
+    {
+      "name": "L",
+      "desc": "字母 L",
+      "lang": "",
+      "type": 16,
+      "code1": 0,
+      "code2": 15,
+      "code3": 0
+    },
+    {
+      "name": "M",
+      "desc": "字母 M",
+      "lang": "",
+      "type": 16,
+      "code1": 0,
+      "code2": 16,
+      "code3": 0
+    },
+    {
+      "name": "N",
+      "desc": "字母 N",
+      "lang": "",
+      "type": 16,
+      "code1": 0,
+      "code2": 17,
+      "code3": 0
+    },
+    {
+      "name": "O",
+      "desc": "字母 O",
+      "lang": "",
+      "type": 16,
+      "code1": 0,
+      "code2": 18,
+      "code3": 0
+    },
+    {
+      "name": "P",
+      "desc": "字母 P",
+      "lang": "",
+      "type": 16,
+      "code1": 0,
+      "code2": 19,
+      "code3": 0
+    },
+    {
+      "name": "Q",
+      "desc": "字母 Q",
+      "lang": "",
+      "type": 16,
+      "code1": 0,
+      "code2": 20,
+      "code3": 0
+    },
+    {
+      "name": "R",
+      "desc": "字母 R",
+      "lang": "",
+      "type": 16,
+      "code1": 0,
+      "code2": 21,
+      "code3": 0
+    },
+    {
+      "name": "S",
+      "desc": "字母 S",
+      "lang": "",
+      "type": 16,
+      "code1": 0,
+      "code2": 22,
+      "code3": 0
+    },
+    {
+      "name": "T",
+      "desc": "字母 T",
+      "lang": "",
+      "type": 16,
+      "code1": 0,
+      "code2": 23,
+      "code3": 0
+    },
+    {
+      "name": "U",
+      "desc": "字母 U",
+      "lang": "",
+      "type": 16,
+      "code1": 0,
+      "code2": 24,
+      "code3": 0
+    },
+    {
+      "name": "V",
+      "desc": "字母 V",
+      "lang": "",
+      "type": 16,
+      "code1": 0,
+      "code2": 25,
+      "code3": 0
+    },
+    {
+      "name": "W",
+      "desc": "字母 W",
+      "lang": "",
+      "type": 16,
+      "code1": 0,
+      "code2": 26,
+      "code3": 0
+    },
+    {
+      "name": "X",
+      "desc": "字母 X",
+      "lang": "",
+      "type": 16,
+      "code1": 0,
+      "code2": 27,
+      "code3": 0
+    },
+    {
+      "name": "Y",
+      "desc": "字母 Y",
+      "lang": "",
+      "type": 16,
+      "code1": 0,
+      "code2": 28,
+      "code3": 0
+    },
+    {
+      "name": "Z",
+      "desc": "字母 Z",
+      "lang": "",
+      "type": 16,
+      "code1": 0,
+      "code2": 29,
+      "code3": 0
+    },
+    {
+      "name": "Backspace",
+      "desc": "退格键",
+      "lang": "",
+      "type": 16,
+      "code1": 0,
+      "code2": 42,
+      "code3": 0
+    },
+    {
+      "name": "Caps Lock",
+      "desc": "大写锁定",
+      "lang": "",
+      "type": 16,
+      "code1": 0,
+      "code2": 57,
+      "code3": 0
+    },
+    {
+      "name": "Delete",
+      "desc": "删除键",
+      "lang": "",
+      "type": 16,
+      "code1": 0,
+      "code2": 76,
+      "code3": 0
+    },
+    {
+      "name": "Down",
+      "desc": "向下键",
+      "lang": "",
+      "type": 16,
+      "code1": 0,
+      "code2": 81,
+      "code3": 0
+    },
+    {
+      "name": "End",
+      "desc": "结束键",
+      "lang": "",
+      "type": 16,
+      "code1": 0,
+      "code2": 77,
+      "code3": 0
+    },
+    {
+      "name": "Enter",
+      "desc": "回车键",
+      "lang": "",
+      "type": 16,
+      "code1": 0,
+      "code2": 40,
+      "code3": 0
+    },
+    {
+      "name": "Esc",
+      "desc": "Esc 键",
+      "lang": "",
+      "type": 16,
+      "code1": 0,
+      "code2": 41,
+      "code3": 0
+    },
+    {
+      "name": "F1",
+      "desc": "功能键 F1",
+      "lang": "",
+      "type": 16,
+      "code1": 0,
+      "code2": 58,
+      "code3": 0
+    },
+    {
+      "name": "F2",
+      "desc": "功能键 F2",
+      "lang": "",
+      "type": 16,
+      "code1": 0,
+      "code2": 59,
+      "code3": 0
+    },
+    {
+      "name": "F3",
+      "desc": "功能键 F3",
+      "lang": "",
+      "type": 16,
+      "code1": 0,
+      "code2": 60,
+      "code3": 0
+    },
+    {
+      "name": "F4",
+      "desc": "功能键 F4",
+      "lang": "",
+      "type": 16,
+      "code1": 0,
+      "code2": 61,
+      "code3": 0
+    },
+    {
+      "name": "F5",
+      "desc": "功能键 F5",
+      "lang": "",
+      "type": 16,
+      "code1": 0,
+      "code2": 62,
+      "code3": 0
+    },
+    {
+      "name": "F6",
+      "desc": "功能键 F6",
+      "lang": "",
+      "type": 16,
+      "code1": 0,
+      "code2": 63,
+      "code3": 0
+    },
+    {
+      "name": "F7",
+      "desc": "功能键 F7",
+      "lang": "",
+      "type": 16,
+      "code1": 0,
+      "code2": 64,
+      "code3": 0
+    },
+    {
+      "name": "F8",
+      "desc": "功能键 F8",
+      "lang": "",
+      "type": 16,
+      "code1": 0,
+      "code2": 65,
+      "code3": 0
+    },
+    {
+      "name": "F9",
+      "desc": "功能键 F9",
+      "lang": "",
+      "type": 16,
+      "code1": 0,
+      "code2": 66,
+      "code3": 0
+    },
+    {
+      "name": "F10",
+      "desc": "功能键 F10",
+      "lang": "",
+      "type": 16,
+      "code1": 0,
+      "code2": 67,
+      "code3": 0
+    },
+    {
+      "name": "F11",
+      "desc": "功能键 F11",
+      "lang": "",
+      "type": 16,
+      "code1": 0,
+      "code2": 68,
+      "code3": 0
+    },
+    {
+      "name": "F12",
+      "desc": "功能键 F12",
+      "lang": "",
+      "type": 16,
+      "code1": 0,
+      "code2": 69,
+      "code3": 0
+    },
+    {
+      "name": "Home",
+      "desc": "主页键",
+      "lang": "",
+      "type": 16,
+      "code1": 0,
+      "code2": 74,
+      "code3": 0
+    },
+    {
+      "name": "Insert",
+      "desc": "插入键",
+      "lang": "",
+      "type": 16,
+      "code1": 0,
+      "code2": 73,
+      "code3": 0
+    },
+    {
+      "name": "Left",
+      "desc": "左键",
+      "lang": "",
+      "type": 16,
+      "code1": 0,
+      "code2": 80,
+      "code3": 0
+    },
+    {
+      "name": "Num -",
+      "desc": "小键盘 -",
+      "lang": "",
+      "type": 16,
+      "code1": 0,
+      "code2": 86,
+      "code3": 0
+    },
+    {
+      "name": "Num *",
+      "desc": "小键盘 *",
+      "lang": "",
+      "type": 16,
+      "code1": 0,
+      "code2": 85,
+      "code3": 0
+    },
+    {
+      "name": "Num /",
+      "desc": "小键盘 /",
+      "lang": "",
+      "type": 16,
+      "code1": 0,
+      "code2": 84,
+      "code3": 0
+    },
+    {
+      "name": "Num +",
+      "desc": "小键盘 +",
+      "lang": "",
+      "type": 16,
+      "code1": 0,
+      "code2": 87,
+      "code3": 0
+    },
+    {
+      "name": "Num 0",
+      "desc": "小键盘 0",
+      "lang": "",
+      "type": 16,
+      "code1": 0,
+      "code2": 98,
+      "code3": 0
+    },
+    {
+      "name": "Num 1",
+      "desc": "小键盘 1",
+      "lang": "",
+      "type": 16,
+      "code1": 0,
+      "code2": 89,
+      "code3": 0
+    },
+    {
+      "name": "Num 2",
+      "desc": "小键盘 2",
+      "lang": "",
+      "type": 16,
+      "code1": 0,
+      "code2": 90,
+      "code3": 0
+    },
+    {
+      "name": "Num 3",
+      "desc": "小键盘 3",
+      "lang": "",
+      "type": 16,
+      "code1": 0,
+      "code2": 91,
+      "code3": 0
+    },
+    {
+      "name": "Num 4",
+      "desc": "小键盘 4",
+      "lang": "",
+      "type": 16,
+      "code1": 0,
+      "code2": 92,
+      "code3": 0
+    },
+    {
+      "name": "Num 5",
+      "desc": "小键盘 5",
+      "lang": "",
+      "type": 16,
+      "code1": 0,
+      "code2": 93,
+      "code3": 0
+    },
+    {
+      "name": "Num 6",
+      "desc": "小键盘 6",
+      "lang": "",
+      "type": 16,
+      "code1": 0,
+      "code2": 94,
+      "code3": 0
+    },
+    {
+      "name": "Num 7",
+      "desc": "小键盘 7",
+      "lang": "",
+      "type": 16,
+      "code1": 0,
+      "code2": 95,
+      "code3": 0
+    },
+    {
+      "name": "Num 8",
+      "desc": "小键盘 8",
+      "lang": "",
+      "type": 16,
+      "code1": 0,
+      "code2": 96,
+      "code3": 0
+    },
+    {
+      "name": "Num 9",
+      "desc": "小键盘 9",
+      "lang": "",
+      "type": 16,
+      "code1": 0,
+      "code2": 97,
+      "code3": 0
+    },
+    {
+      "name": "Num Del",
+      "desc": "小键盘删除",
+      "lang": "",
+      "type": 16,
+      "code1": 0,
+      "code2": 99,
+      "code3": 0
+    },
+    {
+      "name": "Num Enter",
+      "desc": "小键盘回车",
+      "lang": "",
+      "type": 16,
+      "code1": 0,
+      "code2": 88,
+      "code3": 0
+    },
+    {
+      "name": "Num Lock",
+      "desc": "小键盘锁定",
+      "lang": "",
+      "type": 16,
+      "code1": 0,
+      "code2": 83,
+      "code3": 0
+    },
+    {
+      "name": "Page Down",
+      "desc": "下一页",
+      "lang": "",
+      "type": 16,
+      "code1": 0,
+      "code2": 78,
+      "code3": 0
+    },
+    {
+      "name": "Page Up",
+      "desc": "上一页",
+      "lang": "",
+      "type": 16,
+      "code1": 0,
+      "code2": 75,
+      "code3": 0
+    },
+    {
+      "name": "Pause",
+      "desc": "暂停键",
+      "lang": "",
+      "type": 16,
+      "code1": 0,
+      "code2": 72,
+      "code3": 0
+    },
+    {
+      "name": "Right",
+      "desc": "右键",
+      "lang": "",
+      "type": 16,
+      "code1": 0,
+      "code2": 79,
+      "code3": 0
+    },
+    {
+      "name": "Left Windows",
+      "desc": "左 Windows 键",
+      "lang": "",
+      "type": 16,
+      "code1": 0,
+      "code2": 227,
+      "code3": 0
+    },
+    {
+      "name": "Right Windows",
+      "desc": "右 Windows 键",
+      "lang": "",
+      "type": 16,
+      "code1": 0,
+      "code2": 231,
+      "code3": 0
+    },
+    {
+      "name": "Left Alt",
+      "desc": "左 Alt 键",
+      "lang": "",
+      "type": 16,
+      "code1": 0,
+      "code2": 226,
+      "code3": 0
+    },
+    {
+      "name": "Right Alt",
+      "desc": "右 Alt 键",
+      "lang": "",
+      "type": 16,
+      "code1": 0,
+      "code2": 230,
+      "code3": 0
+    },
+    {
+      "name": "Left Ctrl",
+      "desc": "左 Ctrl 键",
+      "lang": "",
+      "type": 16,
+      "code1": 0,
+      "code2": 224,
+      "code3": 0
+    },
+    {
+      "name": "Right Ctrl",
+      "desc": "右 Ctrl 键",
+      "lang": "",
+      "type": 16,
+      "code1": 0,
+      "code2": 228,
+      "code3": 0
+    },
+    {
+      "name": "Left Shift",
+      "desc": "左 Shift 键",
+      "lang": "",
+      "type": 16,
+      "code1": 0,
+      "code2": 225,
+      "code3": 0
+    },
+    {
+      "name": "Right Shift",
+      "desc": "右 Shift 键",
+      "lang": "",
+      "type": 16,
+      "code1": 0,
+      "code2": 229,
+      "code3": 0
+    },
+    {
+      "name": "Scroll Lock",
+      "desc": "滚动锁定",
+      "lang": "",
+      "type": 16,
+      "code1": 0,
+      "code2": 71,
+      "code3": 0
+    },
+    {
+      "name": "Space",
+      "desc": "空格键",
+      "lang": "",
+      "type": 16,
+      "code1": 0,
+      "code2": 44,
+      "code3": 0
+    },
+    {
+      "name": "Tab",
+      "desc": "Tab 键",
+      "lang": "",
+      "type": 16,
+      "code1": 0,
+      "code2": 43,
+      "code3": 0
+    },
+    {
+      "name": "Up",
+      "desc": "UP 键",
+      "lang": "",
+      "type": 16,
+      "code1": 0,
+      "code2": 82,
+      "code3": 0
+    },
+    {
+      "name": "Ctrl + -",
+      "desc": "zoomOut",
+      "type": 16,
+      "code1": 1,
+      "code2": 45,
+      "code3": 0
+    },
+    {
+      "name": "Ctrl + Y",
+      "desc": "restore",
+      "type": 16,
+      "code1": 1,
+      "code2": 28,
+      "code3": 0
+    },
+    {
+      "name": "Ctrl + =",
+      "desc": "zoomIn",
+      "type": 16,
+      "code1": 1,
+      "code2": 46,
+      "code3": 0
+    },
+    {
+      "name": "Ctrl + 0",
+      "desc": "resetting",
+      "type": 16,
+      "code1": 1,
+      "code2": 39,
+      "code3": 0
+    },
+    {
+      "name": "Ctrl + C",
+      "desc": "copy",
+      "type": 16,
+      "code1": 1,
+      "code2": 6,
+      "code3": 0
+    },
+    {
+      "name": "Ctrl + A",
+      "desc": "selectAll",
+      "type": 16,
+      "code1": 1,
+      "code2": 4,
+      "code3": 0
+    },
+    {
+      "name": "Ctrl + N",
+      "desc": "new",
+      "type": 16,
+      "code1": 1,
+      "code2": 17,
+      "code3": 0
+    },
+    {
+      "name": "Ctrl + X",
+      "desc": "cut",
+      "type": 16,
+      "code1": 1,
+      "code2": 27,
+      "code3": 0
+    },
+    {
+      "name": "Ctrl + S",
+      "desc": "save",
+      "type": 16,
+      "code1": 1,
+      "code2": 22,
+      "code3": 0
+    },
+    {
+      "name": "Ctrl + V",
+      "desc": "paste",
+      "type": 16,
+      "code1": 1,
+      "code2": 25,
+      "code3": 0
+    },
+    {
+      "name": "Ctrl + Z",
+      "desc": "undo",
+      "type": 16,
+      "code1": 1,
+      "code2": 29,
+      "code3": 0
+    },
+    {
+      "name": "Ctrl + O",
+      "desc": "open",
+      "type": 16,
+      "code1": 1,
+      "code2": 18,
+      "code3": 0
+    },
+    {
+      "name": "Ctrl + T",
+      "desc": "newItem",
+      "type": 16,
+      "code1": 1,
+      "code2": 23,
+      "code3": 0
+    },
+    {
+      "name": "Ctrl + W",
+      "desc": "closeItem",
+      "type": 16,
+      "code1": 1,
+      "code2": 26,
+      "code3": 0
+    },
+    {
+      "name": "Alt + Left",
+      "desc": "retreat",
+      "type": 16,
+      "code1": 4,
+      "code2": 80,
+      "code3": 0
+    },
+    {
+      "name": "Alt + Right",
+      "desc": "forwardLead",
+      "type": 16,
+      "code1": 4,
+      "code2": 79,
+      "code3": 0
+    },
+    {
+      "name": "LWindows + tab",
+      "desc": "taskbar",
+      "type": 16,
+      "code1": 8,
+      "code2": 43,
+      "code3": 0
+    },
+    {
+      "name": "LWindows + D",
+      "desc": "hideShowDesktop",
+      "type": 16,
+      "code1": 8,
+      "code2": 7,
+      "code3": 0
+    },
+    {
+      "name": "LWindows + Ctrl + Enter",
+      "desc": "openNarrator",
+      "type": 16,
+      "code1": 9,
+      "code2": 40,
+      "code3": 0
+    },
+    {
+      "name": "LWindows + T",
+      "desc": "cycleTaskbarApps",
+      "type": 16,
+      "code1": 8,
+      "code2": 23,
+      "code3": 0
+    },
+    {
+      "name": "LWindows + A",
+      "desc": "actionCenter",
+      "type": 16,
+      "code1": 8,
+      "code2": 4,
+      "code3": 0
+    },
+    {
+      "name": "LWindows + E",
+      "desc": "fileExplorer",
+      "type": 16,
+      "code1": 8,
+      "code2": 8,
+      "code3": 0
+    },
+    {
+      "name": "LWindows + I",
+      "desc": "windowsSettingsCenter",
+      "type": 16,
+      "code1": 8,
+      "code2": 12,
+      "code3": 0
+    },
+    {
+      "name": "LWindows + L",
+      "desc": "lockScreen",
+      "type": 16,
+      "code1": 8,
+      "code2": 15,
+      "code3": 0
+    },
+    {
+      "name": "LWindows + K",
+      "desc": "projectToOtherDevices",
+      "type": 16,
+      "code1": 8,
+      "code2": 14,
+      "code3": 0
+    },
+    {
+      "name": "LWindows + B",
+      "desc": "jumpToTray",
+      "type": 16,
+      "code1": 8,
+      "code2": 5,
+      "code3": 0
+    },
+    {
+      "name": "LWindows + G",
+      "desc": "launchXboxGameBar",
+      "type": 16,
+      "code1": 8,
+      "code2": 10,
+      "code3": 0
+    },
+    {
+      "name": "LWindows + R",
+      "desc": "run",
+      "type": 16,
+      "code1": 8,
+      "code2": 21,
+      "code3": 0
+    },
+    {
+      "name": "LWindows + S",
+      "desc": "search",
+      "type": 16,
+      "code1": 8,
+      "code2": 22,
+      "code3": 0
+    },
+    {
+      "name": "LWindows + U",
+      "desc": "displaySettings",
+      "type": 16,
+      "code1": 8,
+      "code2": 24,
+      "code3": 0
+    },
+    {
+      "name": "LWindows + X",
+      "desc": "easyMenu",
+      "type": 16,
+      "code1": 8,
+      "code2": 27,
+      "code3": 0
+    },
+    {
+      "name": "LWindows + .",
+      "desc": "emojiPanel",
+      "type": 16,
+      "code1": 8,
+      "code2": 55,
+      "code3": 0
+    },
+    {
+      "name": "LWindows + =",
+      "desc": "magnifier",
+      "type": 16,
+      "code1": 8,
+      "code2": 46,
+      "code3": 0
+    },
+    {
+      "name": "Ctrl + Shift + Esc",
+      "desc": "taskManager",
+      "type": 16,
+      "code1": 3,
+      "code2": 41,
+      "code3": 0
+    },
+    {
+      "name": "Ctrl + Esc",
+      "desc": "startMenu",
+      "type": 16,
+      "code1": 1,
+      "code2": 41,
+      "code3": 0
+    },
+    {
+      "name": "Alt + Tab",
+      "desc": "appSwitcher",
+      "type": 16,
+      "code1": 4,
+      "code2": 43,
+      "code3": 0
+    },
+    {
+      "name": "Alt + F4",
+      "desc": "endApp",
+      "type": 16,
+      "code1": 4,
+      "code2": 61,
+      "code3": 0
+    },
+    {
+      "name": "Alt + Esc",
+      "desc": "switchToNextApp",
+      "type": 16,
+      "code1": 4,
+      "code2": 41,
+      "code3": 0
+    },
+    {
+      "name": "forbidden",
+      "desc": "",
+      "type": 32,
+      "code1": 0,
+      "code2": 0,
+      "code3": 0
+    },
+    {
+      "name": "DPI +",
+      "desc": "",
+      "type": 240,
+      "code1": 1,
+      "code2": 1,
+      "code3": 0
+    },
+    {
+      "name": "DPI -",
+      "desc": "",
+      "type": 240,
+      "code1": 1,
+      "code2": 2,
+      "code3": 0
+    },
+    {
+      "name": "dpiSwitch",
+      "desc": "",
+      "type": 240,
+      "code1": 1,
+      "code2": 3,
+      "code3": 0
+    }
+  ],
+  "unknowns": [
+    "EWEADN S class uses report F0, not target unnumbered 55 request / AA reply. No observed transport adapter between them.",
+    "A8A5:2255 product not listed explicitly; no Hrebos, IF-603, YJX A8 firmware model mapping in inspected modules. Vendor family filtering accepts vendor A8A5 and usage FF01/10, insufficient compatibility proof.",
+    "Vendor 04 means getVersionInfo string-last-five; target 04 yielded USB UTF16 descriptor. Vendor 08 requests 0x28 bytes and five four-byte mappings; target 08 0x20 and0x2c reads yielded FF sentinel arrays.",
+    "Vendor reader settings tail indexes 47..53 exclude report ID and start command at index0; target AA framing must not reuse these indexes. Apparent +1 alignment is inference only; target tail flags/sentinels conflict with vendor semantic expectations.",
+    "Macro get/reset use legacy report06 unlike F0 writes; no callers found for those methods in examined protocol/detail bundles.",
+    "restoreFactorySettings S method empty but actual context export eU writes settings0F + key defaults09; it is not a dedicated firmware-reset command.",
+    "OTA reportAB usageFFAB not proven on target; parent reports target vendor reports10/11 on FF05/FF06.",
+    "Feature-report wrappers exist but no callers in inspected bundles; command feature-report support not established.",
+    "Selected app/detail/protocol sources only; library/framework/model-JSON chunks not fully analyzed. No firmware command completeness claim."
+  ]
+}

@@ -1,0 +1,84 @@
+{
+  "scope": "Windows PnP and HID metadata inspection; documented version/settings/battery queries; subsequent user-authorized active-DPI-stage change and restoration. No firmware extraction, driver changes or unknown-command probing.",
+  "configuration_write_validation": {
+    "authorization": "User approved one temporary DPI-stage change and restoration",
+    "result": "Stage 4 to 3 to 4 verified on live IF-603; original settings body bytes 8..63 restored exactly",
+    "write_payload_header": "55 0f ae 0a 2f 01 01 01",
+    "limits": "Other DPI and polling values, power-cycle persistence, and physical input behavior not verified"
+  },
+  "device": {
+    "vendor_id": "A8A5",
+    "product_id": "2255",
+    "usb_revision": "0271",
+    "manufacturer_string": "YJX-CHIP",
+    "product_string": "USB Receiver",
+    "retail_model": "Hrebos Osiris IF-603 (user-confirmed)"
+  },
+  "observed_hid_capabilities": {
+    "mouse": {
+      "interface": 0,
+      "report_id": 2,
+      "input_bytes_including_report_id": 9,
+      "declared_button_usage_range": [1, 16],
+      "relative_x_bits": 16,
+      "relative_y_bits": 16,
+      "relative_vertical_wheel_bits": 8,
+      "relative_consumer_ac_pan_bits": 8,
+      "limitation": "Descriptor declarations do not establish physical button count or emitted events."
+    },
+    "keyboard": {"interface": 1, "report_id": 1},
+    "additional_collections": ["consumer controls", "system controls", "vendor-specific input and output"],
+    "configuration": {
+      "interface": 2,
+      "usage_page": "FF01",
+      "usage": "0010",
+      "report_id": 0,
+      "payload_bytes": 64,
+      "windows_buffer_bytes_including_zero_report_id": 65,
+      "feature_report_bytes": 0
+    }
+  },
+  "queries": [
+    {
+      "name": "version",
+      "request_payload_prefix": "55 03",
+      "response_windows_buffer": "00 aa 03 00 08 38 00 00 00 59 4a 58 2e 63 6f 2e 6d 6f 75 73 65 32 37 31 32 32 30 4d 61 72 20 32 30 20 32 30 32 36 31 38 3a 31 32 3a 32 32 46 65 62 20 32 30 20 32 30 32 34 32 30 3a 31 38 3a 31 39",
+      "decoded_text": "YJX.co.mouse271220Mar 20 202618:12:22Feb 20 202420:18:19"
+    },
+    {
+      "name": "settings",
+      "request_payload_prefix": "55 0e",
+      "response_windows_buffer": "00 aa 0e 00 e4 38 00 00 00 00 01 02 06 04 20 03 b0 04 40 06 60 09 a0 0f 40 1f 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 02 01 0a ff ff 00 00 00 00 00 00 00 00 00 00",
+      "protocol_based_interpretation": {
+        "lighting_mode_code": 1,
+        "polling_rate_code": 2,
+        "candidate_polling_hz": 250,
+        "dpi_stage_count": 6,
+        "active_dpi_stage_one_based": 4,
+        "dpi_stages": [800, 1200, 1600, 2400, 4000, 8000],
+        "candidate_active_dpi": 2400,
+        "candidate_lift_off_code": 2
+      },
+      "limitation": "Offsets interpreted using related YJX devices. Polling frequency and physical CPI were not measured; lighting and lift-off code meanings are unverified."
+    },
+    {
+      "name": "battery",
+      "request_payload_prefix": "55 30 a5 0b 2e 01 01 00 00 00",
+      "response_windows_buffer": "00 aa 30 a5 0b 0a 01 01 00 45 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00",
+      "protocol_based_interpretation": {"battery_percent": 69, "charging": false}
+    }
+  ],
+  "sources": [
+    "https://raw.githubusercontent.com/hex-dump/perihub/main/docs/protocols/yjx-mice.md",
+    "https://github.com/tuxdevv/claws-mouse-linux",
+    "https://github.com/mimuruu/EWEADN-GS02-Pro-Control"
+  ],
+  "unknowns": [
+    "Sensor and MCU",
+    "Physical button count and actual emitted button events",
+    "DPI-table and polling changes beyond the verified active-stage write; persistence across power cycles",
+    "Onboard macro storage and persistence behavior",
+    "Firmware readout/update protocol and recovery method",
+    "Measured polling frequency, latency and physical CPI"
+  ]
+}

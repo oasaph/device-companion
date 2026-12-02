@@ -1,0 +1,316 @@
+{
+  "observed_utc": "2026-12-02T12:43:16.243464+00:00",
+  "scope": "Windows cached HID preparsed descriptor capabilities; metadata-only handles; no input event collection or vendor requests",
+  "collections": [
+    {
+      "path": "\\\\?\\hid#vid_a8a5&pid_2255&mi_00&col01#7&82108e8&0&0000#{4d1e55b2-f16f-11cf-88cb-001111000030}",
+      "usage_page": "0x1",
+      "usage": "0x2",
+      "input_windows_bytes": 9,
+      "output_windows_bytes": 0,
+      "feature_windows_bytes": 0,
+      "fields": [
+        {
+          "direction": "input",
+          "kind": "button",
+          "report_id": 2,
+          "usage_page": "0x9",
+          "usage_min": "0x1",
+          "usage_max": "0x10",
+          "absolute": true
+        },
+        {
+          "direction": "input",
+          "kind": "value",
+          "report_id": 2,
+          "usage_page": "0x1",
+          "usage_min": "0x31",
+          "usage_max": "0x31",
+          "absolute": false,
+          "bit_size": 16,
+          "report_count": 1,
+          "logical_min": -32768,
+          "logical_max": 32767
+        },
+        {
+          "direction": "input",
+          "kind": "value",
+          "report_id": 2,
+          "usage_page": "0x1",
+          "usage_min": "0x30",
+          "usage_max": "0x30",
+          "absolute": false,
+          "bit_size": 16,
+          "report_count": 1,
+          "logical_min": -32768,
+          "logical_max": 32767
+        },
+        {
+          "direction": "input",
+          "kind": "value",
+          "report_id": 2,
+          "usage_page": "0x1",
+          "usage_min": "0x38",
+          "usage_max": "0x38",
+          "absolute": false,
+          "bit_size": 8,
+          "report_count": 1,
+          "logical_min": -127,
+          "logical_max": 127
+        },
+        {
+          "direction": "input",
+          "kind": "value",
+          "report_id": 2,
+          "usage_page": "0xc",
+          "usage_min": "0x238",
+          "usage_max": "0x238",
+          "absolute": false,
+          "bit_size": 8,
+          "report_count": 1,
+          "logical_min": -127,
+          "logical_max": 127
+        }
+      ]
+    },
+    {
+      "path": "\\\\?\\hid#vid_a8a5&pid_2255&mi_00&col02#7&82108e8&0&0001#{4d1e55b2-f16f-11cf-88cb-001111000030}",
+      "usage_page": "0xc",
+      "usage": "0x1",
+      "input_windows_bytes": 5,
+      "output_windows_bytes": 0,
+      "feature_windows_bytes": 0,
+      "fields": [
+        {
+          "direction": "input",
+          "kind": "button",
+          "report_id": 3,
+          "usage_page": "0xc",
+          "usage_min": "0x1",
+          "usage_max": "0x514",
+          "absolute": true
+        }
+      ]
+    },
+    {
+      "path": "\\\\?\\hid#vid_a8a5&pid_2255&mi_00&col03#7&82108e8&0&0002#{4d1e55b2-f16f-11cf-88cb-001111000030}",
+      "usage_page": "0x1",
+      "usage": "0x80",
+      "input_windows_bytes": 2,
+      "output_windows_bytes": 0,
+      "feature_windows_bytes": 0,
+      "fields": [
+        {
+          "direction": "input",
+          "kind": "button",
+          "report_id": 4,
+          "usage_page": "0x1",
+          "usage_min": "0x83",
+          "usage_max": "0x83",
+          "absolute": true
+        },
+        {
+          "direction": "input",
+          "kind": "button",
+          "report_id": 4,
+          "usage_page": "0x1",
+          "usage_min": "0x81",
+          "usage_max": "0x81",
+          "absolute": true
+        },
+        {
+          "direction": "input",
+          "kind": "button",
+          "report_id": 4,
+          "usage_page": "0x1",
+          "usage_min": "0x82",
+          "usage_max": "0x82",
+          "absolute": true
+        }
+      ]
+    },
+    {
+      "path": "\\\\?\\hid#vid_a8a5&pid_2255&mi_00&col04#7&82108e8&0&0003#{4d1e55b2-f16f-11cf-88cb-001111000030}",
+      "usage_page": "0xffa5",
+      "usage": "0x88",
+      "input_windows_bytes": 2,
+      "output_windows_bytes": 0,
+      "feature_windows_bytes": 0,
+      "fields": [
+        {
+          "direction": "input",
+          "kind": "button",
+          "report_id": 9,
+          "usage_page": "0xffa5",
+          "usage_min": "0x1",
+          "usage_max": "0xff",
+          "absolute": true
+        }
+      ]
+    },
+    {
+      "path": "\\\\?\\hid#vid_a8a5&pid_2255&mi_01&col01#7&1bb634da&0&0000#{4d1e55b2-f16f-11cf-88cb-001111000030}\\kbd",
+      "usage_page": "0x1",
+      "usage": "0x6",
+      "input_windows_bytes": 9,
+      "output_windows_bytes": 2,
+      "feature_windows_bytes": 0,
+      "fields": [
+        {
+          "direction": "input",
+          "kind": "button",
+          "report_id": 1,
+          "usage_page": "0x7",
+          "usage_min": "0xe0",
+          "usage_max": "0xe7",
+          "absolute": true
+        },
+        {
+          "direction": "input",
+          "kind": "button",
+          "report_id": 1,
+          "usage_page": "0x7",
+          "usage_min": "0x0",
+          "usage_max": "0xff",
+          "absolute": true
+        },
+        {
+          "direction": "output",
+          "kind": "button",
+          "report_id": 1,
+          "usage_page": "0x8",
+          "usage_min": "0x1",
+          "usage_max": "0x3",
+          "absolute": true
+        }
+      ]
+    },
+    {
+      "path": "\\\\?\\hid#vid_a8a5&pid_2255&mi_01&col02#7&1bb634da&0&0001#{4d1e55b2-f16f-11cf-88cb-001111000030}",
+      "usage_page": "0xc",
+      "usage": "0x1",
+      "input_windows_bytes": 3,
+      "output_windows_bytes": 0,
+      "feature_windows_bytes": 0,
+      "fields": [
+        {
+          "direction": "input",
+          "kind": "button",
+          "report_id": 3,
+          "usage_page": "0xc",
+          "usage_min": "0x1",
+          "usage_max": "0x514",
+          "absolute": true
+        }
+      ]
+    },
+    {
+      "path": "\\\\?\\hid#vid_a8a5&pid_2255&mi_01&col03#7&1bb634da&0&0002#{4d1e55b2-f16f-11cf-88cb-001111000030}",
+      "usage_page": "0x1",
+      "usage": "0x80",
+      "input_windows_bytes": 2,
+      "output_windows_bytes": 0,
+      "feature_windows_bytes": 0,
+      "fields": [
+        {
+          "direction": "input",
+          "kind": "button",
+          "report_id": 4,
+          "usage_page": "0x1",
+          "usage_min": "0x83",
+          "usage_max": "0x83",
+          "absolute": true
+        },
+        {
+          "direction": "input",
+          "kind": "button",
+          "report_id": 4,
+          "usage_page": "0x1",
+          "usage_min": "0x82",
+          "usage_max": "0x82",
+          "absolute": true
+        },
+        {
+          "direction": "input",
+          "kind": "button",
+          "report_id": 4,
+          "usage_page": "0x1",
+          "usage_min": "0x81",
+          "usage_max": "0x81",
+          "absolute": true
+        }
+      ]
+    },
+    {
+      "path": "\\\\?\\hid#vid_a8a5&pid_2255&mi_01&col04#7&1bb634da&0&0003#{4d1e55b2-f16f-11cf-88cb-001111000030}",
+      "usage_page": "0xff05",
+      "usage": "0x2",
+      "input_windows_bytes": 64,
+      "output_windows_bytes": 0,
+      "feature_windows_bytes": 0,
+      "fields": [
+        {
+          "direction": "input",
+          "kind": "button",
+          "report_id": 10,
+          "usage_page": "0xff05",
+          "usage_min": "0x2",
+          "usage_max": "0x2",
+          "absolute": true
+        }
+      ]
+    },
+    {
+      "path": "\\\\?\\hid#vid_a8a5&pid_2255&mi_01&col05#7&1bb634da&0&0004#{4d1e55b2-f16f-11cf-88cb-001111000030}",
+      "usage_page": "0xff06",
+      "usage": "0x2",
+      "input_windows_bytes": 64,
+      "output_windows_bytes": 64,
+      "feature_windows_bytes": 0,
+      "fields": [
+        {
+          "direction": "input",
+          "kind": "value",
+          "report_id": 11,
+          "usage_page": "0xff06",
+          "usage_min": "0x2",
+          "usage_max": "0x2",
+          "absolute": true,
+          "bit_size": 8,
+          "report_count": 63,
+          "logical_min": 0,
+          "logical_max": 255
+        },
+        {
+          "direction": "output",
+          "kind": "value",
+          "report_id": 11,
+          "usage_page": "0xff06",
+          "usage_min": "0x2",
+          "usage_max": "0x2",
+          "absolute": true,
+          "bit_size": 8,
+          "report_count": 63,
+          "logical_min": 0,
+          "logical_max": 255
+        }
+      ]
+    },
+    {
+      "path": "\\\\?\\hid#vid_a8a5&pid_2255&mi_02#7&3f2a895&0&0000#{4d1e55b2-f16f-11cf-88cb-001111000030}",
+      "initial_error": 32,
+      "retry_result": {
+        "usage_page": "0xff01",
+        "usage": "0x10",
+        "input_windows_bytes": 65,
+        "output_windows_bytes": 65,
+        "feature_windows_bytes": 0,
+        "input_button_caps": 0,
+        "input_value_caps": 1,
+        "output_button_caps": 0,
+        "output_value_caps": 1
+      },
+      "note": "Metadata retry succeeded between companion polls. Report-ID-zero field interpretation retained from previous complete inspection in mouse-evidence.json."
+    }
+  ]
+}

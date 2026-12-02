@@ -1,0 +1,13 @@
+{
+  "InputPlatform.Live": "Live · Observing the selected mouse",
+  "InputPlatform.Help": "Clicks still reach other apps. DPI indicates stage changes, not button holds. Movement uses raw counts, not physical distance. Linux mappings are unavailable. Nothing is saved.",
+  "InputPlatform.Stopped": "Input observation is stopped. Reopen this page to observe the selected mouse.",
+  "InputPlatform.Ready": "Input observation is ready. Move or click the selected mouse.",
+  "InputPlatform.MissingDevice": "No selected mouse input device. Connect the mouse and wait for its dashboard reading.",
+  "InputPlatform.PermissionDenied": "Mouse input access is denied. Install the device-access rule and reconnect the mouse. Do not run the app as root.",
+  "InputPlatform.AmbiguousDevice": "Mouse input cannot be selected safely, or another component owns observation. Disconnect extra matching devices or close the other input session.",
+  "InputPlatform.UnsupportedKernel": "This Linux kernel does not provide evdev mouse input. Use a kernel with CONFIG_INPUT_EVDEV for movement and button tests. Dashboard and vendor DPI updates remain available.",
+  "InputPlatform.UnsupportedDevice": "Device-specific mouse input is unavailable. Check the input subsystem and the selected mouse connection. Dashboard and vendor DPI updates remain available.",
+  "InputPlatform.LostSynchronization": "Mouse input synchronization was lost. Button knowledge was cleared; observation will reconnect without inventing clicks.",
+  "InputPlatform.CleanupFailed": "Input observation could not release its registration. Reopen this page or retry Exit to complete cleanup."
+}

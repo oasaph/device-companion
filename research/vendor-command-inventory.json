@@ -1,0 +1,47 @@
+{
+  "source_evidence": "local://vendor-static-evidence.json",
+  "reliability": "Observed shipped client code, not observed device behavior; all protocol support is candidate for Hrebos IF-603 YJX A8.",
+  "framing": {
+    "A": "Zero-based application send array, length64; A0 is report ID. hid_write calls sendReport(A0,new Uint8Array(A.slice(1))), thus63 data bytes; normal reportID F0, command A1.",
+    "R": "Zero-based WebHID inputreport event.data bytes, excludes report ID; command R0. No AA prefix checked in vendor code.",
+    "P": "Parent target evidence frame:64-byte payload including55 request orAA reply at P0, command P1; excludes Windows leading00 report-ID byte. R-to-P +1 is a candidate alignment, not a proven adapter."
+  },
+  "commands": [
+    {"report":"F0","command":"04","direction":"read request","method":"S.getVersionInfo","header":"A1=04,A2=01; other bytes0","decode":"filter zero response bytes then take last5 characters"},
+    {"report":"F0","command":"52","direction":"read request","method":"S.getMouseInfo","header":"A1=52,A2=01","decode":"R0=52, R8..31 string; R8=0 => empty"},
+    {"report":"F0","command":"30","direction":"read request","method":"S.getBatteryInfo","header":"A1=30,A2=01","decode":"asynchronous R0=30,R7=battery,R8=charge_flag"},
+    {"report":"F0","command":"08","direction":"read request","method":"S.getMouseKeys","header":"A1=08,A2=01,A4=28hex","decode":"R0=08; five records R7+4*i: type,code1,code2,code3"},
+    {"report":"F0","command":"0E","direction":"read request","method":"S.getMouseConfigInfo","header":"A1=0E,A2=01,A4=2Ehex","decode":"settings table below; default substitution if R13,R14,R15 all0 or allFF"},
+    {"report":"F0","command":"09","direction":"write","method":"S.setMouseKeys / resetAllMouseKeys","header":"A1=09,A2=01,A4=28hex","data":"records at A8+4*i; set replaces five records and fixes trailing DPI-cycle/scroll-up/down; reset writes standard five buttons"},
+    {"report":"F0","command":"0F","direction":"write","method":"S.setMouseConfigData","header":"A1=0F,A2=01,A4=2Fhex,A8=0","data":"full zero-initialized64-byte array populated with settings below"},
+    {"report":"06","command":"0C","direction":"read request, legacy framing","method":"S.getMacroData","data":"A=[06,0C,count,addressLE16], count<=56 over4096 bytes, response.slice(8); method exists, no caller seen in inspected bundles"},
+    {"report":"F0","command":"0D","direction":"write","method":"S.setMacro","data":"A=[F0,0D,01,sum8,count,addressLE16,00,...data]; sum8 sums count/address/reserved/data; data chunks<=56; address=2048*bank+56*chunk"},
+    {"report":"F0","command":"10","direction":"write/commit candidate","method":"S.setMacro","data":"fixed [F0,10,01,22,00,00,00,05] after all macro chunks; meaning inferred from call position"},
+    {"report":"06","command":"0F","direction":"write/reset, legacy framing","method":"S.resetMacroData","data":"[06,0F,04]; method exists, no caller seen in inspected bundles"}
+  ],
+  "settings": [
+    {"field":"light_mode","R":8,"A":9,"meaning":"UI enum0 wave,1 neon,2 touring flash,3 yoyo,4 unidirectional flash,5 circular breathing,6 off,7 red,8 green,9 blue,10 yellow,11 cyan,12 purple,13 white; model dependent"},
+    {"field":"report_rate","R":9,"A":10,"meaning":"wire value = UI index+1; UI indexes0..3=125/250/500/1000Hz"},
+    {"field":"dpi_count/dpi_flag","R":10,"A":11,"meaning":"read exposes both names from same byte; write uses dpi_count"},
+    {"field":"dpi_index","R":11,"A":12,"meaning":"wire active stage1-based; UI zero-based"},
+    {"field":"dpi1..dpi6_value","R":"12..23","A":"13..24","meaning":"six LE16 pairs; reader clamps50..50000"},
+    {"field":"scroll_flag","R":47,"A":48,"meaning":"UI0 forward,1 reverse"},
+    {"field":"lod_value","R":48,"A":49,"meaning":"UI3=0.7mm,1=1mm,2=2mm"},
+    {"field":"sensor_flag","R":49,"A":50,"meaning":"advanced UI0x10 ripple,0x01 line correction,0x20 motion sync; separate lighting UI calls0x10 line correction, contradictory naming"},
+    {"field":"key_respond","R":50,"A":51,"meaning":"read/write carried, no adjustment control seen in detail bundle"},
+    {"field":"sleep_light","R":51,"A":52,"meaning":"UI minutes0..100,0 never sleep"},
+    {"field":"highspeed_mode","R":52,"A":53,"meaning":"UI reads bit0; carried through writer, no adjustment control seen"},
+    {"field":"wakeup_flag/move_light_flag","R":53,"A":54,"meaning":"high nibble wakeup0 click/1 movement; low nibble movement-light0 down/1 up per vendor labels"}
+  ],
+  "notifications": ["R0=FA => DPI R8-1, reportRate R9-1, ignored when R8=D0", "R0=ED => mouse_status R7", "R0=30 => battery R7,charge R8", "R0=13,R1=E2 => match callback, no pair command observed"],
+  "macro_format": "64-byte table of LE16 action offsets; nonempty offsets start68, empty64; then bytes00 00 80 00; four-byte actions delayLE16,flags,key. flags low bits1 modifier/2 keyboard/3 mouse,bit6 down,bit7 last action. Mouse masks1/4/2/8/16. Button type70hex links macro,code1 slot,code3 macro mode. LocalStorage keeps macro names/actions/profiles; existence of reader does not prove hardware readback usable.",
+  "reset": "Actual React context restoreFactorySettings=eU loads model defaults, reads current settings, writes0F and09 and calls imported helper x.g(deviceId), whose effect was not traced; S.restoreFactorySettings itself empty. No dedicated factory-reset opcode established, no demonstrated macro erasure.",
+  "ota": {
+    "transport":"Separate FFAB usagePage, reportID AB,64-byte buffer. sendPayload initially passes [AB,length,data<=62,pad] as sendReport(AB,buffer), catches failure and retries buffer.slice(1). Input accepts reportAB then data[0]=length. Preserve this framing ambiguity; not normalF0 or target55.",
+    "identification":"CC AA 55 EE 12 19 E4",
+    "commands":["91 seq 01 => version read", "91 seq 02 versionLE16 MD5-prefix4 FILE_SIZE[58 00 00 00] => update negotiation (write-side handshake)", "92 seq TLVs => info version1,capabilities3,status4,channel6", "A0 seq offsetLE32 countLE32 data => start/restart firmware block", "20 seq data => firmware continuation", "90 notification with state at inner offset2"],
+    "responses":"91 payload begins inner3 after type inner2;92 TLVs begin inner2. Type1 versionLE16; type2 startAddressLE32,blockSizeLE32,packetSizeLE16,allowed byte; type3 flagsTWS1/OTA2; type4 TWS-connected bit1; type6 channel0 right/1 left; type7 communication-version two bytes.",
+    "states":"00 OK,40 sequence error,80 TWS disconnected constant,FF done,FD pause,FE continue;80 not a dedicated switch branch",
+    "firmware_models":"EWEADN E7,E9,E11,E11 PRO,A6,G2SE A explicit .fot URL map only; no target model mapping. No firmware fetched, flashed, or confirmed compatible."
+  }
+}

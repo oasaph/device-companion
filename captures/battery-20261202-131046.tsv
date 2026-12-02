@@ -1,0 +1,4 @@
+# UTC 2026-12-02T13:10:46.1595022Z; only query55 30 A5 0B 2E 01 01 00 00 00; no configuration writes
+# First10s of each timed phase are passive; subsequent query every5s. Notifications do not trigger queries. Physical action timing is approximate: prompts only.
+elapsed_ms	kind	phase	data
+0.000	end	-1	not_started d0=0 battery_replies=0 errors=0

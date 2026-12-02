@@ -1,0 +1,30 @@
+﻿[
+    {
+        "Milliseconds":  95,
+        "Text":  "DPI stage 3 · 0 events · USB cable"
+    },
+    {
+        "Milliseconds":  6476,
+        "Text":  "DPI stage 4 · 1 events · 3 → 4 · USB cable"
+    },
+    {
+        "Milliseconds":  6660,
+        "Text":  "DPI stage 5 · 2 events · 4 → 5 · USB cable"
+    },
+    {
+        "Milliseconds":  7157,
+        "Text":  "DPI stage 6 · 3 events · 5 → 6 · USB cable"
+    },
+    {
+        "Milliseconds":  7476,
+        "Text":  "DPI stage 1 · 4 events · 6 → 1 · USB cable"
+    },
+    {
+        "Milliseconds":  7991,
+        "Text":  "DPI stage 2 · 5 events · 1 → 2 · USB cable"
+    },
+    {
+        "Milliseconds":  8351,
+        "Text":  "DPI stage 3 · 6 events · 2 → 3 · USB cable"
+    }
+]

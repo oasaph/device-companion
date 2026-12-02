@@ -1,0 +1,70 @@
+name: Verify
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  regression:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            platform: Windows
+            minimum-line: 90
+          - os: ubuntu-24.04
+            platform: Linux
+            minimum-line: 0
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    env:
+      DOTNET_CLI_TELEMETRY_OPTOUT: '1'
+      DOTNET_GENERATE_ASPNET_CERTIFICATE: 'false'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - name: Validate coverage gate behavior
+        run: python tools/testing/test_check_results.py
+      - name: Restore locked dependencies
+        run: dotnet restore tests/HrebosVerify/HrebosVerify.csproj -p:HrebosPlatform=${{ matrix.platform }} --locked-mode
+      - name: Windows regression and coverage
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: ./verify.ps1 -Coverage
+      - name: Linux regression and coverage
+        if: runner.os == 'Linux'
+        shell: bash
+        run: bash verify-linux.sh --coverage
+      - name: Validate reports and summarize
+        if: always()
+        shell: bash
+        run: python tools/testing/check-results.py artifacts/test-results/${{ matrix.platform }} --minimum-line ${{ matrix.minimum-line }}
+      - name: Retain results even on failure
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: verification-${{ matrix.platform }}
+          path: artifacts/test-results/${{ matrix.platform }}/
+          if-no-files-found: error
+      - name: Build Windows MSI
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: ./tools/windows/package.ps1 -Version 1.0.0
+      - name: Verify MSI install repair and removal
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: ./tools/windows/verify-package.ps1 -Msi artifacts/packages/HrebosCompanion-1.0.0-win-x64.msi
+      - name: Retain Windows installer
+        if: runner.os == 'Windows'
+        uses: actions/upload-artifact@v4
+        with:
+          name: HrebosCompanion-win-x64-installer
+          path: artifacts/packages/HrebosCompanion-1.0.0-win-x64.msi*
+          if-no-files-found: error

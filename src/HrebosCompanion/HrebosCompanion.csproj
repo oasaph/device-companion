@@ -1,0 +1,35 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework Condition="'$(HrebosPlatform)' == 'Windows'">net10.0-windows</TargetFramework>
+    <TargetFramework Condition="'$(HrebosPlatform)' == 'Linux'">net10.0</TargetFramework>
+    <RuntimeIdentifier Condition="'$(HrebosPlatform)' == 'Windows'">win-x64</RuntimeIdentifier>
+    <RuntimeIdentifier Condition="'$(HrebosPlatform)' == 'Linux'">linux-x64</RuntimeIdentifier>
+    <UseWindowsForms Condition="'$(HrebosPlatform)' == 'Windows'">true</UseWindowsForms>
+    <DefineConstants Condition="'$(HrebosPlatform)' == 'Windows'">$(DefineConstants);HREBOS_WINDOWS</DefineConstants>
+    <DefineConstants Condition="'$(HrebosPlatform)' == 'Linux'">$(DefineConstants);HREBOS_LINUX</DefineConstants>
+    <RootNamespace>Hrebos</RootNamespace>
+    <AssemblyName>HrebosCompanion</AssemblyName>
+    <Product>Hrebos Companion</Product>
+    <Title>Hrebos Companion</Title>
+    <ApplicationIcon>../../assets/osiris.ico</ApplicationIcon>
+    <NuGetLockFilePath>packages.$(HrebosPlatform).lock.json</NuGetLockFilePath>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Remove="Platform/Linux/**/*.cs" Condition="'$(HrebosPlatform)' == 'Windows'" />
+    <Compile Remove="Platform/Windows/**/*.cs" Condition="'$(HrebosPlatform)' == 'Linux'" />
+    <PackageReference Include="Avalonia" Version="12.2.1" />
+    <PackageReference Include="Avalonia.Desktop" Version="12.2.1" />
+    <PackageReference Include="Avalonia.Themes.Fluent" Version="12.2.1" />
+    <EmbeddedResource Include="../../assets/osiris.ico" LogicalName="HrebosCompanion.Icon" />
+    <EmbeddedResource Include="Localization/*.json" LogicalName="Hrebos.Localization.%(Filename)%(Extension)">
+      <WithCulture>false</WithCulture>
+    </EmbeddedResource>
+    <AssemblyAttribute Include="System.Runtime.CompilerServices.InternalsVisibleToAttribute">
+      <_Parameter1>HrebosVerify</_Parameter1>
+    </AssemblyAttribute>
+    <AssemblyAttribute Include="System.Runtime.CompilerServices.InternalsVisibleToAttribute">
+      <_Parameter1>PassiveCapture</_Parameter1>
+    </AssemblyAttribute>
+  </ItemGroup>
+</Project>

@@ -1,0 +1,13 @@
+{
+  "InputPlatform.Live": "Ao vivo · Observando o mouse selecionado",
+  "InputPlatform.Help": "Os cliques ainda chegam a outros aplicativos. DPI indica mudanças de nível, não botões pressionados. O movimento usa contagens brutas, não distância física. Os mapeamentos não estão disponíveis no Linux. Nada é salvo.",
+  "InputPlatform.Stopped": "A observação de entrada está parada. Reabra esta página para observar o mouse selecionado.",
+  "InputPlatform.Ready": "A observação de entrada está pronta. Mova ou clique no mouse selecionado.",
+  "InputPlatform.MissingDevice": "Nenhuma entrada de mouse selecionada. Conecte o mouse e aguarde sua leitura no painel.",
+  "InputPlatform.PermissionDenied": "O acesso à entrada do mouse foi negado. Instale a regra de acesso ao dispositivo e reconecte o mouse. Não execute o aplicativo como root.",
+  "InputPlatform.AmbiguousDevice": "Não é possível selecionar a entrada do mouse com segurança, ou outro componente controla a observação. Desconecte dispositivos compatíveis adicionais ou feche a outra sessão de entrada.",
+  "InputPlatform.UnsupportedKernel": "Este kernel Linux não oferece entrada de mouse evdev. Use um kernel com CONFIG_INPUT_EVDEV para testar movimentos e botões. O painel e as atualizações de DPI do dispositivo continuam disponíveis.",
+  "InputPlatform.UnsupportedDevice": "A entrada específica do mouse não está disponível. Verifique o subsistema de entrada e a conexão do mouse selecionado. O painel e as atualizações de DPI do dispositivo continuam disponíveis.",
+  "InputPlatform.LostSynchronization": "A sincronização da entrada do mouse foi perdida. O estado conhecido dos botões foi limpo; a observação será reconectada sem inventar cliques.",
+  "InputPlatform.CleanupFailed": "Não foi possível liberar o registro de observação de entrada. Reabra esta página ou tente Sair novamente para concluir a liberação."
+}

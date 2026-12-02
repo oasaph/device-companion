@@ -1,0 +1,42 @@
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.0.31903.59
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "HrebosCompanion", "src\HrebosCompanion\HrebosCompanion.csproj", "{31DF0311-554F-4C3A-9194-159E1C247D01}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "HrebosVerify", "tests\HrebosVerify\HrebosVerify.csproj", "{31DF0311-554F-4C3A-9194-159E1C247D02}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "BatteryCapture", "tools\capture\BatteryCapture\BatteryCapture.csproj", "{31DF0311-554F-4C3A-9194-159E1C247D03}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "OnlineCapture", "tools\capture\OnlineCapture\OnlineCapture.csproj", "{31DF0311-554F-4C3A-9194-159E1C247D04}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "PassiveCapture", "tools\capture\PassiveCapture\PassiveCapture.csproj", "{31DF0311-554F-4C3A-9194-159E1C247D05}"
+EndProject
+Global
+    GlobalSection(SolutionConfigurationPlatforms) = preSolution
+        Debug|Any CPU = Debug|Any CPU
+        Release|Any CPU = Release|Any CPU
+    EndGlobalSection
+    GlobalSection(ProjectConfigurationPlatforms) = postSolution
+        {31DF0311-554F-4C3A-9194-159E1C247D01}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+        {31DF0311-554F-4C3A-9194-159E1C247D01}.Debug|Any CPU.Build.0 = Debug|Any CPU
+        {31DF0311-554F-4C3A-9194-159E1C247D01}.Release|Any CPU.ActiveCfg = Release|Any CPU
+        {31DF0311-554F-4C3A-9194-159E1C247D01}.Release|Any CPU.Build.0 = Release|Any CPU
+        {31DF0311-554F-4C3A-9194-159E1C247D02}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+        {31DF0311-554F-4C3A-9194-159E1C247D02}.Debug|Any CPU.Build.0 = Debug|Any CPU
+        {31DF0311-554F-4C3A-9194-159E1C247D02}.Release|Any CPU.ActiveCfg = Release|Any CPU
+        {31DF0311-554F-4C3A-9194-159E1C247D02}.Release|Any CPU.Build.0 = Release|Any CPU
+        {31DF0311-554F-4C3A-9194-159E1C247D03}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+        {31DF0311-554F-4C3A-9194-159E1C247D03}.Debug|Any CPU.Build.0 = Debug|Any CPU
+        {31DF0311-554F-4C3A-9194-159E1C247D03}.Release|Any CPU.ActiveCfg = Release|Any CPU
+        {31DF0311-554F-4C3A-9194-159E1C247D03}.Release|Any CPU.Build.0 = Release|Any CPU
+        {31DF0311-554F-4C3A-9194-159E1C247D04}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+        {31DF0311-554F-4C3A-9194-159E1C247D04}.Debug|Any CPU.Build.0 = Debug|Any CPU
+        {31DF0311-554F-4C3A-9194-159E1C247D04}.Release|Any CPU.ActiveCfg = Release|Any CPU
+        {31DF0311-554F-4C3A-9194-159E1C247D04}.Release|Any CPU.Build.0 = Release|Any CPU
+        {31DF0311-554F-4C3A-9194-159E1C247D05}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+        {31DF0311-554F-4C3A-9194-159E1C247D05}.Debug|Any CPU.Build.0 = Debug|Any CPU
+        {31DF0311-554F-4C3A-9194-159E1C247D05}.Release|Any CPU.ActiveCfg = Release|Any CPU
+        {31DF0311-554F-4C3A-9194-159E1C247D05}.Release|Any CPU.Build.0 = Release|Any CPU
+    EndGlobalSection
+EndGlobal

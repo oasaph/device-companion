@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework Condition="'$(HrebosPlatform)' == 'Windows'">net10.0-windows</TargetFramework>
+    <TargetFramework Condition="'$(HrebosPlatform)' == 'Linux'">net10.0</TargetFramework>
+    <RuntimeIdentifier Condition="'$(HrebosPlatform)' == 'Windows'">win-x64</RuntimeIdentifier>
+    <RuntimeIdentifier Condition="'$(HrebosPlatform)' == 'Linux'">linux-x64</RuntimeIdentifier>
+    <UseWindowsForms Condition="'$(HrebosPlatform)' == 'Windows'">true</UseWindowsForms>
+    <DefineConstants Condition="'$(HrebosPlatform)' == 'Windows'">$(DefineConstants);HREBOS_WINDOWS</DefineConstants>
+    <DefineConstants Condition="'$(HrebosPlatform)' == 'Linux'">$(DefineConstants);HREBOS_LINUX</DefineConstants>
+    <DisableWinExeOutputInference>true</DisableWinExeOutputInference>
+    <AssemblyName>HrebosVerify</AssemblyName>
+    <RootNamespace>Hrebos</RootNamespace>
+    <NuGetLockFilePath>packages.$(HrebosPlatform).lock.json</NuGetLockFilePath>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Remove="Platform/Linux/**/*.cs" Condition="'$(HrebosPlatform)' == 'Windows'" />
+    <Compile Remove="Platform/Windows/**/*.cs" Condition="'$(HrebosPlatform)' == 'Linux'" />
+    <ProjectReference Include="../../src/HrebosCompanion/HrebosCompanion.csproj" />
+    <PackageReference Include="Avalonia.Headless" Version="12.2.1" />
+  </ItemGroup>
+</Project>

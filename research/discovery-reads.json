@@ -1,0 +1,51 @@
+﻿{
+    "scope":  "Five explicit version/settings/battery/identifier/button-table queries; no configuration writes or command scanning",
+    "framing":  "Response payload includes AA marker at byte0; excludes Windows zero report-ID byte",
+    "queries":  [
+                    {
+                        "name":  "version",
+                        "request":  "55 03",
+                        "source":  "Previously verified IF-603 read",
+                        "observed_utc":  "2026-12-02T12:42:43.6939553Z",
+                        "response_payload":  "AA 03 00 08 38 00 00 00 59 4A 58 2E 63 6F 2E 6D 6F 75 73 65 32 37 31 32 32 30 4D 61 72 20 32 30 20 32 30 32 36 31 38 3A 31 32 3A 32 32 46 65 62 20 32 30 20 32 30 32 34 32 30 3A 31 38 3A 31 39",
+                        "payload_length":  64,
+                        "status":  "matched_reply"
+                    },
+                    {
+                        "name":  "settings",
+                        "request":  "55 0E",
+                        "source":  "Previously verified IF-603 read",
+                        "observed_utc":  "2026-12-02T12:42:43.7239355Z",
+                        "response_payload":  "AA 0E 00 E4 38 00 00 00 00 01 02 06 04 20 03 B0 04 40 06 60 09 A0 0F 40 1F 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 02 01 0A FF FF 00 00 00 00 00 00 00 00 00 00",
+                        "payload_length":  64,
+                        "status":  "matched_reply"
+                    },
+                    {
+                        "name":  "battery",
+                        "request":  "55 30 A5 0B 2E 01 01 00 00 00",
+                        "source":  "Previously verified IF-603 read",
+                        "observed_utc":  "2026-12-02T12:42:43.8944828Z",
+                        "response_payload":  "AA 30 A5 0B 0A 01 01 00 45 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00",
+                        "payload_length":  64,
+                        "status":  "matched_reply"
+                    },
+                    {
+                        "name":  "identifier_04",
+                        "request":  "55 04",
+                        "source":  "Claws README calls this serial (UTF-16LE); EWEADN calls it version",
+                        "observed_utc":  "2026-12-02T12:42:44.1484817Z",
+                        "response_payload":  "AA 04 00 3D 2A 00 00 00 2A 03 44 00 31 00 4B 00 5F 00 32 00 35 00 31 00 30 00 31 00 30 00 62 00 32 00 37 00 31 00 5F 00 53 00 37 00 32 00 56 00 31 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00",
+                        "payload_length":  64,
+                        "status":  "matched_reply"
+                    },
+                    {
+                        "name":  "button_table_08",
+                        "request":  "55 08 A5 0B 2C 00 00 00 00 00",
+                        "source":  "EWEADN read_keys; related protocol command, semantics not assumed for IF-603",
+                        "observed_utc":  "2026-12-02T12:42:44.1505108Z",
+                        "response_payload":  "AA 08 A5 00 2C 00 00 00 FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF 00 00 00 00 00 00 00 00 00 00 00 00",
+                        "payload_length":  64,
+                        "status":  "matched_reply"
+                    }
+                ]
+}

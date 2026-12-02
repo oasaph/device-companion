@@ -1,0 +1,159 @@
+# Architecture
+
+Hrebos Companion is one Avalonia desktop application with shared device logic and compile-selected Windows/Linux backends. It currently registers only the Hrebos Osiris IF-603. This page explains the implementation boundaries and the safeguards that a contribution must preserve; it does not establish hardware validation for a new platform or model.
+
+Return to the [documentation index](README.md) or [project README](../README.md). See [development](development.md) for build/tool commands and [verification](verification.md) for evidence and remaining validation limits.
+
+## Keep the project graph small
+
+[`HrebosCompanion.sln`](../HrebosCompanion.sln) contains the app, executable regression runner and three Windows capture utilities. The application remains a single project, [`src/HrebosCompanion/HrebosCompanion.csproj`](../src/HrebosCompanion/HrebosCompanion.csproj), rather than separate UI, protocol and platform assemblies.
+
+[`Directory.Build.props`](../Directory.Build.props) selects `HrebosPlatform` from the host by default and accepts only `Windows` or `Linux`. The app project selects the target framework, a singular target runtime and compilation symbol, and excludes the opposite platform's source directory. Build outputs include the runtime suffix; restore support alone (`RuntimeIdentifiers`) is not used as a substitute for selecting the runtime:
+
+| Build | Framework and runtime | Native source included |
+| --- | --- | --- |
+| Windows | `net10.0-windows`, `win-x64`, `HREBOS_WINDOWS` | `Platform/Windows/` |
+| Linux | `net10.0`, `linux-x64`, `HREBOS_LINUX` | `Platform/Linux/` |
+
+Both targets use Avalonia 12.2.1 and x64. Windows Forms is enabled only for Windows native input integration; application screens are code-built Avalonia controls. The standalone Windows investigation utilities also use Windows Forms. Linux build scripts target the app/verifier projects rather than the Windows-capture solution.
+
+`HrebosVerify` references the app assembly and has friend access to its internals. `PassiveCapture` also has friend access for structured discovery. Public APIs are not expanded merely to make tests possible. `src/HrebosCompanion` is the application root, not a device implementation; model-specific code lives under `Devices/If603`, with future models beside it. Application and test code use the `Hrebos` namespace; embedded localization resources use `Hrebos.Localization.*`.
+
+## Follow the shared device path
+
+```mermaid
+flowchart TD
+    UI["Avalonia UI"] --> Monitor["MouseMonitor"]
+    Monitor --> Registry["PeripheralRegistry"]
+    Registry --> Definition["PeripheralDefinition / IPeripheralDriver"]
+    Definition --> Driver["If603Definition / MouseDevice / Protocol"]
+    Registry --> HID["IHidBackend / IHidReportTransport"]
+    HID --> Windows["Windows HID"]
+    HID --> Linux["Linux hidraw"]
+    UI --> Input["IMouseObservationSource"]
+    Input --> Raw["Windows Raw Input"]
+    Input --> Evdev["Linux evdev"]
+    UI --> Platform["PlatformServices: lifecycle and optional mappings"]
+```
+
+These are responsibilities inside the project, not independent processes or a plug-in loader.
+
+| Shared area | Responsibility |
+| --- | --- |
+| [`Devices/PeripheralDefinition.cs`](../src/HrebosCompanion/Devices/PeripheralDefinition.cs) | Model capabilities, settings limits, transport identities, selection/open contract and `IPeripheralDriver`. |
+| [`Devices/PeripheralRegistry.cs`](../src/HrebosCompanion/Devices/PeripheralRegistry.cs) | Explicit model registration, ambiguity rejection, discovery and transport ownership transfer. |
+| [`Devices/Transport/HidEndpoint.cs`](../src/HrebosCompanion/Devices/Transport/HidEndpoint.cs) | Structured endpoint/input identity, backend/transport contracts and normalized framing helpers. |
+| [`Devices/Transport/HidReportDescriptor.cs`](../src/HrebosCompanion/Devices/Transport/HidReportDescriptor.cs) | Bounded HID report descriptor parsing used to establish a schema, not to infer protocol commands. |
+| [`Devices/If603/`](../src/HrebosCompanion/Devices/If603/) | IF-603 identity, firmware restrictions, packet codecs, notifications, backups and guarded write/readback policy. |
+| [`MouseMonitor.cs`](../src/HrebosCompanion/MouseMonitor.cs) | Sole worker ownership of its selected driver, request serialization and notification/reconciliation orchestration. |
+| [`Input/`](../src/HrebosCompanion/Input/) | Observation contracts, input state, Raw Input/evdev decoding helpers and mapping-controller interface. |
+| [`InputProfiles.cs`](../src/HrebosCompanion/InputProfiles.cs) | Persisted settings/profile models and pure mapping/press-state helpers. |
+| `MainWindow` partials, `Ui`, `InputTester`, `BatteryHistoryView` | Shell, dashboard, settings/preferences, common controls and presentation. |
+| `AppPaths`, `BatteryHistory`, `Diagnostics`, `Localization/` | Local storage, history continuity, bounded support reporting and translated resources. |
+
+Shared transport contracts live under `Devices/Transport`; native I/O implementations live under `Platform/Windows` and `Platform/Linux`.
+
+## Separate OS services from model capabilities
+
+[`Platform/PlatformServices.cs`](../src/HrebosCompanion/Platform/PlatformServices.cs) is the compile-selected composition point. Its lazy construction must remain safe for a verifier or capture host that has not started Avalonia or the GUI entry point. It supplies HID access, observation and mapping factories, startup registration, single-instance services, folder opening and desktop policy.
+
+| Concern | Windows implementation | Linux implementation |
+| --- | --- | --- |
+| Control HID | `WindowsHidBackend`, `WindowsHidReportTransport`, `WindowsHidPath` | `LinuxHidBackend`, `LinuxHidReportTransport`, `LinuxDeviceDiscovery`, `LinuxNative` |
+| Mouse observation | `WindowsMouseObservationSource` | `LinuxEvdevObservationSource`, `EvdevNative` |
+| Host mappings | `InputController` in `WindowsInputController.cs` | No controller; factory returns `null` and `SupportsMappings` is false |
+| Single instance | `WindowsSingleInstanceService` | `LinuxSingleInstanceService`, `LinuxRuntimeDirectory` |
+| Startup and desktop integration | `WindowsDesktopIntegration.cs` | `LinuxStartupRegistration.cs` |
+
+All native files are under [`Platform/Windows/`](../src/HrebosCompanion/Platform/Windows/) or [`Platform/Linux/`](../src/HrebosCompanion/Platform/Linux/).
+
+`PeripheralCapabilities` describes the model's hardware functions. It is not a permission grant and does not imply that the OS supplies every host-side feature. Linux can have a functioning control channel while evdev input observation is unavailable; Linux mappings and foreground-application activation remain unsupported. Saving unrelated preferences must preserve saved mapping data rather than rewriting it as disabled merely because the current platform cannot execute it.
+
+[`Program.cs`](../src/HrebosCompanion/Program.cs) acquires the GUI instance service before starting Avalonia. A capture or verifier obtains backend services without acquiring that GUI activation lock. Windows supports close-to-tray; Linux does not create a tray-dependent background lifecycle. Linux close exits, and `--tray` does not hide the window.
+
+## Treat identity and framing as trust boundaries
+
+`HidEndpoint` carries native path, physical grouping identity, observed USB metadata and report schema. A path is a locator, not sufficient evidence of model compatibility. `PeripheralInputIdentity` separately describes a mouse input collection and its required capabilities.
+
+The IF-603 control match requires all of these properties:
+
+- USB bus and either cable `A8A4:2255` or receiver `A8A5:2255`.
+- Interface `02`, usage page `FF01`, usage `0010`.
+- Report ID zero, 64-byte input payload, 64-byte output payload and no feature payload.
+
+The input tester matches interface `00`, a mouse with relative X/Y and the three main buttons, and a nonempty physical identity. The selected control device's physical identity binds the tester to that device rather than combining every matching mouse.
+
+Windows obtains HID/SetupAPI metadata and uses a container identity to group collections. Linux obtains USB ancestry through libudev/sysfs and checks the report descriptor. The opened endpoint is revalidated, including Linux file-descriptor-to-sysfs identity, rather than trusting an enumerated `/dev/hidrawN` name after a device replacement.
+
+The transport contract exposes **64-byte protocol payloads** to the IF-603 driver:
+
+| Boundary | Input | Output |
+| --- | --- | --- |
+| Windows native HID | 65 bytes including leading zero report ID; strip only validated framing | 65 bytes including leading zero report ID |
+| Linux native hidraw | Exactly 64 unnumbered bytes; do not strip byte zero | Prefix the 64-byte payload with a zero report ID for a 65-byte write |
+| Shared IF-603 driver | 64-byte payload beginning with its protocol marker | 64-byte protocol payload |
+
+Malformed lengths, report IDs or schemas are rejected rather than repaired by guessing. Each native open creates a new `SessionIdentity` object. It is not a device-node string, persistent serial number or substitute for `PhysicalId`.
+
+Windows report I/O owns exclusive handles and drains overlapped completion/cancellation before releasing resources. Linux uses a cooperative per-endpoint `flock`; unrelated hidraw programs can still compete. A Linux output syscall can wait for the kernel USB timeout even with nonblocking flags. The implementation keeps its descriptor and buffer alive until that call returns, accounts for elapsed time, and does not retry short/failed writes or pretend a user-space timeout cancelled the kernel operation.
+
+## Serialize telemetry and settings operations
+
+`MouseMonitor` owns its `IPeripheralDriver` on one worker. UI requests enter its queue; callers do not concurrently read the same transport. Apply requests freeze caller-owned arrays and snapshot identity before crossing the thread boundary.
+
+Monitor events run on the worker. Subscribers must dispatch presentation work to the UI thread, not block the worker waiting for UI work. Snapshot presentation consumes the `SnapshotReceived` event, not an awaited request result as a second update: a newer notification can already have arrived when that task resumes.
+
+`PeripheralRegistry` rejects overlapping model matches and mixed-model candidates instead of resolving them by registration order. The IF-603 selection policy prefers a single cable over receivers, rejects multiple cables, and rejects multiple receivers when no cable is selected. The app selects one peripheral, not a simultaneous multi-device dashboard. Opening a driver transfers ownership of its validated transport; failure during construction disposes that transport.
+
+Receiver connectivity uses validated ED replies/events and connection generations; cached battery data is not proof that the mouse is online. Cable snapshots establish availability through successful firmware/settings/battery reads and do not issue receiver-only ED queries. The driver routes supported notifications independently of command replies while preserving receive order. Displayed DPI changes do not synthesize an editable settings packet.
+
+## Preserve write safety across every layer
+
+User consent and confirmation are UI responsibilities; the driver still independently checks identity, firmware and fresh state. Do not rely on a disabled button as the only protection against an unsafe write.
+
+The production IF-603 Apply path:
+
+1. Requires the registered model, matching transport, device path and physical identity. Linux additionally requires the exact still-open `SessionIdentity` from the editor snapshot.
+2. Validates requested values and rechecks online state, firmware eligibility, connection generation and the complete fresh settings packet against the editor's starting snapshot.
+3. Builds a transport-specific settings command while preserving unknown settings-body bytes. An unchanged request sends no settings command.
+4. Saves an exact durable pre-write backup before mutation, then drains queued notifications. A changed DPI revision or connection lifecycle blocks the write. Receiver preflight checks ED; cable preflight re-reads settings.
+5. Sends the settings command once and reads back the complete settings body. Only matching readback establishes success.
+6. Reports an uncertain write with its backup context; it never automatically retries or blindly rolls back.
+
+The approved firmware and cable/receiver envelopes live in [`Protocol.cs`](../src/HrebosCompanion/Devices/If603/Protocol.cs), not in a universal “Hrebos” codec. Linux's uninterrupted-session requirement is intentional: pausing live updates releases the control session, so the editor needs a new live snapshot before Apply. Windows retains guarded reacquisition for paused operation; do not impose Linux session equality indiscriminately on that path.
+
+A settings backup is not firmware recovery. No firmware flashing, arbitrary command scanning or general backup-packet replay is part of this boundary.
+
+## Keep input observation separate from mappings
+
+[`IMouseObservationSource`](../src/HrebosCompanion/Input/IMouseObservationSource.cs) starts with a selected physical identity and emits normalized `MouseObservation` values plus explicit availability status. `InputTester` consumes observations; shared input state and projection logic should not depend on Win32 handles or Linux descriptors.
+
+Windows observation uses Raw Input through an invisible message sink. Linux observation uses passive, device-scoped evdev, without grabbing devices or injecting events. [`EvdevDecoder`](../src/HrebosCompanion/Input/EvdevDecoder.cs) handles frame boundaries, partial native records, wheel units and lost synchronization. Button baselines restore knowledge without manufacturing press/release counts. Stop/reset/device changes invalidate partial observations rather than inventing missing releases.
+
+Vendor DPI telemetry is a separate channel from mouse motion/button reports. The tester can keep presenting vendor DPI while raw input is unavailable; it must not report movement readiness in that condition. Windows host mappings pause while raw testing owns observation. Linux has no native mapping implementation to pause and must not claim otherwise.
+
+The Windows low-level mapping hook is not device-specific: it applies to pointing devices generally. It must not be described as having the physical-device isolation of the input tester. Shared profile/state code does not make that Windows hook portable to Linux.
+
+## Keep storage and localization shared where possible
+
+[`AppPaths`](../src/HrebosCompanion/AppPaths.cs) resolves one persistent data root per process. Windows uses `%LOCALAPPDATA%/HrebosCompanion` and copy-only legacy migration; Linux uses an absolute `XDG_DATA_HOME` root or `~/.local/share/HrebosCompanion`, without importing mounted Windows data automatically. Linux desktop autostart uses the config root; transient locks/sockets belong to private runtime storage, not persistent profile data.
+
+Battery history records observed samples and continuity boundaries, not inferred earlier readings. Model IDs keep history attributable to the selected model. Diagnostics/support reporting is a separate allowlisted presentation, not a raw-packet export. Device paths, physical IDs and capture content must not leak into that support report simply because they are available to the driver.
+
+Localization resources and invariant device/schema values remain separate. [`L.cs`](../src/HrebosCompanion/Localization/L.cs) initializes culture before work begins; non-GUI entry points do so without starting Avalonia. See [localization contribution guidance](development.md#contribute-localized-messages) for the files and tests required by a language change.
+
+## Extend models only with evidence
+
+The registry/driver contracts make in-repository model additions possible; they do not imply universal HID support or a drop-in external plug-in API. Current Windows and Linux enumeration filters explicitly recognize the IF-603 USB identities, and the Linux transport also checks the IF-603 schema. **Registering a new definition alone is not enough to make a different device discoverable.**
+
+A model addition must address the complete path:
+
+1. Establish exact USB bus/interface/usage/report identity and physical input grouping from that device. Shared branding or a family VID/PID is insufficient.
+2. Add a model definition and driver with its own capabilities, limits, firmware policy and packet validation. Reuse an existing codec only where the device evidence establishes compatibility.
+3. Register it explicitly and update the narrow platform enumeration/open checks and, where justified, Linux permission rules. Do not broaden discovery or permissions to all hidraw/input nodes.
+4. Preserve ambiguity rejection, open-time revalidation and ownership transfer. Add cases for overlapping identities, multiple devices and node/session replacement.
+5. Supply localized messages and capability-driven UI behavior. Keep unsupported functions unavailable rather than fabricating fallback implementations.
+6. Add deterministic driver/transport cases for read ordering, invalid reports, stale snapshots, backup failures and uncertain writes. Hardware mutation requires its own justified firmware gate, consent, backup and complete readback policy.
+7. Record authorized physical observations separately from scripted tests, including untested transports and values. Update the [capability ledger](CAPABILITIES.md) and [verification record](verification.md) without relabeling related-model evidence as a result for the new model.
+
+Keep raw captures and research in their existing directories and link to them. In particular, the present Linux implementation's cross-compilation results must not be promoted to physical HID/evdev validation; the [verification record](verification.md) is the authority for that distinction.

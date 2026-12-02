@@ -1,0 +1,16 @@
+{
+  "Framework.Scroll.ScrollHere": "Rolar até aqui",
+  "Framework.Scroll.Top": "Início",
+  "Framework.Scroll.Bottom": "Fim",
+  "Framework.Scroll.PageUp": "Página acima",
+  "Framework.Scroll.PageDown": "Página abaixo",
+  "Framework.Scroll.ScrollUp": "Rolar para cima",
+  "Framework.Scroll.ScrollDown": "Rolar para baixo",
+  "Framework.Scroll.LeftEdge": "Borda esquerda",
+  "Framework.Scroll.RightEdge": "Borda direita",
+  "Framework.Scroll.PageLeft": "Página à esquerda",
+  "Framework.Scroll.PageRight": "Página à direita",
+  "Framework.Scroll.ScrollLeft": "Rolar para a esquerda",
+  "Framework.Scroll.ScrollRight": "Rolar para a direita",
+  "Framework.Scroll.Position": "Posição"
+}

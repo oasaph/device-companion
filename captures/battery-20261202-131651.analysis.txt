@@ -1,0 +1,554 @@
+{
+  "source": "captures\\battery-20261202-131651.tsv",
+  "end": {
+    "ms": 210198.596,
+    "kind": "end",
+    "phase": 4,
+    "data": "complete d0=0 battery_replies=32 errors=0"
+  },
+  "phases": {
+    "0": {
+      "ms": 111.957,
+      "kind": "phase",
+      "phase": 0,
+      "data": "OFF CHARGE: take the mouse off its dock / unplug its charging cable. Keep the USB receiver connected. Gently move the mouse occasionally."
+    },
+    "1": {
+      "ms": 30073.015,
+      "kind": "phase",
+      "phase": 1,
+      "data": "START CHARGING: place the mouse on its powered charging dock. Keep the USB receiver connected. Leave it charging for this step."
+    },
+    "2": {
+      "ms": 90045.349,
+      "kind": "phase",
+      "phase": 2,
+      "data": "STOP CHARGING: lift the mouse off the dock / unplug the charging cable. Gently move it occasionally; do not change DPI."
+    },
+    "3": {
+      "ms": 135058.059,
+      "kind": "phase",
+      "phase": 3,
+      "data": "START CHARGING AGAIN: place it back on the powered dock. Leave it charging until the next prompt."
+    },
+    "4": {
+      "ms": 180012.372,
+      "kind": "phase",
+      "phase": 4,
+      "data": "STOP CHARGING AGAIN: remove it from the dock. Gently move it occasionally and wait for capture to finish."
+    }
+  },
+  "battery_queries": [
+    {
+      "ms": 10189.874,
+      "phase": 0,
+      "percent": 70,
+      "charging": 0,
+      "latency_ms": 175
+    },
+    {
+      "ms": 15313.857,
+      "phase": 0,
+      "percent": 70,
+      "charging": 0,
+      "latency_ms": 157
+    },
+    {
+      "ms": 20316.813,
+      "phase": 0,
+      "percent": 70,
+      "charging": 0,
+      "latency_ms": 19
+    },
+    {
+      "ms": 25566.902,
+      "phase": 0,
+      "percent": 70,
+      "charging": 0,
+      "latency_ms": 117
+    },
+    {
+      "ms": 40065.798,
+      "phase": 1,
+      "percent": 70,
+      "charging": 1,
+      "latency_ms": 8
+    },
+    {
+      "ms": 45313.904,
+      "phase": 1,
+      "percent": 70,
+      "charging": 1,
+      "latency_ms": 252
+    },
+    {
+      "ms": 50315.521,
+      "phase": 1,
+      "percent": 70,
+      "charging": 1,
+      "latency_ms": 177
+    },
+    {
+      "ms": 55317.677,
+      "phase": 1,
+      "percent": 70,
+      "charging": 1,
+      "latency_ms": 168
+    },
+    {
+      "ms": 60315.704,
+      "phase": 1,
+      "percent": 70,
+      "charging": 1,
+      "latency_ms": 12
+    },
+    {
+      "ms": 65545.595,
+      "phase": 1,
+      "percent": 76,
+      "charging": 1,
+      "latency_ms": 152
+    },
+    {
+      "ms": 70810.655,
+      "phase": 1,
+      "percent": 76,
+      "charging": 1,
+      "latency_ms": 279
+    },
+    {
+      "ms": 75814.604,
+      "phase": 1,
+      "percent": 76,
+      "charging": 1,
+      "latency_ms": 177
+    },
+    {
+      "ms": 80812.721,
+      "phase": 1,
+      "percent": 76,
+      "charging": 1,
+      "latency_ms": 174
+    },
+    {
+      "ms": 85819.642,
+      "phase": 1,
+      "percent": 76,
+      "charging": 1,
+      "latency_ms": 26
+    },
+    {
+      "ms": 100311.607,
+      "phase": 2,
+      "percent": 76,
+      "charging": 0,
+      "latency_ms": 239
+    },
+    {
+      "ms": 105314.703,
+      "phase": 2,
+      "percent": 76,
+      "charging": 0,
+      "latency_ms": 179
+    },
+    {
+      "ms": 110311.333,
+      "phase": 2,
+      "percent": 76,
+      "charging": 0,
+      "latency_ms": 156
+    },
+    {
+      "ms": 115316.351,
+      "phase": 2,
+      "percent": 76,
+      "charging": 0,
+      "latency_ms": 10
+    },
+    {
+      "ms": 120561.508,
+      "phase": 2,
+      "percent": 76,
+      "charging": 0,
+      "latency_ms": 105
+    },
+    {
+      "ms": 125561.522,
+      "phase": 2,
+      "percent": 69,
+      "charging": 0,
+      "latency_ms": 78
+    },
+    {
+      "ms": 130701.317,
+      "phase": 2,
+      "percent": 69,
+      "charging": 0,
+      "latency_ms": 157
+    },
+    {
+      "ms": 145063.297,
+      "phase": 3,
+      "percent": 69,
+      "charging": 1,
+      "latency_ms": 18
+    },
+    {
+      "ms": 150313.115,
+      "phase": 3,
+      "percent": 69,
+      "charging": 1,
+      "latency_ms": 114
+    },
+    {
+      "ms": 155312.427,
+      "phase": 3,
+      "percent": 69,
+      "charging": 1,
+      "latency_ms": 19
+    },
+    {
+      "ms": 160562.482,
+      "phase": 3,
+      "percent": 69,
+      "charging": 1,
+      "latency_ms": 129
+    },
+    {
+      "ms": 165810.273,
+      "phase": 3,
+      "percent": 69,
+      "charging": 1,
+      "latency_ms": 243
+    },
+    {
+      "ms": 170817.302,
+      "phase": 3,
+      "percent": 69,
+      "charging": 1,
+      "latency_ms": 185
+    },
+    {
+      "ms": 175812.1,
+      "phase": 3,
+      "percent": 69,
+      "charging": 1,
+      "latency_ms": 175
+    },
+    {
+      "ms": 190059.25,
+      "phase": 4,
+      "percent": 77,
+      "charging": 0,
+      "latency_ms": 50
+    },
+    {
+      "ms": 195064.023,
+      "phase": 4,
+      "percent": 77,
+      "charging": 0,
+      "latency_ms": 40
+    },
+    {
+      "ms": 200071.058,
+      "phase": 4,
+      "percent": 77,
+      "charging": 0,
+      "latency_ms": 29
+    },
+    {
+      "ms": 205079.277,
+      "phase": 4,
+      "percent": 77,
+      "charging": 0,
+      "latency_ms": 30
+    }
+  ],
+  "d0_events": [
+    {
+      "ms": 643.471,
+      "phase": 0,
+      "envelope": "0xa5",
+      "candidate_percent": 70,
+      "candidate_charge": 0,
+      "payload": "aa fa a5 50 38 01 01 00 d0 46 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00",
+      "same_phase_neighbors": [
+        {
+          "ms": 10189.874,
+          "phase": 0,
+          "percent": 70,
+          "charging": 0,
+          "latency_ms": 175
+        }
+      ],
+      "matches_any_neighbor": true,
+      "query_silent_phase_window": true,
+      "ms_since_last_query_tx": null
+    },
+    {
+      "ms": 2211.836,
+      "phase": 0,
+      "envelope": "0xa5",
+      "candidate_percent": 70,
+      "candidate_charge": 1,
+      "payload": "aa fa a5 51 38 01 01 00 d0 46 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00",
+      "same_phase_neighbors": [
+        {
+          "ms": 10189.874,
+          "phase": 0,
+          "percent": 70,
+          "charging": 0,
+          "latency_ms": 175
+        }
+      ],
+      "matches_any_neighbor": false,
+      "query_silent_phase_window": true,
+      "ms_since_last_query_tx": null
+    },
+    {
+      "ms": 8151.666,
+      "phase": 0,
+      "envelope": "0xa5",
+      "candidate_percent": 70,
+      "candidate_charge": 0,
+      "payload": "aa fa a5 50 38 01 01 00 d0 46 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00",
+      "same_phase_neighbors": [
+        {
+          "ms": 10189.874,
+          "phase": 0,
+          "percent": 70,
+          "charging": 0,
+          "latency_ms": 175
+        }
+      ],
+      "matches_any_neighbor": true,
+      "query_silent_phase_window": true,
+      "ms_since_last_query_tx": null
+    },
+    {
+      "ms": 32900.441,
+      "phase": 1,
+      "envelope": "0xa5",
+      "candidate_percent": 70,
+      "candidate_charge": 1,
+      "payload": "aa fa a5 51 38 01 01 00 d0 46 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00",
+      "same_phase_neighbors": [
+        {
+          "ms": 40065.798,
+          "phase": 1,
+          "percent": 70,
+          "charging": 1,
+          "latency_ms": 8
+        }
+      ],
+      "matches_any_neighbor": true,
+      "query_silent_phase_window": true,
+      "ms_since_last_query_tx": 7452.327999999998
+    },
+    {
+      "ms": 61040.579,
+      "phase": 1,
+      "envelope": "0xa5",
+      "candidate_percent": 76,
+      "candidate_charge": 1,
+      "payload": "aa fa a5 57 38 01 01 00 d0 4c 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00",
+      "same_phase_neighbors": [
+        {
+          "ms": 60315.704,
+          "phase": 1,
+          "percent": 70,
+          "charging": 1,
+          "latency_ms": 12
+        },
+        {
+          "ms": 65545.595,
+          "phase": 1,
+          "percent": 76,
+          "charging": 1,
+          "latency_ms": 152
+        }
+      ],
+      "matches_any_neighbor": true,
+      "query_silent_phase_window": false,
+      "ms_since_last_query_tx": 738.5219999999972
+    },
+    {
+      "ms": 92299.314,
+      "phase": 2,
+      "envelope": "0xa5",
+      "candidate_percent": 76,
+      "candidate_charge": 0,
+      "payload": "aa fa a5 56 38 01 01 00 d0 4c 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00",
+      "same_phase_neighbors": [
+        {
+          "ms": 100311.607,
+          "phase": 2,
+          "percent": 76,
+          "charging": 0,
+          "latency_ms": 239
+        }
+      ],
+      "matches_any_neighbor": true,
+      "query_silent_phase_window": true,
+      "ms_since_last_query_tx": 6506.748999999996
+    },
+    {
+      "ms": 121438.286,
+      "phase": 2,
+      "envelope": "0xa5",
+      "candidate_percent": 69,
+      "candidate_charge": 0,
+      "payload": "aa fa a5 4f 38 01 01 00 d0 45 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00",
+      "same_phase_neighbors": [
+        {
+          "ms": 120561.508,
+          "phase": 2,
+          "percent": 76,
+          "charging": 0,
+          "latency_ms": 105
+        },
+        {
+          "ms": 125561.522,
+          "phase": 2,
+          "percent": 69,
+          "charging": 0,
+          "latency_ms": 78
+        }
+      ],
+      "matches_any_neighbor": true,
+      "query_silent_phase_window": false,
+      "ms_since_last_query_tx": 983.127999999997
+    },
+    {
+      "ms": 138828.233,
+      "phase": 3,
+      "envelope": "0xa5",
+      "candidate_percent": 69,
+      "candidate_charge": 1,
+      "payload": "aa fa a5 50 38 01 01 00 d0 45 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00",
+      "same_phase_neighbors": [
+        {
+          "ms": 145063.297,
+          "phase": 3,
+          "percent": 69,
+          "charging": 1,
+          "latency_ms": 18
+        }
+      ],
+      "matches_any_neighbor": true,
+      "query_silent_phase_window": true,
+      "ms_since_last_query_tx": 8285.159000000014
+    },
+    {
+      "ms": 181836.912,
+      "phase": 4,
+      "envelope": "0xa5",
+      "candidate_percent": 77,
+      "candidate_charge": 1,
+      "payload": "aa fa a5 58 38 01 01 00 d0 4d 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00",
+      "same_phase_neighbors": [
+        {
+          "ms": 190059.25,
+          "phase": 4,
+          "percent": 77,
+          "charging": 0,
+          "latency_ms": 50
+        }
+      ],
+      "matches_any_neighbor": false,
+      "query_silent_phase_window": true,
+      "ms_since_last_query_tx": 6199.822000000015
+    },
+    {
+      "ms": 182386.944,
+      "phase": 4,
+      "envelope": "0xa5",
+      "candidate_percent": 77,
+      "candidate_charge": 0,
+      "payload": "aa fa a5 57 38 01 01 00 d0 4d 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00",
+      "same_phase_neighbors": [
+        {
+          "ms": 190059.25,
+          "phase": 4,
+          "percent": 77,
+          "charging": 0,
+          "latency_ms": 50
+        }
+      ],
+      "matches_any_neighbor": true,
+      "query_silent_phase_window": true,
+      "ms_since_last_query_tx": 6749.853999999992
+    }
+  ],
+  "errors": [],
+  "observed_query_states": [
+    [
+      69,
+      0
+    ],
+    [
+      69,
+      1
+    ],
+    [
+      70,
+      0
+    ],
+    [
+      70,
+      1
+    ],
+    [
+      76,
+      0
+    ],
+    [
+      76,
+      1
+    ],
+    [
+      77,
+      0
+    ]
+  ],
+  "observed_event_states": [
+    [
+      69,
+      0
+    ],
+    [
+      69,
+      1
+    ],
+    [
+      70,
+      0
+    ],
+    [
+      70,
+      1
+    ],
+    [
+      76,
+      0
+    ],
+    [
+      76,
+      1
+    ],
+    [
+      77,
+      0
+    ],
+    [
+      77,
+      1
+    ]
+  ],
+  "matched_events": 8,
+  "limits": [
+    "Phase markers are instructions, not independent measurements of dock contact.",
+    "A query match corroborates device-reported percentage, not electrochemical state of charge.",
+    "Same-phase neighbors may straddle a transition; review timestamps rather than declaring every difference a failure."
+  ]
+}

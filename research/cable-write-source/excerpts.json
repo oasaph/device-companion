@@ -1,0 +1,62 @@
+{
+  "source_url": "https://x1a11.yjx2012.com/_next/static/chunks/app/page-8b304dfc1e30859a.js",
+  "sha256": "a89666eef4b6376c9fee27abf3adbc3743efc2c2b34416da7cea80592ffafaf1",
+  "bytes": 82330,
+  "rea_parent_evidence_id": "ev_c8e848ac72c601401ee82301985bc517320fc1878b81789003f45e946687435d",
+  "excerpts": [
+    {
+      "name": "read_timeout",
+      "utf16_start": 609,
+      "utf16_end_exclusive": 727,
+      "text": "d=e=>()=>Promise.race([new Promise((t,n)=>{e((e,a)=>{e?n(e):t(a)})}),new Promise((e,t)=>{setTimeout(()=>{e([])},500)})"
+    },
+    {
+      "name": "input_receive",
+      "utf16_start": 2096,
+      "utf16_end_exclusive": 2574,
+      "text": "setupListeners(){this._hidDevice&&this._hidDevice._device.addEventListener(\"inputreport\",e=>{0!==s[this.address].length?s[this.address].shift()(new Uint8Array(e.data.buffer)):c[this.address].push({currTime:Date.now(),message:new Uint8Array(e.data.buffer)})})}read(e){if(s[this.address]=[],this.fastForwardGlobalBuffer(Date.now()),c[this.address].length>0){var t;e(void 0,null===(t=c[this.address].shift())||void 0===t?void 0:t.message)}else s[this.address].push(t=>e(void 0,t))}"
+    },
+    {
+      "name": "hid_write",
+      "utf16_start": 2710,
+      "utf16_end_exclusive": 2874,
+      "text": "async hid_write(e){var t;await this.openPromise;let n=new Uint8Array(e.slice(1));await (null===(t=this._hidDevice)||void 0===t?void 0:t._device.sendReport(e[0],n))}"
+    },
+    {
+      "name": "transport_selection",
+      "utf16_start": 4064,
+      "utf16_end_exclusive": 4229,
+      "text": "class f{getVendorIdId(){return this.getHID().vendorId}getProductId(){return this.getHID().productId}getConnectMode(){return 43172==this.getVendorIdId()?\"USB\":\"2.4G\"}"
+    },
+    {
+      "name": "command_queue",
+      "utf16_start": 4848,
+      "utf16_end_exclusive": 6018,
+      "text": "async sendDeviceData(){let e=arguments.length>0&&void 0!==arguments[0]?arguments[0]:[];return new Promise((t,n)=>{this.commandQueueWrapper.commandQueue.push({res:t,rej:n,args:[\"get\",e]}),this.commandQueueWrapper.isFlushing||this.flushQueue()})}async flushQueue(){if(!0!==this.commandQueueWrapper.isFlushing){for(this.commandQueueWrapper.isFlushing=!0;0!==this.commandQueueWrapper.commandQueue.length;){let{res:e,rej:t,args:n}=this.commandQueueWrapper.commandQueue.shift();if(\"function\"==typeof n)await n(),e();else if(\"send_report\"==n[0])try{let[t,...a]=n,o=await this.webhid_send_report(...a);e(o)}catch(e){t(e)}else try{let[t,...a]=n,o=await this.webhid_write_command(...a);e(o)}catch(e){t(e)}}this.commandQueueWrapper.isFlushing=!1}}getHID(){return h[this.address].hid}async webhid_read_command(){return this.getHID().readP()}async webhid_write_command(){let e=arguments.length>0&&void 0!==arguments[0]?arguments[0]:[],t=[...e],n=Array(65).fill(0);t.forEach((e,t)=>{n[t]=e});try{await this.getHID().hid_write(n)}catch(e){console.log(e)}let a=Array.from(await this.webhid_read_command());return console.debug(\"Command for \".concat(this.address),t,\"Correct Resp:\",a),a}"
+    },
+    {
+      "name": "device_construction",
+      "utf16_start": 6885,
+      "utf16_end_exclusive": 7070,
+      "text": "let y=async function(){let e=arguments.length>0&&void 0!==arguments[0]?arguments[0]:[],t=await m.devices(!1,e);if(console.log(\"devices\",t),t.length>0)return new K(new f(t[0].address))};"
+    },
+    {
+      "name": "settings_encoder",
+      "utf16_start": 10789,
+      "utf16_end_exclusive": 11470,
+      "text": "async setMouseConfigData(e){let t=Array(65).fill(0);t[0]=0,t[1]=85,t[2]=15,t[3]=174,t[4]=10,t[5]=47,t[6]=1,t[7]=1,t[8]=0,t[9]=0,t[10]=e.light_mode,t[11]=e.report_rate+1,t[12]=e.dpi_count,t[13]=e.dpi_index+1,t[14]=_(e.dpi1_value),t[15]=g(e.dpi1_value),t[16]=_(e.dpi2_value),t[17]=g(e.dpi2_value),t[18]=_(e.dpi3_value),t[19]=g(e.dpi3_value),t[20]=_(e.dpi4_value),t[21]=g(e.dpi4_value),t[22]=_(e.dpi5_value),t[23]=g(e.dpi5_value),t[24]=_(e.dpi6_value),t[25]=g(e.dpi6_value),t[49]=e.scroll_flag,t[50]=e.lod_value,t[51]=e.sensor_flag,t[52]=e.key_respond,t[53]=e.sleep_light,t[54]=e.highspeed_mode,t[55]=e.wakeup_flag<<4|e.move_light_flag,console.log(t),await this.api.sendDeviceData(t)}"
+    },
+    {
+      "name": "usb_dpi_handler",
+      "utf16_start": 51045,
+      "utf16_end_exclusive": 51604,
+      "text": "let B=e=>{c(e),console.log(\"changeSelectDpi: \",e),S&&T&&(T.dpi_index=e,O(T),null==S||S.setMouseConfigData(T))},U=()=>{S&&T&&e.length>0&&(T.dpi_index=n,T.dpi1_value=e[0].value,T.dpi2_value=e[1].value,T.dpi3_value=e[2].value,T.dpi4_value=e[3].value,T.dpi5_value=e[4].value,T.dpi6_value=e[5].value,O(T),console.log(\"saveDPIData mouseconfig_\",T),null==S||S.setMouseConfigData(T))};(0,o.useEffect)(()=>{let e=F;\"USB\"==M&&(e=0),d(e)},[F]);let V=e=>{d(e),S&&T&&(\"USB\"==M&&(e=3),T.report_rate=e,O(T),null==S||S.setMouseConfigData(T),console.log(\"mouseconfig_\",T,e))},"
+    },
+    {
+      "name": "device_filters",
+      "utf16_start": 78895,
+      "utf16_end_exclusive": 79026,
+      "text": "onClick:()=>e([{vendorId:43172,productId:8789,usagePage:65281,usage:16},{vendorId:43173,productId:8789,usagePage:65281,usage:16}]),"
+    }
+  ]
+}

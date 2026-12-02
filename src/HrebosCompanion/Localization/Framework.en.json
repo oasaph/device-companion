@@ -1,0 +1,16 @@
+{
+  "Framework.Scroll.ScrollHere": "Scroll here",
+  "Framework.Scroll.Top": "Top",
+  "Framework.Scroll.Bottom": "Bottom",
+  "Framework.Scroll.PageUp": "Page up",
+  "Framework.Scroll.PageDown": "Page down",
+  "Framework.Scroll.ScrollUp": "Scroll up",
+  "Framework.Scroll.ScrollDown": "Scroll down",
+  "Framework.Scroll.LeftEdge": "Left edge",
+  "Framework.Scroll.RightEdge": "Right edge",
+  "Framework.Scroll.PageLeft": "Page left",
+  "Framework.Scroll.PageRight": "Page right",
+  "Framework.Scroll.ScrollLeft": "Scroll left",
+  "Framework.Scroll.ScrollRight": "Scroll right",
+  "Framework.Scroll.Position": "Position"
+}
