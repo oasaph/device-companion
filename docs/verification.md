@@ -17,6 +17,7 @@ This page consolidates recorded validation through **2026-12-02**. It separates 
 | Application UI and lifecycle | All seven deployed pages opened after extraction; tester surface inspected. Earlier runs verified tray reopen/Exit and second-launch activation | Native RHEL/WSLg launch, rendering, activation and close behavior unverified | Windows UI Automation is not Linux UI proof |
 | Receiver reads and events | Actual IF-603 receiver reads, physical DPI, A5/D0 battery and physical power-off/on observed | Implemented hidraw backend; physical reads/events unverified | Receiver replies can contain cached battery while the mouse is off |
 | Direct-cable reads and events | Separate cable-only enumeration, reads, physical input and six-stage DPI cycle observed | Implemented cable path; physical reads/events unverified | Cable ED and unsolicited battery/connection events remain unsupported |
+| Bluetooth input (Windows) | Live BLE mouse collection observed with the receiver still enumerated: dashboard showed input-only status, tester reported relative movement/wheel counts, hardware fields stayed disabled | Not implemented | No Bluetooth configuration channel; no Bluetooth settings writes; active link-loss transitions and Linux Bluetooth remain unverified |
 | Guarded hardware settings writes | Authorized receiver stage 4→3→4 and cable stage 3→2→3 roundtrips restored original settings bodies | Implemented, but no physical Linux write was performed | Not every DPI/polling value; not power-cycle persistence or firmware recovery |
 | Device-specific input tester | Receiver and cable physical-input evidence exists; individual later UI-only runs had no matching input | Passive evdev implementation and deterministic decoder tests; native input unverified | Available WSL kernel lacks evdev; ordinary WSLg pointer input is not device-scoped evdev proof |
 | Host-side mappings and profile feedback | Hook install/remove, isolated Ctrl+W, signed scroll delivery and non-activating overlay observed | Explicitly unavailable | Physical shift-layer gestures and arbitrary application compatibility remain unverified |
@@ -111,7 +112,7 @@ Close competing device tools and release the companion's live reader before a se
 - [Battery-event findings](../captures/BATTERY-FINDINGS.md) document **10 A5/D0 events**, **32 battery-query replies**, and eight exact neighboring-query matches. Two intermediate states were not independently sampled. Earlier **AE/D0** frames remain unvalidated and are ignored; device-reported percentage is not capacity or health.
 - [Online-state findings](../captures/ONLINE-FINDINGS.md) document a guided physical power-off/on experiment with the receiver retained: **26 matched replies, 33 total reports, zero timeouts or I/O errors**. Battery replies remained cached while off. Receiver ED queries and AE-envelope ED notifications therefore have separate decoding and connectivity roles.
 
-Idle sleep, out-of-range and Bluetooth transitions are not established by the power-switch test. Query success alone is not fresh mouse telemetry. Polling Hz is a configured value, not a measured report frequency or latency.
+Idle sleep, out-of-range and Bluetooth link transitions are not established by the power-switch test; the later Bluetooth record is device-level enumeration only. Query success alone is not fresh mouse telemetry. Polling Hz is a configured value, not a measured report frequency or latency.
 
 ### Direct USB cable
 
@@ -123,6 +124,16 @@ Idle sleep, out-of-range and Bluetooth transitions are not established by the po
 - [Authorized write result](../research/WIRED-USB-FINDINGS.md#authorized-cable-settings-writes): stage **3→2→3**, full body readback and exact original-body restoration, with durable backups before both writes. The cable header ends in `00`, whereas the receiver header ends in `01`; [source excerpts](../research/cable-write-source/excerpts.json) and [retained analysis evidence](../research/cable-write-rea-evidence.json) document its provenance.
 
 The original integrated cable UI check was read-only. Later DPI and authorized-write sections supersede that earlier limitation, without changing what the earlier run actually tested. New physical gestures in the integrated tester, cable unplug/replug recovery and simultaneous live cable/receiver selection were not demonstrated by the isolated input capture.
+
+### Bluetooth LE HID
+
+A paired Windows BLE device named **`IF 603BRBT1`** (address `C6:11:8A:93:3E:6B`, container `{51D12777-CC56-52BA-B06D-EE144718F925}`) was enumerated on 2026-12-02 while the mouse was using its `A8A5:2255` receiver. The BLE HID service registered three collections: Mouse, consumer control and keyboard. The BLE identity was VID `2717`/PID `32B0`.
+
+A 2026-12-02 read-only GATT/HID probe recorded the exposed report surface: the mouse collection (`0001`/`0002`) has a 9-byte input report, **no output report and no feature report**, with X, Y, wheel and AC Pan value caps; the consumer collection (`000C`/`0001`) has a 3-byte input and no output/feature; the keyboard collection (`0001`/`0006`) has a 9-byte input and a 2-byte output (the standard LED report) with no feature. No `FF01`/`0010` vendor collection, no battery usage page (`0x06`) and no 64-byte output report were present. GATT enumerated Generic Access, Generic Attribute, Device Information and HID, but **no Battery Service (`0x180F`)** and no device vendor service. The remaining `02F00000-...-00000000FE00` node is Windows's `BTHLEDevice\GenericATTService` (`UmPass`, provider Microsoft, `bthleenum.inf`, `DEVPKEY_Device_PresenceNotForDevice=True`), not an IF-603 configuration channel. Direct GATT access to the HID service (`0x1812`) was `AccessDenied` while Windows HID owned the device; the HID caps above are the exposed collection surface.
+
+The input-only implementation recognizes the Bluetooth mouse collection for the input tester and publishes an input-only Bluetooth connection instead of opening a control driver. The BLE path parser, model matcher and monitor fallback have deterministic coverage.
+
+A later Windows evaluation on 2026-12-02 switched the mouse to Bluetooth while its receiver remained enumerated. Windows then exposed the BLE mouse collection (`Present=True`, usage page `0001`/usage `0002`, 9-byte input, no output). The deployed Windows build showed **Bluetooth connected · Input only**; the input tester bound to the BLE container and reported live relative movement and wheel counts; battery/DPI/polling metrics were hidden; hardware fields were disabled; and the settings page displayed the input-only explanation. No hardware configuration write was performed. Active Bluetooth link-loss transitions and Linux Bluetooth discovery remain unverified. This record does not establish that the USB YJX protocol is reachable over Bluetooth.
 
 ### What the write results do not prove
 
@@ -211,7 +222,7 @@ After Linux platform extraction, a live Windows receiver read succeeded, all sev
 - Native Linux runtime/UI, permissions, hardware HID and physical evdev checks.
 - Full screen-reader narration, complete keyboard-only workflows, high-contrast mode, 200% scaling and RTL locales. Accessible-name and contrast checks are useful but not accessibility certification.
 - Actual sign-in startup, clean-machine installation/signing validation and broad application-specific mapping/scroll compatibility.
-- Physical shift-layer gesture coverage, horizontal-pan hardware capability, receiver sleep/range/Bluetooth semantics, and the untested cable lifecycle cases identified above.
+- Physical shift-layer gesture coverage, horizontal-pan hardware capability, receiver sleep/range, Bluetooth link-loss transitions, Linux Bluetooth discovery, and the untested cable lifecycle cases identified above.
 - Every DPI/polling value, power-cycle settings persistence and unsupported firmware/device compatibility.
 
 For byte-level protocol confidence and candidate interpretations, use the [capability ledger](CAPABILITIES.md). Keep new observations labeled by platform, transport, firmware, acquisition method and exact limitations rather than promoting historical success to universal support.

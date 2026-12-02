@@ -2,7 +2,7 @@
 
 Monitor your mouse, check its inputs and adjust supported settings from one desktop app—without an account or cloud connection.
 
-Currently supports the **Hrebos Osiris IF-603** over USB cable and its wireless USB receiver. The driver structure is designed for additional peripherals, but other models are not supported yet.
+Currently supports the **Hrebos Osiris IF-603** over USB cable and its wireless USB receiver, plus Bluetooth input observation on Windows. The driver structure is designed for additional peripherals, but other models are not supported yet.
 
 [Get started](docs/getting-started.md) · [User guide](docs/user-guide.md) · [Documentation](docs/README.md) · [Build from source](docs/development.md)
 
@@ -14,7 +14,7 @@ Currently supports the **Hrebos Osiris IF-603** over USB cable and its wireless 
 
 - **See device status:** battery, charging, active DPI stage and configured polling rate.
 - **Follow DPI changes live:** physical stage changes update the dashboard and tester; Windows also shows them in the tray.
-- **Test your inputs:** inspect buttons, scrolling and movement with a device-specific visualizer.
+- **Test your inputs:** inspect buttons, scrolling and movement with a device-specific visualizer over USB, receiver, or Bluetooth input on Windows.
 - **Review battery history:** view observed charge sessions and export a selected range to CSV.
 - **Adjust mouse settings:** edit DPI presets, stage and polling rate with confirmation, a local backup and readback verification.
 - **Customize Windows shortcuts:** configure per-application button mappings, scrolling and a hold-to-shift layer.
@@ -26,7 +26,7 @@ Currently supports the **Hrebos Osiris IF-603** over USB cable and its wireless 
 | Windows x64 | Live app and IF-603 device paths verified | Mappings affect all pointing devices, not only the IF-603 |
 | Linux x64 | Experimental; cross-built and packaged | Native runtime and physical-device checks remain unverified; global remapping is unavailable |
 
-USB cable and receiver support are implemented. Bluetooth configuration, firmware flashing, RGB controls and onboard macros are not available. Only one peripheral is selected at a time.
+USB cable and receiver configuration are implemented. Windows also recognizes Bluetooth input for the input tester and connection status; battery, DPI and settings require a USB cable or receiver because the BLE HID mode exposes no vendor control collection. Linux Bluetooth input is not implemented. Firmware flashing, RGB controls and onboard macros are not available. Only one peripheral is selected at a time.
 
 See [verification status](docs/verification.md) for the exact tests and remaining gaps. Linux users should read the [permissions and WSL limitations](docs/getting-started.md#try-the-linux-build) before trying the build.
 

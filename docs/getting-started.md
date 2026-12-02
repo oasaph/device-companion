@@ -2,7 +2,7 @@
 
 [Documentation](README.md) · [User guide](user-guide.md) · [Troubleshooting](user-guide.md#troubleshoot-a-connection)
 
-Hrebos Companion currently supports the **Hrebos Osiris IF-603** over a USB data cable or its wireless USB receiver. Bluetooth and other peripheral models are not supported.
+Hrebos Companion currently supports the **Hrebos Osiris IF-603** over a USB data cable or its wireless USB receiver. On Windows it also recognizes the mouse's Bluetooth input for the input tester and connection status; battery, DPI and settings require a cable or receiver. Linux Bluetooth input and other peripheral models are not supported.
 
 Windows x64 has live-device verification. **Linux x64 is experimental:** its application and tests compile, but native Linux UI and physical-device operation have not been verified. See [verification status](verification.md) before relying on Linux hardware writes.
 
@@ -24,9 +24,9 @@ Install a higher-version MSI to upgrade. Reopening the same MSI offers repair/re
 
 ### Start the app
 
-1. Connect the IF-603 receiver and switch the mouse on, or connect the mouse with a USB **data** cable.
+1. Connect the IF-603 receiver and switch the mouse on, connect the mouse with a USB **data** cable, or pair it over Bluetooth on Windows (input only).
 2. Open **Hrebos Companion** from the Start menu after MSI installation, or open `HrebosCompanion.exe` from a complete portable application folder. A source build deploys it to `bin\HrebosCompanion.exe`.
-3. Open **Overview** and wait for an online status and current readings.
+3. Open **Overview** and wait for an online status and current readings. Bluetooth mode reports input-only status and has no battery, DPI or settings readings.
 
 Startup reads the device; it does not apply settings. Mappings start disabled on a fresh installation. Keep other mouse configuration tools closed while Hrebos Companion is reading the device.
 

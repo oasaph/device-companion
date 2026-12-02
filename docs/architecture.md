@@ -60,6 +60,8 @@ Shared transport contracts live under `Devices/Transport`; native I/O implementa
 | Concern | Windows implementation | Linux implementation |
 | --- | --- | --- |
 | Control HID | `WindowsHidBackend`, `WindowsHidReportTransport`, `WindowsHidPath` | `LinuxHidBackend`, `LinuxHidReportTransport`, `LinuxDeviceDiscovery`, `LinuxNative` |
+| Bluetooth HID input | `WindowsHidBackend` (`IBluetoothInputDiscovery`) | Not implemented |
+| Bluetooth control | None; the BLE HID mode exposes no vendor collection | None |
 | Mouse observation | `WindowsMouseObservationSource` | `LinuxEvdevObservationSource`, `EvdevNative` |
 | Host mappings | `InputController` in `WindowsInputController.cs` | No controller; factory returns `null` and `SupportsMappings` is false |
 | Single instance | `WindowsSingleInstanceService` | `LinuxSingleInstanceService`, `LinuxRuntimeDirectory` |
@@ -83,6 +85,8 @@ The IF-603 control match requires all of these properties:
 
 The input tester matches interface `00`, a mouse with relative X/Y and the three main buttons, and a nonempty physical identity. The selected control device's physical identity binds the tester to that device rather than combining every matching mouse.
 
+The paired Bluetooth LE HID mode is separate from the USB control paths. It registers standard mouse, consumer and keyboard collections under VID `2717`/PID `32B0`; Windows also reports a Bluetooth HID service. No `FF01`/`0010` vendor collection is registered, so there is no control transport to open. The registry matches the Bluetooth mouse collection for input observation only, and Bluetooth settings writes are rejected at the identity and protocol guards. Bluetooth fallback is used when no cable or receiver candidate exists, or after an open receiver control channel does not report the mouse online while a matching Bluetooth input collection is present.
+
 Windows obtains HID/SetupAPI metadata and uses a container identity to group collections. Linux obtains USB ancestry through libudev/sysfs and checks the report descriptor. The opened endpoint is revalidated, including Linux file-descriptor-to-sysfs identity, rather than trusting an enumerated `/dev/hidrawN` name after a device replacement.
 
 The transport contract exposes **64-byte protocol payloads** to the IF-603 driver:
@@ -104,6 +108,8 @@ Windows report I/O owns exclusive handles and drains overlapped completion/cance
 Monitor events run on the worker. Subscribers must dispatch presentation work to the UI thread, not block the worker waiting for UI work. Snapshot presentation consumes the `SnapshotReceived` event, not an awaited request result as a second update: a newer notification can already have arrived when that task resumes.
 
 `PeripheralRegistry` rejects overlapping model matches and mixed-model candidates instead of resolving them by registration order. The IF-603 selection policy prefers a single cable over receivers, rejects multiple cables, and rejects multiple receivers when no cable is selected. The app selects one peripheral, not a simultaneous multi-device dashboard. Opening a driver transfers ownership of its validated transport; failure during construction disposes that transport.
+
+`MouseMonitor` publishes a Bluetooth input-only connection when no control device can be opened, or when an open receiver control channel does not report the mouse online, and a matching BLE mouse collection is present. It carries the physical identity so the input tester can bind, but it creates no `IPeripheralDriver`, reads no vendor telemetry and clears the active model on Bluetooth disconnect. A cable or receiver that reports the mouse online takes precedence.
 
 Receiver connectivity uses validated ED replies/events and connection generations; cached battery data is not proof that the mouse is online. Cable snapshots establish availability through successful firmware/settings/battery reads and do not issue receiver-only ED queries. The driver routes supported notifications independently of command replies while preserving receive order. Displayed DPI changes do not synthesize an editable settings packet.
 

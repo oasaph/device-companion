@@ -12,7 +12,9 @@ Physical DPI changes update the display from device notifications over cable and
 
 **Last known** means the app cannot confirm that the displayed reading is current. Power-off, loss of connection and paused readings create gaps in battery history rather than treating cached values as fresh. Keep **Live updates** enabled for automatic reconnection and DPI notifications. Pausing it releases the configuration connection so another tool can use the mouse; manual refresh remains available.
 
-When both transports are present, the app prefers a single cable device when opening a connection. Use **Refresh now** after changing connections; an existing healthy receiver connection does not switch merely because a cable was added. Ambiguous device selections are refused rather than guessed.
+When both USB transports are present, the app prefers a single cable device when opening a connection. Use **Refresh now** after changing connections; an existing healthy receiver connection does not switch merely because a cable was added. Ambiguous device selections are refused rather than guessed.
+
+On Windows, a paired IF-603 in Bluetooth mode is recognized for input testing and connection status. Its BLE HID interface exposes standard mouse, consumer and keyboard collections only, so battery, DPI and settings remain unavailable over Bluetooth; connect a USB cable or receiver for those readings. Linux Bluetooth input is not implemented.
 
 On Windows, the tray icon shows the stage and battery ring. Charging, low battery and unavailable readings have different cues. These indicators do not change the mouse's physical LEDs.
 
@@ -101,7 +103,7 @@ The folder contains `settings.json`, `battery-history.json` and `backups/`. Back
 
 Try these steps before changing hardware settings:
 
-1. Confirm the mouse is powered on and connected by its receiver or a USB data cable.
+1. Confirm the mouse is powered on and connected by its receiver, a USB data cable, or Bluetooth (input only).
 2. Close other mouse configuration/capture tools, or pause their readers.
 3. Enable **Live updates** and select **Refresh now**, or use the retry action in **Diagnostics**.
 4. Read the exact status: missing connection, mouse offline, access failure and stale readings mean different things.
@@ -128,4 +130,4 @@ Include the model, connection type, operating system, exact steps and error mess
 
 ## Unsupported operations
 
-Bluetooth configuration, firmware image dumping/flashing, RGB/lighting, debounce, onboard macros and onboard button remapping are not implemented. Reading a firmware version does not read a firmware image. No verified IF-603 updater/recovery procedure has been established; see the [firmware investigation](../research/FIRMWARE-ACCESS.md).
+Bluetooth configuration, firmware image dumping/flashing, RGB/lighting, debounce, onboard macros and onboard button remapping are not implemented. The Bluetooth HID mode is input-only and exposes no vendor configuration collection. Reading a firmware version does not read a firmware image. No verified IF-603 updater/recovery procedure has been established; see the [firmware investigation](../research/FIRMWARE-ACCESS.md).
