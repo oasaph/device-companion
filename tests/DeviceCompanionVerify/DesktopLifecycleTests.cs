@@ -103,7 +103,8 @@ namespace DeviceCompanion
                 Check(AppPaths.CreateLinuxDataDirectory(root, root) == path, "existing private directory remains reusable");
                 File.SetUnixFileMode(path, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute | UnixFileMode.GroupRead);
                 Expect<IOException>(() => AppPaths.CreateLinuxDataDirectory(root, root));
-                Directory.Delete(path); File.WriteAllText(path, "not a directory");
+                // The private root now holds the migration completion marker, so remove it recursively.
+                Directory.Delete(path, true); File.WriteAllText(path, "not a directory");
                 Expect<IOException>(() => AppPaths.CreateLinuxDataDirectory(root, root));
                 Check(File.ReadAllText(path) == "not a directory", "invalid data file is not replaced");
                 File.Delete(path);
