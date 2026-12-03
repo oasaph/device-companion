@@ -16,10 +16,13 @@ namespace DeviceCompanion
         {
             L.Configure("system");
             var theme = new FluentTheme();
-            theme.Palettes[ThemeVariant.Light] = new ColorPaletteResources { Accent = Ui.AccentColor };
+            theme.Palettes[ThemeVariant.Light] = new ColorPaletteResources { Accent = Ui.LightAccent };
+            theme.Palettes[ThemeVariant.Dark] = new ColorPaletteResources { Accent = Ui.DarkAccent };
             Styles.Add(theme);
             FrameworkLocalization.Install();
-            RequestedThemeVariant = ThemeVariant.Light;
+            RequestedThemeVariant = ThemeVariant.Default;
+            ActualThemeVariantChanged += (_, _) => Ui.SyncTheme(this);
+            Ui.SyncTheme(this);
         }
         public override void OnFrameworkInitializationCompleted()
         {

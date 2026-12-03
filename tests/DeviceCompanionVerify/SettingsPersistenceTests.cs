@@ -16,6 +16,7 @@ namespace DeviceCompanion
             TestCases.Run("settings.save.commit-failure", () => Isolated(CommitFailure));
             TestCases.Run("settings.save.validation-failure", () => Isolated(ValidationFailure));
             TestCases.Run("settings.preferences.language", () => Isolated(Language));
+            TestCases.Run("settings.preferences.theme", () => Isolated(Theme));
             TestCases.Run("settings.preferences.live", () => Isolated(Live));
             TestCases.Run("settings.preferences.alert", () => Isolated(Alert));
             TestCases.Run("settings.preferences.rejected-update", () => Isolated(RejectedPreference));
@@ -131,6 +132,16 @@ namespace DeviceCompanion
             NoTemporaryFiles(path);
         }
 
+        private static void Theme(string path)
+        {
+            var expected = Fixture();
+            expected.Save(path);
+            expected.Theme = "dark";
+            Same(expected, CompanionPreferences.SaveTheme("dark", path));
+            Same(expected, CompanionSettings.Load(path));
+            NoTemporaryFiles(path);
+        }
+
         private static void Live(string path)
         {
             var expected = Fixture();
@@ -158,6 +169,7 @@ namespace DeviceCompanion
             string original = File.ReadAllText(path);
             foreach (Action update in new Action[] {
                 () => CompanionPreferences.SaveLanguage("unsupported", path),
+                () => CompanionPreferences.SaveTheme("sepia", path),
                 () => CompanionPreferences.SaveLive(true, 0, path),
                 () => CompanionPreferences.SaveAlert(101, path) })
             {

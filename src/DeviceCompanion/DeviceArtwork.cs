@@ -138,7 +138,7 @@ namespace DeviceCompanion
             using (context.PushTransform(new Matrix(scale, 0, 0, scale, x, y)))
             {
                 context.DrawEllipse(Ui.Stroke, null, new Rect(30, 294, 140, 25));
-                context.DrawGeometry(Ui.Background, Edge, Shell);
+                context.DrawGeometry(Ui.ArtworkShell, Edge, Shell);
                 context.DrawGeometry(null, Seam, RearSeam);
                 context.DrawGeometry(null, Seam, SideContours);
                 context.DrawGeometry(Fill(0), Highlighted(0) ? ActiveEdge : Edge, LeftClick);
@@ -175,11 +175,13 @@ namespace DeviceCompanion
             }
         }
     }
+    // Line-art navigation glyphs share one 20px optical grid: 1.6px strokes, balanced padding.
     internal sealed class NavigationGlyph : Control
     {
         private readonly int kind;
-        private static readonly Pen Stroke = new Pen(new SolidColorBrush(Color.Parse("#ACBEC4")), 1.6);
-        private static readonly Pen MouseStroke = new Pen(Ui.SidebarMuted, 1.6 / 0.055);
+        private static readonly Pen Stroke = new Pen(new SolidColorBrush(Color.Parse("#ACBEC4")), 1.6, null, PenLineCap.Round, PenLineJoin.Round);
+        // Gear teeth keep flat ends so the cog reads as machined, not as a sunburst.
+        private static readonly Pen Tooth = new Pen(Stroke.Brush, 2, null, PenLineCap.Flat, PenLineJoin.Miter);
         public NavigationGlyph(int kind) { this.kind = kind; Width = Height = 20; IsHitTestVisible = false; }
         public override void Render(DrawingContext c)
         {
@@ -187,30 +189,57 @@ namespace DeviceCompanion
             switch (kind)
             {
                 case 0:
-                    c.DrawRectangle(null,Stroke,new Rect(2,2,6,6),1,1); c.DrawRectangle(null,Stroke,new Rect(12,2,6,6),1,1); c.DrawRectangle(null,Stroke,new Rect(2,12,6,6),1,1); c.DrawRectangle(null,Stroke,new Rect(12,12,6,6),1,1);
+                    c.DrawRectangle(null, Stroke, new Rect(3, 3, 5.6, 5.6), 1.4, 1.4);
+                    c.DrawRectangle(null, Stroke, new Rect(11.4, 3, 5.6, 5.6), 1.4, 1.4);
+                    c.DrawRectangle(null, Stroke, new Rect(3, 11.4, 5.6, 5.6), 1.4, 1.4);
+                    c.DrawRectangle(null, Stroke, new Rect(11.4, 11.4, 5.6, 5.6), 1.4, 1.4);
                     break;
                 case 1:
-                    for (int i=0;i<3;i++) { double y=4+i*6; c.DrawLine(Stroke,new Point(2,y),new Point(18,y)); c.DrawEllipse(Ui.Sidebar,Stroke,new Point(i==1?13:7,y),2,2); }
+                    for (int i = 0; i < 3; i++)
+                    {
+                        double y = 5 + i * 5;
+                        c.DrawLine(Stroke, new Point(3, y), new Point(17, y));
+                        c.DrawEllipse(Ui.Sidebar, Stroke, new Point(i == 1 ? 12.5 : 7.5, y), 2.1, 2.1);
+                    }
                     break;
                 case 2:
-                    c.DrawRectangle(null,Stroke,new Rect(2,3,16,14),2,2); c.DrawLine(Stroke,new Point(2,7),new Point(18,7)); c.DrawLine(Stroke,new Point(7,7),new Point(7,17)); break;
+                    c.DrawRectangle(null, Stroke, new Rect(3, 3.6, 14, 12.8), 2, 2);
+                    c.DrawLine(Stroke, new Point(3, 7.6), new Point(17, 7.6));
+                    c.DrawLine(Stroke, new Point(7.6, 7.6), new Point(7.6, 16.4));
+                    break;
                 case 3:
-                    c.DrawRectangle(null,Stroke,new Rect(2,5,14,10),2,2);c.DrawLine(Stroke,new Point(18,8),new Point(18,12));c.DrawLine(Stroke,new Point(5,10),new Point(12,10));break;
+                    c.DrawRectangle(null, Stroke, new Rect(2.6, 6, 13, 8), 2, 2);
+                    c.DrawRectangle(Stroke.Brush, null, new Rect(16.2, 8.6, 1.6, 2.8), 0.8, 0.8);
+                    c.DrawLine(Stroke, new Point(5.4, 10), new Point(9, 10));
+                    break;
                 case 4:
-                    using (c.PushTransform(new Matrix(0.055,0,0,0.055,4.5,1)))
-                        c.DrawGeometry(null,MouseStroke,DeviceArtwork.Shell);
-                    c.DrawLine(Stroke,new Point(10,2),new Point(10,7));
-                    c.DrawLine(Stroke,new Point(6.8,8),new Point(9,7.2));
-                    c.DrawLine(Stroke,new Point(11,7.2),new Point(13.2,8));break;
+                    c.DrawRectangle(null, Stroke, new Rect(4.8, 2.4, 10.4, 15.2), 5.2, 5.2);
+                    c.DrawLine(Stroke, new Point(10, 2.4), new Point(10, 7.4));
+                    c.DrawRectangle(Stroke.Brush, null, new Rect(9.1, 8.6, 1.8, 3.2), 0.9, 0.9);
+                    break;
                 case 5:
-                    c.DrawLine(Stroke,new Point(1,11),new Point(5,11));c.DrawLine(Stroke,new Point(5,11),new Point(8,4));c.DrawLine(Stroke,new Point(8,4),new Point(12,17));c.DrawLine(Stroke,new Point(12,17),new Point(15,9));c.DrawLine(Stroke,new Point(15,9),new Point(19,9));break;
+                    c.DrawLine(Stroke, new Point(2, 11), new Point(5.6, 11));
+                    c.DrawLine(Stroke, new Point(5.6, 11), new Point(8.4, 4.6));
+                    c.DrawLine(Stroke, new Point(8.4, 4.6), new Point(11.8, 16));
+                    c.DrawLine(Stroke, new Point(11.8, 16), new Point(14.6, 8.6));
+                    c.DrawLine(Stroke, new Point(14.6, 8.6), new Point(18, 8.6));
+                    break;
+                case 6:
+                    for (int i = 0; i < 8; i++)
+                    {
+                        double angle = Math.PI * i / 4;
+                        double cos = Math.Cos(angle), sin = Math.Sin(angle);
+                        c.DrawLine(Tooth, new Point(10 + 5 * cos, 10 + 5 * sin),
+                            new Point(10 + 7 * cos, 10 + 7 * sin));
+                    }
+                    c.DrawEllipse(null, Stroke, new Point(10, 10), 5, 5);
+                    c.DrawEllipse(null, Stroke, new Point(10, 10), 2, 2);
+                    break;
                 case 7:
-                    c.DrawEllipse(null,Stroke,new Point(10,10),8,8);
-                    c.DrawEllipse(Stroke.Brush,null,new Point(10,6.5),1.2,1.2);
-                    c.DrawLine(Stroke,new Point(10,9),new Point(10,14.5));break;
-                default:
-                    c.DrawEllipse(null,Stroke,new Point(10,10),6,6);c.DrawEllipse(null,Stroke,new Point(10,10),2,2);
-                    c.DrawLine(Stroke,new Point(10,1),new Point(10,4));c.DrawLine(Stroke,new Point(10,16),new Point(10,19));c.DrawLine(Stroke,new Point(1,10),new Point(4,10));c.DrawLine(Stroke,new Point(16,10),new Point(19,10));break;
+                    c.DrawEllipse(null, Stroke, new Point(10, 10), 7.8, 7.8);
+                    c.DrawEllipse(Stroke.Brush, null, new Point(10, 6.6), 1.1, 1.1);
+                    c.DrawLine(Stroke, new Point(10, 9.4), new Point(10, 14.2));
+                    break;
             }
         }
     }

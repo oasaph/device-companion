@@ -34,20 +34,23 @@ namespace DeviceCompanion
 
         private sealed class StageIcon(int stage, int batteryPercent, bool charging) : Control
         {
-            private static readonly Geometry Body = Geometry.Parse("M11,6.5 L14,5.75 L18,5.75 L21,6.5 L23,10 C23,13 22,14 22.5,17 C25.5,23.5 22,26.5 16,26.5 C10,26.5 6.5,23.5 9.5,17 C10,14 9,13 9,10 Z");
-            private static readonly Geometry Bolt = Geometry.Parse("M16,6.5 L13.5,9.5 L15.5,9.5 L15,12 L18.5,8.5 L16.5,8.5 Z");
+            private static readonly Color Dark = Color.FromRgb(29, 36, 45);
+            private static readonly Color Charge = Color.FromRgb(70, 235, 195);
             public override void Render(DrawingContext context)
             {
-                bool known = stage != 0 && batteryPercent >= 0, charge = stage != 0 && charging;
+                // Stage and battery are independent readings: a known stage must survive a
+                // missing battery value, and an absent device must not look like an error.
+                bool stageKnown = stage != 0, batteryKnown = batteryPercent >= 0;
                 int percent = Math.Clamp(batteryPercent, 0, 100);
-                var dark = new SolidColorBrush(Color.FromRgb(29, 36, 45));
+                var dark = new SolidColorBrush(Dark);
                 var edge = new Pen(dark, 4.5);
-                var arc = new Pen(new SolidColorBrush(charge ? Color.FromRgb(70, 235, 195) : percent <= 20 ? Color.FromRgb(255, 103, 66) : Color.FromRgb(240, 247, 255)), 2.75);
-                if (known)
+                var arc = new Pen(new SolidColorBrush(charging ? Charge : percent <= 20 ? Color.FromRgb(255, 103, 66) : Color.FromRgb(240, 247, 255)), 2.75);
+                var ring = new Rect(2.5, 2.5, 27, 27);
+                if (batteryKnown)
                 {
-                    context.DrawEllipse(null, edge, new Rect(2.5, 2.5, 27, 27));
-                    context.DrawEllipse(null, new Pen(new SolidColorBrush(Color.FromRgb(103, 119, 136)), 2.75), new Rect(2.5, 2.5, 27, 27));
-                    if (percent == 100) context.DrawEllipse(null, arc, new Rect(2.5, 2.5, 27, 27));
+                    context.DrawEllipse(null, edge, ring);
+                    context.DrawEllipse(null, new Pen(new SolidColorBrush(Color.FromRgb(103, 119, 136)), 2.75), ring);
+                    if (percent == 100) context.DrawEllipse(null, arc, ring);
                     else if (percent > 0) DrawArc(context, arc, -90, percent * 3.6);
                 }
                 else
@@ -55,16 +58,45 @@ namespace DeviceCompanion
                     var unknown = new Pen(new SolidColorBrush(Color.FromRgb(173, 185, 197)), 2.75);
                     for (int angle = -90; angle < 270; angle += 30) { DrawArc(context, edge, angle, 18); DrawArc(context, unknown, angle, 18); }
                 }
-                var outline = new Pen(Brushes.White, 1.25);
-                context.DrawGeometry(new SolidColorBrush(Colors[Math.Clamp(stage, 0, Colors.Length - 1)]), outline, Body);
-                context.DrawLine(outline, new Point(9.5, 11.5), new Point(14.5, 13.5));
-                context.DrawLine(outline, new Point(17.5, 13.5), new Point(22.5, 11.5));
-                context.DrawRectangle(dark, null, new Rect(14.5, 6, 3, 7.5));
-                context.DrawRectangle(Brushes.White, null, new Rect(15.25, 7, 1.5, 3.5));
-                if (charge) context.DrawGeometry(new SolidColorBrush(Color.FromRgb(70, 235, 195)), new Pen(dark, 0.8), Bolt);
-                var text = new FormattedText(stage == 0 ? "?" : stage.ToString(L.Culture), L.Culture, FlowDirection.LeftToRight,
-                    new Typeface(PlatformServices.Current.DefaultFont, FontStyle.Normal, FontWeight.Bold), 17, Brushes.White);
-                context.DrawText(text, new Point(16 - text.Width / 2, 19.5 - text.Height / 2));
+                // A stage badge stays legible when Windows scales the icon to 16px; the
+                // product silhouette it replaced dissolved into noise at that size.
+                context.DrawEllipse(new SolidColorBrush(Colors[Math.Clamp(stage, 0, Colors.Length - 1)]),
+                    new Pen(Brushes.White, 1.25), new Point(16, 16), 10.5, 10.5);
+                if (stageKnown)
+                {
+                    var text = new FormattedText(stage.ToString(L.Culture), L.Culture, FlowDirection.LeftToRight,
+                        new Typeface(PlatformServices.Current.DefaultFont, FontStyle.Normal, FontWeight.Bold), 16, Brushes.White);
+                    context.DrawText(text, new Point(16 - text.Width / 2, 16.6 - text.Height / 2));
+                }
+                else DrawIdleMark(context, new Pen(Brushes.White, 1.3));
+                if (charging) DrawCharge(context, dark, new SolidColorBrush(Charge));
+            }
+
+            // No device yet: the product mark rather than a question mark, which reads as a fault.
+            private static void DrawIdleMark(DrawingContext context, Pen pen)
+            {
+                context.DrawRectangle(null, pen, new Rect(12.4, 9.4, 7.2, 13.2), 3.6, 3.6);
+                context.DrawLine(pen, new Point(16, 9.4), new Point(16, 13));
+            }
+
+            private static void DrawCharge(DrawingContext context, IBrush dark, IBrush charge)
+            {
+                // A badge on the gauge keeps the stage number intact while charging.
+                var center = new Point(24.4, 24.2);
+                double radius = 5.2, unit = radius / 4.8;
+                context.DrawEllipse(dark, null, center, radius, radius);
+                var bolt = new StreamGeometry();
+                using (var path = bolt.Open())
+                {
+                    path.BeginFigure(new Point(center.X + 0.2 * unit, center.Y - 4 * unit), true);
+                    path.LineTo(new Point(center.X + 3 * unit, center.Y + 0.5 * unit));
+                    path.LineTo(new Point(center.X + 0.9 * unit, center.Y + 0.5 * unit));
+                    path.LineTo(new Point(center.X - 0.2 * unit, center.Y + 4 * unit));
+                    path.LineTo(new Point(center.X - 3 * unit, center.Y - 0.6 * unit));
+                    path.LineTo(new Point(center.X - 0.8 * unit, center.Y - 0.6 * unit));
+                    path.EndFigure(true);
+                }
+                context.DrawGeometry(charge, new Pen(dark, 0.9), bolt);
             }
 
             private static void DrawArc(DrawingContext context, Pen pen, double start, double sweep)

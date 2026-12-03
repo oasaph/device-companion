@@ -10,7 +10,9 @@ using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Controls.Primitives;
 using Avalonia.Layout;
+using Avalonia.Media;
 using Avalonia.Media.Imaging;
+using Avalonia.Styling;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 
@@ -24,6 +26,7 @@ namespace DeviceCompanion
             TestCases.Run("application.process-ownership", ProcessOwnership);
             TestCases.Run("application.recovery-and-startup-failures", Startup);
             TestCases.Run("application.localized-scrollbar-controls", Scrollbars);
+            TestCases.Run("application.theme-palette", ThemePalette);
             TestCases.Run("icons.stage-charge-and-unknown-rendering", Icons);
         }
         private static void ProcessOwnership()
@@ -103,6 +106,26 @@ namespace DeviceCompanion
                 }
             }
             finally { window.Close(); L.Configure(language); FrameworkLocalization.Install(); }
+        }
+        private static void ThemePalette()
+        {
+            ObservationLifecycleTests.EnsureHeadless();
+            var app = Application.Current;
+            try
+            {
+                Ui.ApplyTheme("dark");
+                Check(Ui.IsDark, "dark preference selects dark palette");
+                Check(((ISolidColorBrush)Ui.Background).Color == Avalonia.Media.Color.Parse("#151B1F"), "dark background token");
+                Check(((ISolidColorBrush)Ui.Ink).Color == Avalonia.Media.Color.Parse("#E7EDEF"), "dark ink token");
+                Ui.ApplyTheme("light");
+                Check(!Ui.IsDark, "light preference selects light palette");
+                Check(((ISolidColorBrush)Ui.Background).Color == Avalonia.Media.Color.Parse("#F5F6F3"), "light background token");
+            }
+            finally
+            {
+                app.RequestedThemeVariant = Avalonia.Styling.ThemeVariant.Default;
+                Ui.SyncTheme(app);
+            }
         }
         private static byte[] Icon(int stage, int percent, bool charging)
         {

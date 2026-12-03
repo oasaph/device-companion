@@ -16,7 +16,11 @@ When both USB transports are present, the app prefers a single cable device when
 
 On Windows, a paired IF-603 in Bluetooth mode is recognized for input testing and connection status. Its BLE HID interface exposes standard mouse, consumer and keyboard collections only, so battery, DPI and settings remain unavailable over Bluetooth; connect a USB cable or receiver for those readings. Linux Bluetooth input is not implemented.
 
-On Windows, the tray icon shows the stage and battery ring. Charging, low battery and unavailable readings have different cues. These indicators do not change the mouse's physical LEDs.
+On Windows, the tray icon shows the stage and battery ring. Charging, low battery and unavailable readings have different cues; without device readings the icon shows a neutral product mark instead of a stage number. These indicators do not change the mouse's physical LEDs.
+
+## Change the appearance
+
+**Preferences → Theme** sets the app appearance. **System** is the default: it follows the operating system light/dark setting, including changes made while the app is running. **Light** and **Dark** pin one appearance, and the choice is saved for the next launch. Custom-drawn views — device artwork, battery history, diagnostics and dialogs — use the same palette; the navigation sidebar keeps its fixed dark surface.
 
 ## Change hardware settings
 

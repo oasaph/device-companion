@@ -59,6 +59,7 @@ namespace DeviceCompanion
         [DataMember] public bool LiveUpdates = true;
         [DataMember] public bool ProfileFeedback = true;
         [DataMember] public string Language = "system";
+        [DataMember] public string Theme = "system";
         [DataMember] public List<AppProfile> Profiles = new List<AppProfile> { new AppProfile() };
 
         public static string SettingsPath
@@ -78,6 +79,7 @@ namespace DeviceCompanion
             LiveUpdates = true;
             ProfileFeedback = true;
             Language = "system";
+            Theme = "system";
             Profiles = new List<AppProfile> { new AppProfile() };
         }
 
@@ -96,6 +98,7 @@ namespace DeviceCompanion
                 if (settings == null) throw new InvalidDataException(L.Get("Core.SettingsNull"));
                 // A stale or hand-edited language code must not discard otherwise valid profiles.
                 if (!IsSupportedLanguage(settings.Language)) settings.Language = "system";
+                if (!IsSupportedTheme(settings.Theme)) settings.Theme = "system";
                 settings.Validate();
                 return settings;
             }
@@ -143,6 +146,8 @@ namespace DeviceCompanion
         {
             if (!IsSupportedLanguage(Language))
                 throw new InvalidDataException(L.Get("Core.LanguageInvalid"));
+            if (!IsSupportedTheme(Theme))
+                throw new InvalidDataException(L.Get("Core.ThemeInvalid"));
             if (LowBatteryThreshold < 1 || LowBatteryThreshold > 100)
                 throw new InvalidDataException(L.Get("Core.ThresholdInvalid"));
             if (ReconciliationSeconds < 5 || ReconciliationSeconds > 300)
@@ -171,6 +176,8 @@ namespace DeviceCompanion
 
         private static bool IsSupportedLanguage(string language) => language == "system" || language == "en" || language == "pt-BR";
 
+        private static bool IsSupportedTheme(string theme) => theme == "system" || theme == "light" || theme == "dark";
+
         private static bool ValidAction(MouseAction action)
         {
             return action >= MouseAction.PassThrough && action <= MouseAction.DesktopRight;
@@ -185,6 +192,15 @@ namespace DeviceCompanion
             path ??= CompanionSettings.SettingsPath;
             CompanionSettings persisted = CompanionSettings.Load(path);
             persisted.Language = language;
+            persisted.Save(path);
+            return persisted;
+        }
+
+        internal static CompanionSettings SaveTheme(string theme, string path = null)
+        {
+            path ??= CompanionSettings.SettingsPath;
+            CompanionSettings persisted = CompanionSettings.Load(path);
+            persisted.Theme = theme;
             persisted.Save(path);
             return persisted;
         }
