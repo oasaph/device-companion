@@ -37,7 +37,7 @@ namespace DeviceCompanion
         private readonly NativeMenuItem pauseMenu;
         private readonly NativeMenuItem profileMenu;
         private readonly DispatcherTimer timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(500) };
-        private readonly ComboBox navigation = new ComboBox { ItemsSource = new[] { L.Get("Shell.Overview"), L.Get("Shell.MouseSettings"), L.Get("Shell.Profiles"), L.Get("Shell.BatteryHistory"), L.Get("Shell.InputTester"), L.Get("Shell.Diagnostics"), L.Get("Shell.Preferences") }, SelectedIndex = 0, MinWidth = 190 };
+        private readonly ComboBox navigation = new ComboBox { ItemsSource = new[] { L.Get("Shell.Overview"), L.Get("Shell.MouseSettings"), L.Get("Shell.Profiles"), L.Get("Shell.BatteryHistory"), L.Get("Shell.InputTester"), L.Get("Shell.Diagnostics"), L.Get("Shell.Preferences"), L.Get("Shell.About") }, SelectedIndex = 0, MinWidth = 190 };
         private readonly ContentControl pageHost = new ContentControl();
         private readonly TextBlock status = Ui.Text(L.Get("Shell.Connecting")), freshness = Ui.Text(L.Get("Shell.WaitingRead"), 13, Ui.Muted);
         private readonly TextBlock batteryValue = Ui.Text("—", 32), dpiValue = Ui.Text("—", 32), rateValue = Ui.Text("—", 32);
@@ -103,7 +103,7 @@ namespace DeviceCompanion
             apply = Ui.Button(L.Get("Shell.Apply"), async () => await ApplyHardware()); Ui.Primary(apply);
             saveProfiles = Ui.Button(L.Get("Shell.SaveProfiles"), async () => await SaveMappings()); Ui.Primary(saveProfiles);
             toggleMappings = Ui.Button("", async () => { if (!PlatformServices.Current.SupportsMappings) return; try { settings.Enabled = !settings.Enabled; ConfigureInput(); if (!profileDirty) { mappings.IsChecked = settings.Enabled; MarkProfilesDirty(); } } catch (Exception e) { await this.dialogs.Message(this, L.Get("Shell.MappingsError"), e.Message); } });
-            pages = new Control[] { Overview(), Hardware(), Mappings(), historyView, tester, diagnosticsView, Preferences() };
+            pages = new Control[] { Overview(), Hardware(), Mappings(), historyView, tester, diagnosticsView, Preferences(), About() };
             BuildShell();
             ConfigureHardwareFields(editorModel);
             AutomationProperties.SetName(experimental, L.Get("Shell.AcceptRisk"));

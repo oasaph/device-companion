@@ -25,6 +25,7 @@ namespace DeviceCompanion
             TestCases.Run("shell.bluetooth-input-only", BluetoothInput);
             TestCases.Run("shell.preferences-persistence-errors", Preferences);
             TestCases.Run("shell.dialog-cancel-and-accept", Dialogs);
+            TestCases.Run("shell.about-page", AboutPage);
         }
         internal static void Pump(Func<bool> condition)
         {
@@ -47,6 +48,19 @@ namespace DeviceCompanion
         {
             var button = window.GetVisualDescendants().OfType<Button>().Single(b => AutomationProperties.GetAutomationId(b) == "nav-" + page);
             Click(button);
+        }
+        private static void AboutPage()
+        {
+            using var fixture = new Fixture();
+            var w = fixture.Window;
+            Navigate(w, 7);
+            var nav = w.GetVisualDescendants().OfType<Button>().Single(b => AutomationProperties.GetAutomationId(b) == "nav-7");
+            Check(AutomationProperties.GetName(nav) == L.Get("Shell.About"), "About entry is labelled");
+            Check(AppInfo.Commit.Length != 0 && AppInfo.Runtime.Length != 0, "test host carries build metadata");
+            Check(HasText(w, L.Get("Shell.AboutVersion", AppInfo.Version)), "About shows the assembly version");
+            Check(HasText(w, L.Get("Shell.AboutBuild", AppInfo.Commit + " · " + AppInfo.Runtime)), "About shows commit and runtime");
+            Check(HasText(w, AppInfo.IssuesUrl) && HasText(w, AppInfo.ContactEmail), "About shows both contact addresses");
+            Check(Named<Button>(w, L.Get("Shell.AboutProject")) != null && Named<Button>(w, L.Get("Shell.AboutEmail")) != null, "About exposes both contact actions");
         }
         private static void Hardware()
         {

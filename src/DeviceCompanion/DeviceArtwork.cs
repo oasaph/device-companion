@@ -204,6 +204,10 @@ namespace DeviceCompanion
                     c.DrawLine(Stroke,new Point(11,7.2),new Point(13.2,8));break;
                 case 5:
                     c.DrawLine(Stroke,new Point(1,11),new Point(5,11));c.DrawLine(Stroke,new Point(5,11),new Point(8,4));c.DrawLine(Stroke,new Point(8,4),new Point(12,17));c.DrawLine(Stroke,new Point(12,17),new Point(15,9));c.DrawLine(Stroke,new Point(15,9),new Point(19,9));break;
+                case 7:
+                    c.DrawEllipse(null,Stroke,new Point(10,10),8,8);
+                    c.DrawEllipse(Stroke.Brush,null,new Point(10,6.5),1.2,1.2);
+                    c.DrawLine(Stroke,new Point(10,9),new Point(10,14.5));break;
                 default:
                     c.DrawEllipse(null,Stroke,new Point(10,10),6,6);c.DrawEllipse(null,Stroke,new Point(10,10),2,2);
                     c.DrawLine(Stroke,new Point(10,1),new Point(10,4));c.DrawLine(Stroke,new Point(10,16),new Point(10,19));c.DrawLine(Stroke,new Point(1,10),new Point(4,10));c.DrawLine(Stroke,new Point(16,10),new Point(19,10));break;
