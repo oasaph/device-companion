@@ -96,10 +96,11 @@ jobs:
           if-no-files-found: error
 
   publish:
-    needs: [windows, linux]
+    needs: [validate, windows, linux]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
+      - uses: actions/checkout@v7.0.1
       - name: Download assets
         uses: actions/download-artifact@v8.0.2
         with:
