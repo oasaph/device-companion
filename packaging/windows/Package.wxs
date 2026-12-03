@@ -1,8 +1,8 @@
 <Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
-  <Package Name="Hrebos Companion" Manufacturer="Hrebos Companion" Version="$(Version)"
+  <Package Name="Device Companion" Manufacturer="Device Companion contributors" Version="$(Version)"
            ProductCode="$(ProductCode)" UpgradeCode="DA74964F-CE98-4466-9C67-27923EBC3CA6"
            Language="1033" Scope="perUser" InstallerVersion="500">
-    <MajorUpgrade DowngradeErrorMessage="A newer Hrebos Companion is already installed."
+    <MajorUpgrade DowngradeErrorMessage="A newer Device Companion is already installed."
                   Schedule="afterInstallInitialize" />
     <!-- MSI's legacy OS properties may report a compatibility build on Windows 10+. -->
     <Property Id="WINDOWSBUILDNUMBER">
@@ -10,33 +10,34 @@
                       Name="CurrentBuildNumber" Type="raw" Bitness="always64" />
     </Property>
     <Launch Condition="Installed OR (VersionNT64 AND WINDOWSBUILDNUMBER &gt;= 17763)"
-            Message="Hrebos Companion requires Windows 10 version 1809 or later (x64)." />
+            Message="Device Companion requires Windows 10 version 1809 or later (x64)." />
     <MediaTemplate EmbedCab="yes" CompressionLevel="high" />
-    <Icon Id="AppIcon" SourceFile="$(RepoRoot)\assets\osiris.ico" />
+    <Icon Id="AppIcon" SourceFile="$(RepoRoot)\assets\device-companion.ico" />
     <Property Id="ARPPRODUCTICON" Value="AppIcon" />
     <Property Id="ARPNOMODIFY" Value="1" />
     <SetProperty Id="ARPINSTALLLOCATION" Value="[INSTALLFOLDER]" After="CostFinalize" />
     <Property Id="MSIRESTARTMANAGERCONTROL" Value="Disable" />
     <StandardDirectory Id="LocalAppDataFolder">
       <Directory Id="ProgramsFolder" Name="Programs">
-        <Directory Id="INSTALLFOLDER" Name="HrebosCompanion" />
+        <Directory Id="INSTALLFOLDER" Name="DeviceCompanion" />
       </Directory>
     </StandardDirectory>
     <StandardDirectory Id="ProgramMenuFolder">
-      <Directory Id="AppMenuFolder" Name="Hrebos Companion">
+      <Directory Id="AppMenuFolder" Name="Device Companion">
         <Component Id="StartMenu" Guid="*">
-          <Shortcut Id="StartMenuShortcut" Name="Hrebos Companion" Target="[INSTALLFOLDER]HrebosCompanion.exe"
+          <Shortcut Id="StartMenuShortcut" Name="Device Companion" Target="[INSTALLFOLDER]DeviceCompanion.exe"
                     WorkingDirectory="INSTALLFOLDER" Icon="AppIcon" Advertise="no" />
-          <RegistryValue Root="HKCU" Key="Software\HrebosCompanion\Installer" Name="StartMenu" Type="integer" Value="1" KeyPath="yes" />
+          <RegistryValue Root="HKCU" Key="Software\DeviceCompanion\Installer" Name="StartMenu" Type="integer" Value="1" KeyPath="yes" />
           <RemoveFolder Id="RemoveStartMenu" On="uninstall" />
         </Component>
       </Directory>
     </StandardDirectory>
-    <Feature Id="Application" Title="Hrebos Companion" Level="1">
+    <Feature Id="Application" Title="Device Companion" Level="1">
       <ComponentGroupRef Id="AppPayload" />
       <ComponentRef Id="StartMenu" />
     </Feature>
-    <!-- Standard WiX dialogs, with no invented project license agreement. -->
+    <!-- Standard WiX dialogs: the AGPL text and third-party notices install as files, so
+         setup shows no click-through EULA and no fabricated license agreement. -->
     <UI>
       <TextStyle Id="WixUI_Font_Normal" FaceName="Tahoma" Size="8" />
       <TextStyle Id="WixUI_Font_Bigger" FaceName="Tahoma" Size="12" />
@@ -61,6 +62,6 @@
     </UI>
     <UIRef Id="WixUI_Common" />
     <UIRef Id="WixUI_ErrorProgressText" />
-    <Property Id="WIXUI_EXITDIALOGOPTIONALTEXT" Value="Open Hrebos Companion from the Start menu. Startup is opt-in in Preferences. Uninstall preserves settings, history and backups." />
+    <Property Id="WIXUI_EXITDIALOGOPTIONALTEXT" Value="Open Device Companion from the Start menu. Startup is opt-in in Preferences. Uninstall preserves settings, history and backups." />
   </Package>
 </Wix>

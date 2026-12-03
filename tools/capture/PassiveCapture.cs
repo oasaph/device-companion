@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -10,7 +11,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 using Microsoft.Win32.SafeHandles;
-using Hrebos;
+using DeviceCompanion;
 
 internal sealed class PassiveCapture : Form
 {
@@ -57,12 +58,12 @@ internal sealed class PassiveCapture : Form
         log.WriteLine("# IF-603 passive capture; UTC " + DateTime.UtcNow.ToString("o"));
         log.WriteLine("# No WriteFile, feature reports, keyboard registration, input suppression, or injected events. Raw Input uses background INPUTSINK and receiver VID/PID filtering; focus markers contain no other app identity.");
         log.WriteLine("elapsed_ms\tkind\tphase\tdata"); log.Flush();
-        Text="Hrebos Companion - Passive capture"; Width=880; Height=530; StartPosition=FormStartPosition.CenterScreen;
+        Text="Device Companion - Passive capture"; Width=880; Height=530; StartPosition=FormStartPosition.CenterScreen;
         BackColor=Color.FromArgb(243,246,250); Font=new Font("Segoe UI",12); TopMost=true;
         var title=new Label {Text="IF-603 passive input capture",Dock=DockStyle.Top,Height=65,Padding=new Padding(24,15,0,0),Font=new Font("Segoe UI",22,FontStyle.Bold)};
         instruction.Dock=DockStyle.Top; instruction.Height=155; instruction.Padding=new Padding(24,12,18,0);
         instruction.Font=new Font("Segoe UI",17);
-        instruction.Text="Click Start capture when ready, then follow each prompt.\r\nBackground capture is enabled for the Osiris only.\r\nKeep clicks on blank areas to avoid activating other apps.";
+        instruction.Text="Click Start capture when ready, then follow each prompt.\r\nBackground capture is enabled for the IF-603 only.\r\nKeep clicks on blank areas to avoid activating other apps.";
         progress.Dock=DockStyle.Top; progress.Height=85; progress.Padding=new Padding(24,10,12,0);
         progress.Text="83 seconds. Six DPI presses normally return to the starting stage.\r\nPhysical button presses still affect the mouse; no software settings will be written.";
         start.Text="Start capture"; start.Size=new Size(180,44); start.Location=new Point(24,335);

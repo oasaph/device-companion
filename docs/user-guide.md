@@ -1,4 +1,4 @@
-# Use Hrebos Companion
+# Use Device Companion
 
 [Documentation](README.md) · [Get started](getting-started.md) · [Verification status](verification.md)
 
@@ -92,10 +92,10 @@ The app needs no account and does not upload application telemetry. Settings and
 
 | Platform | Data folder |
 | --- | --- |
-| Windows | `%LOCALAPPDATA%\HrebosCompanion` |
-| Linux | `$XDG_DATA_HOME/HrebosCompanion` when absolute; otherwise `~/.local/share/HrebosCompanion` |
+| Windows | `%LOCALAPPDATA%\DeviceCompanion` |
+| Linux | `$XDG_DATA_HOME/DeviceCompanion` when absolute; otherwise `~/.local/share/DeviceCompanion` |
 
-The folder contains `settings.json`, `battery-history.json` and `backups/`. Backups include raw settings and device identity; review them before sharing. On Windows, existing `%LOCALAPPDATA%\Osiris` files are copied without overwriting current Hrebos data; the legacy originals remain. Linux does not automatically import Windows files.
+The folder contains `settings.json`, `battery-history.json` and `backups/`. Backups include raw settings and device identity; review them before sharing. On first launch the app copies data from the predecessor folder `%LOCALAPPDATA%\HrebosCompanion`, then from the older `%LOCALAPPDATA%\Osiris`, without overwriting files the new folder already has; the originals remain, so nothing is lost if you roll back. On Linux, a sibling `HrebosCompanion` data directory is copied the same way. Windows data is not imported automatically on Linux.
 
 **Diagnostics → Preview / export support report** produces a local, redacted report of counters, platform/runtime facts and safe status events. It excludes device paths/serial identifiers, firmware text, profile/process names, raw packets, input activity and history samples. Preview before exporting; nothing is uploaded automatically. Exported machine-readable field names remain stable across UI languages.
 
@@ -118,7 +118,7 @@ Wait for current full settings, acknowledge risk and make a supported edit. Afte
 
 Use the [scoped permission installer](getting-started.md#grant-device-access), then replug. Missing evdev does not mean configuration HID is unavailable, and permission denial does not mean the mouse is physically disconnected. The app reports each separately.
 
-Do not grant access to every `/dev/input` or `/dev/hidraw` node, disable security policy, or run the GUI as root. Linux locking coordinates Hrebos readers but cannot exclude unrelated tools that ignore the lock. Close competing tools before writing.
+Do not grant access to every `/dev/input` or `/dev/hidraw` node, disable security policy, or run the GUI as root. Linux locking coordinates Device Companion readers but cannot exclude unrelated tools that ignore the lock. Close competing tools before writing.
 
 ### Settings or history cannot be loaded
 

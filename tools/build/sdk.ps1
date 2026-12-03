@@ -1,7 +1,7 @@
 $env:DOTNET_CLI_TELEMETRY_OPTOUT = '1'
 $env:DOTNET_GENERATE_ASPNET_CERTIFICATE = 'false'
 
-function Get-HrebosDotNet {
+function Get-CompanionDotNet {
     $local = Join-Path $env:USERPROFILE '.dotnet\dotnet.exe'
     if (Test-Path $local) { $env:DOTNET_ROOT = Split-Path $local -Parent; return $local }
     $command = Get-Command dotnet -ErrorAction SilentlyContinue

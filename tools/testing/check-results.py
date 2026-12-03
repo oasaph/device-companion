@@ -26,8 +26,8 @@ def main():
         raise ValueError("JUnit/JSON outcome mismatch")
     coverage = ET.parse(root / "coverage.cobertura.xml").getroot()
     packages = coverage.findall("./packages/package")
-    if not packages or any("HrebosCompanion" not in package.attrib["name"] for package in packages):
-        raise ValueError("Coverage must include only the production HrebosCompanion assembly")
+    if not packages or any("DeviceCompanion" not in package.attrib["name"] for package in packages):
+        raise ValueError("Coverage must include only the production DeviceCompanion assembly")
     lines = int(coverage.attrib["lines-valid"])
     covered = int(coverage.attrib["lines-covered"])
     if lines <= 0 or not 0 < covered <= lines:

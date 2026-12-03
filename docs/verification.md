@@ -69,7 +69,7 @@ The new regression fixture uses the two distinct API path shapes. The verifier p
 
 ## Running verification deliberately
 
-Run these from the repository root with the SDK selected by [`global.json`](../global.json). `HrebosVerify` is an executable regression runner, **not** a `dotnet test` adapter. Build setup is covered by [Development](development.md).
+Run these from the repository root with the SDK selected by [`global.json`](../global.json). `DeviceCompanionVerify` is an executable regression runner, **not** a `dotnet test` adapter. Build setup is covered by [Development](development.md).
 
 ### Windows
 
@@ -99,7 +99,7 @@ bash verify-linux.sh --live-read
 bash verify-linux.sh --hardware-roundtrip
 ```
 
-[`verify-linux.sh`](../verify-linux.sh) builds the Linux verifier before running it. Set `HREBOS_DOTNET` to the intended SDK executable if necessary. These are reproduction instructions, **not commands recorded as passing on native Linux**.
+[`verify-linux.sh`](../verify-linux.sh) builds the Linux verifier before running it. Set `DEVICE_DOTNET` to the intended SDK executable if necessary. These are reproduction instructions, **not commands recorded as passing on native Linux**.
 
 Close competing device tools and release the companion's live reader before a separate hardware verifier session. Run as a normal user, not root. Do not use a hardware-write option merely to check installation. A successful settings roundtrip requires complete readback before restoration; uncertainty must stop the experiment, not trigger blind retries or rollback. Preserve the pre-write backup and investigate the reported state.
 
@@ -216,6 +216,65 @@ Legacy data files stayed hash-identical; migrated settings/backups matched, hist
 Published-build screenshots at **1060px and 460px** verified that the report-driven grid filled the visualization container rather than a fixed **280×360** inset. Artwork stayed centered, scaled down only when necessary and did not enlarge with the floor. Counters/controls remained outside it; movement and animation-consent behavior were unchanged by that layout pass.
 
 After Linux platform extraction, a live Windows receiver read succeeded, all seven deployed Windows pages opened, and the tester surface was visually inspected. The cross-build, replay and packaging results—and the blocked native Linux checks—are recorded [above](#linux-implementation-and-packaging).
+
+## Device Companion 2.0.0 licensing and rename (2026-12-03)
+
+The project became **Device Companion** at version **2.0.0**, licensed **AGPL-3.0-only** with a DCO
+contribution policy. First-party code, build identity, packaging, data/startup migration and
+maintained documentation were renamed together; the Hrebos Osiris IF-603 remains the only supported
+device, and `If603Definition.Id` stays `hrebos.osiris-if603` because battery history is keyed by it.
+The MSI keeps UpgradeCode `DA74964F-CE98-4466-9C67-27923EBC3CA6` so 2.0.0 replaces an installed
+Hrebos Companion 1.x.
+
+| Check | Command | Result |
+| --- | --- | --- |
+| Regression suite | `./verify.ps1` | 242 results, 0 failed |
+| Coverage gate | `./verify.ps1 -Coverage` then `python tools/testing/check-results.py artifacts/test-results/Windows --minimum-line 90` | 4027/4320 production lines (93.22%), 3306/3874 branches (85.34%); gate passes |
+| Windows build and deployment | `./build.ps1` | Success, 0 warnings/0 errors; `bin\DeviceCompanion.exe` deployed; predecessor binaries retired from `bin/` |
+| Locked restores | `dotnet restore tests/DeviceCompanionVerify/DeviceCompanionVerify.csproj -p:DevicePlatform=Windows|Linux --locked-mode` | Both accepted the renamed project keys |
+| MSI build | `pwsh -NoProfile -File tools/windows/package.ps1 -Version 2.0.0` | `DeviceCompanion-2.0.0-win-x64.msi`, 49,503,902 bytes, 302 payload files, SHA-256 `c47b160ca1ac28b3f08047fac0a3cbb5098c8c3a8ab9cc18c4bde4a5f083d741` |
+| Source archive (Windows) | same command | `DeviceCompanion-2.0.0-source.zip`, 216 entries, 696,892 bytes; contains `LICENSE`, `THIRD-PARTY-NOTICES.md`, `SOURCE.md`, `CONTRIBUTING.md`, `DCO` and `src/DeviceCompanion/DeviceCompanion.csproj`, with no `bin/` or `artifacts/` paths |
+| MSI install/repair/uninstall | `pwsh -NoProfile -File tools/windows/verify-package.ps1 -Msi artifacts/packages/DeviceCompanion-2.0.0-win-x64.msi` | Install exit 0; 302 installed file hashes plus installed `LICENSE`, `THIRD-PARTY-NOTICES.md`, `SOURCE.md` and Start menu target verified; repair after deleting `DeviceCompanion.dll`; payload re-verified; uninstall removed program files and shortcut and left the product state at -1 |
+| Linux cross-build | `bash build-linux.sh` | Success, 0 warnings/0 errors; `artifacts/publish/linux-x64/DeviceCompanion/DeviceCompanion` |
+| Linux packaging | `bash tools/linux/package.sh 2.0.0` | `DeviceCompanion-2.0.0-linux-x64.tar.gz` (44,850,728 bytes) with app, launcher, udev rules, icon and the three legal/source files; `DeviceCompanion-2.0.0-source.tar.gz` validated for the same six required paths |
+| DCO fixtures | `python tools/testing/test_check_dco.py` | 6 cases pass, including a missing sign-off and a skipped merge commit |
+| DCO gate | `python tools/testing/check-dco.py --base <sha>` | 0 commits flagged at the current `HEAD` (this work is uncommitted); against the initial commit it correctly flags the three pre-policy commits by SHA and exits 1 |
+| Brand scan | `rg -n -i "hrebos|osiris" src tests packaging tools *.sln *.ps1 *.sh README.md docs --glob '!docs/UI-REVIEW.md' --glob '!docs/verification.md' --glob '!docs/CAPABILITIES.md'` | Only allowed hits: device vendor/identity lines, legacy migration identifiers/paths, and factual compatibility or disclaimer text |
+
+### Live application evidence
+
+`bin/DeviceCompanion.exe` was launched against the real desktop. Windows UI Automation reported the
+window title and sidebar heading **Device Companion**, the sidebar/Preferences copies
+“Iniciar Device Companion na bandeja ao entrar” and “Sair do Device Companion”, the visible footer
+`Dispositivos compatíveis: IF-603`, and no `Hrebos Companion` or `Osiris` product identity. The support
+report's `Application` field is `AppIdentity.Name`, now `Device Companion`. The application exited
+through its own Preferences action (process count 0).
+
+On first launch it copied the existing `%LOCALAPPDATA%\HrebosCompanion` settings/history into
+`%LOCALAPPDATA%\DeviceCompanion`, wrote `.legacy-migration-complete`, and left the original folder
+untouched. The installer did not change app-managed startup: the pre-existing `HrebosCompanion` Run
+value remained and no `DeviceCompanion` value was written.
+
+`docs/images/input-tester.png` was replaced with a new 1060×800 capture of the Input tester page
+showing that sidebar and footer. The interactive session was locked, so `CopyFromScreen` returned the
+lock screen; the window was captured with `PrintWindow(PW_RENDERFULLCONTENT)` instead, and the image
+was inspected after capture.
+
+### Limits of this run
+
+- The upgrader path was not exercised: `-PreviousMsi artifacts/packages/HrebosCompanion-1.1.0-win-x64.msi`
+  was intentionally skipped because it would rewrite the developer's real installed 1.1.0 product and
+  no clean Windows test account was available. Upgrade continuity and leftover-free removal therefore
+  remain **unverified**; only the retained UpgradeCode and the verifier's predecessor-footprint
+  assertion cover it statically.
+- No native Linux execution, package installation, autostart migration or device access was tested;
+  only the cross-build and archive contents are recorded.
+- The 2.0.0 change is uncommitted in this workspace, so no commit carries a DCO sign-off yet. Existing
+  history predates the policy and is not retroactively signed.
+- `pwsh` was required for the packaging scripts on this host: Windows PowerShell 5.1 resolved a
+  PowerShell 7 `Microsoft.PowerShell.Utility` module from `PSModulePath` and lost `Get-FileHash`. The
+  Linux packaging scripts need GNU tar, which the host's default `tar` was not; they were run with
+  GNU tar 1.35 explicitly.
 
 ## Remaining validation gaps
 

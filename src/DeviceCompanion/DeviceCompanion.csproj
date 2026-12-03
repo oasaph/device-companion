@@ -1,0 +1,36 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework Condition="'$(DevicePlatform)' == 'Windows'">net10.0-windows</TargetFramework>
+    <TargetFramework Condition="'$(DevicePlatform)' == 'Linux'">net10.0</TargetFramework>
+    <RuntimeIdentifier Condition="'$(DevicePlatform)' == 'Windows'">win-x64</RuntimeIdentifier>
+    <RuntimeIdentifier Condition="'$(DevicePlatform)' == 'Linux'">linux-x64</RuntimeIdentifier>
+    <UseWindowsForms Condition="'$(DevicePlatform)' == 'Windows'">true</UseWindowsForms>
+    <DefineConstants Condition="'$(DevicePlatform)' == 'Windows'">$(DefineConstants);DEVICE_WINDOWS</DefineConstants>
+    <DefineConstants Condition="'$(DevicePlatform)' == 'Linux'">$(DefineConstants);DEVICE_LINUX</DefineConstants>
+    <RootNamespace>DeviceCompanion</RootNamespace>
+    <AssemblyName>DeviceCompanion</AssemblyName>
+    <Product>Device Companion</Product>
+    <Title>Device Companion</Title>
+    <Copyright>Copyright (C) 2026 Device Companion contributors</Copyright>
+    <ApplicationIcon>../../assets/device-companion.ico</ApplicationIcon>
+    <NuGetLockFilePath>packages.$(DevicePlatform).lock.json</NuGetLockFilePath>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Remove="Platform/Linux/**/*.cs" Condition="'$(DevicePlatform)' == 'Windows'" />
+    <Compile Remove="Platform/Windows/**/*.cs" Condition="'$(DevicePlatform)' == 'Linux'" />
+    <PackageReference Include="Avalonia" Version="12.2.1" />
+    <PackageReference Include="Avalonia.Desktop" Version="12.2.1" />
+    <PackageReference Include="Avalonia.Themes.Fluent" Version="12.2.1" />
+    <EmbeddedResource Include="../../assets/device-companion.ico" LogicalName="DeviceCompanion.Icon" />
+    <EmbeddedResource Include="Localization/*.json" LogicalName="DeviceCompanion.Localization.%(Filename)%(Extension)">
+      <WithCulture>false</WithCulture>
+    </EmbeddedResource>
+    <AssemblyAttribute Include="System.Runtime.CompilerServices.InternalsVisibleToAttribute">
+      <_Parameter1>DeviceCompanionVerify</_Parameter1>
+    </AssemblyAttribute>
+    <AssemblyAttribute Include="System.Runtime.CompilerServices.InternalsVisibleToAttribute">
+      <_Parameter1>PassiveCapture</_Parameter1>
+    </AssemblyAttribute>
+  </ItemGroup>
+</Project>

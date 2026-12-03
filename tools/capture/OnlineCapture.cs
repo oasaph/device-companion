@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 using System;
 using System.Diagnostics;
 using System.Drawing;
@@ -6,7 +7,7 @@ using System.Runtime.InteropServices;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Forms;
-using Hrebos;
+using DeviceCompanion;
 internal sealed class OnlineCapture:Form
 {
     readonly Label prompt=new Label(),status=new Label();
@@ -32,7 +33,7 @@ internal sealed class OnlineCapture:Form
         log.WriteLine("# "+DateTime.UtcNow.ToString("o")+"; source-backed ED online query + verified30 battery query only; no configuration writes");
         log.WriteLine("# Physical state inferred from timed prompts, not independently sensed. Timeout closes handle and waits3s before reopening; no sequence IDs on wire.");
         log.WriteLine("elapsed_ms\tkind\tphase\tdata");log.Flush();
-        Text="Hrebos Companion - Online status test";Size=new Size(940,480);StartPosition=FormStartPosition.CenterScreen;TopMost=true;Font=new Font("Segoe UI",12);BackColor=Color.FromArgb(243,246,250);
+        Text="Device Companion - Online status test";Size=new Size(940,480);StartPosition=FormStartPosition.CenterScreen;TopMost=true;Font=new Font("Segoe UI",12);BackColor=Color.FromArgb(243,246,250);
         var title=new Label{Text="Mouse online-status discovery",Dock=DockStyle.Top,Height=65,Padding=new Padding(20,15,0,0),Font=new Font("Segoe UI",23,FontStyle.Bold)};
         prompt.Dock=DockStyle.Top;prompt.Height=160;prompt.Padding=new Padding(20,12,10,0);prompt.Font=new Font("Segoe UI",17);prompt.Text="Leave the mouse ON, off its dock, with the receiver connected.\r\nClick Start when ready. The test runs automatically for 80 seconds.\r\nUse only the mouse's power switch when prompted.";
         status.Dock=DockStyle.Top;status.Height=85;status.Padding=new Padding(20,10,0,0);status.Text="20s ON → 30s OFF → 30s ON. No keyboard/mouse activity recording.";

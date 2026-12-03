@@ -2,7 +2,7 @@
 set -euo pipefail
 cd "$(dirname "$(readlink -f "$0")")"
 export DOTNET_CLI_TELEMETRY_OPTOUT=1 DOTNET_GENERATE_ASPNET_CERTIFICATE=false
-dotnet="${HREBOS_DOTNET:-dotnet}"
+dotnet="${DEVICE_DOTNET:-dotnet}"
 args=()
 coverage=false
 hardware=false
@@ -29,8 +29,8 @@ mkdir -p "$results"
 rm -f -- "$results/results.json" "$results/results.junit.xml" "$results/coverage.cobertura.xml"
 args+=(--results "$results")
 "$dotnet" --version
-"$dotnet" build tests/HrebosVerify/HrebosVerify.csproj -p:HrebosPlatform=Linux -c Release --nologo
-verifier=artifacts/bin/Linux/HrebosVerify/Release/net10.0/linux-x64/HrebosVerify.dll
+"$dotnet" build tests/DeviceCompanionVerify/DeviceCompanionVerify.csproj -p:DevicePlatform=Linux -c Release --nologo
+verifier=artifacts/bin/Linux/DeviceCompanionVerify/Release/net10.0/linux-x64/DeviceCompanionVerify.dll
 if $coverage; then
   "$dotnet" tool restore
   "$dotnet" tool run dotnet-coverage -- collect --settings tests/coverage.config --output-format cobertura --output "$results/coverage.cobertura.xml" "$dotnet" "$verifier" "${args[@]}"

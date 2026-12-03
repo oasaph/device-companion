@@ -60,7 +60,7 @@ foreach ($size in @(16,24,32,48,64,128,256)) {
         $stream.Dispose(); $wheel.Dispose(); $recess.Dispose(); $line.Dispose(); $edge.Dispose(); $fill.Dispose(); $roller.Dispose(); $channel.Dispose(); $body.Dispose(); $graphics.Dispose(); $bitmap.Dispose()
     }
 }
-$file = [IO.File]::Create((Join-Path $directory 'osiris.ico'))
+$file = [IO.File]::Create((Join-Path $directory 'device-companion.ico'))
 $writer = New-Object IO.BinaryWriter $file
 try {
     $writer.Write([uint16]0); $writer.Write([uint16]1); $writer.Write([uint16]$images.Count)
@@ -76,4 +76,4 @@ try {
     }
     foreach ($image in $images) { $writer.Write([byte[]]$image) }
 } finally { $writer.Dispose(); $file.Dispose() }
-Write-Output 'Generated assets\osiris.ico (16–256 px)'
+Write-Output 'Generated assets\device-companion.ico (16–256 px)'

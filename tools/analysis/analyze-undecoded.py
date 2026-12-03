@@ -25,7 +25,9 @@ for name in ['discovery-reads.json','discovery-keys-variant.json','mouse-evidenc
     for q in obj.get('queries',[obj]):
         value=q.get('response_payload',q.get('response_windows_buffer'))
         if value: add(name,q.get('name','query'),value)
-backups=Path(os.environ['LOCALAPPDATA'])/'HrebosCompanion'/'backups'
+backups=Path(os.environ['LOCALAPPDATA'])/'DeviceCompanion'/'backups'
+# Predecessor backups stay readable until the migration copies them into the new root.
+if not backups.is_dir(): backups=Path(os.environ['LOCALAPPDATA'])/'HrebosCompanion'/'backups'
 for path in sorted(backups.glob('*.txt')):
     for line in path.read_text(encoding='utf-8-sig').splitlines():
         if line.startswith('Payload: '): add('backup:'+path.name,'Payload',line[9:])

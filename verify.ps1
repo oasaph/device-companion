@@ -1,7 +1,7 @@
 param([switch]$LiveRead, [switch]$HardwareRoundtrip, [ValidateSet('Debug', 'Release')][string]$Configuration = 'Release', [switch]$NoBuild, [switch]$Coverage, [string]$ResultsDirectory)
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'tools\build\sdk.ps1')
-$dotnet = Get-HrebosDotNet
+$dotnet = Get-CompanionDotNet
 if ($Coverage -and ($LiveRead -or $HardwareRoundtrip)) { throw 'Coverage runs are nonhardware only.' }
 if (!$ResultsDirectory) { $ResultsDirectory = Join-Path $PSScriptRoot 'artifacts/test-results/Windows' }
 $ResultsDirectory = [IO.Path]::GetFullPath($ResultsDirectory)
@@ -13,7 +13,7 @@ foreach ($name in @('results.json', 'results.junit.xml', 'coverage.cobertura.xml
 if (!$NoBuild) {
     Push-Location $PSScriptRoot
     try {
-        & $dotnet build tests/HrebosVerify/HrebosVerify.csproj -p:HrebosPlatform=Windows --configuration $Configuration --nologo
+        & $dotnet build tests/DeviceCompanionVerify/DeviceCompanionVerify.csproj -p:DevicePlatform=Windows --configuration $Configuration --nologo
         if ($LASTEXITCODE -ne 0) { throw "Verification build failed ($LASTEXITCODE)." }
     } finally { Pop-Location }
 }
@@ -24,7 +24,7 @@ if ($HardwareRoundtrip) {
     if ($answer -cne 'APPLY') { throw 'Hardware test cancelled.' }
     $arguments += '--hardware-roundtrip'
 }
-$verifier = Join-Path $PSScriptRoot "artifacts\bin\Windows\HrebosVerify\$Configuration\net10.0-windows\win-x64\HrebosVerify.exe"
+$verifier = Join-Path $PSScriptRoot "artifacts\bin\Windows\DeviceCompanionVerify\$Configuration\net10.0-windows\win-x64\DeviceCompanionVerify.exe"
 if ($Coverage) {
     Push-Location $PSScriptRoot
     try {

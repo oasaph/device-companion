@@ -1,4 +1,4 @@
-# Hrebos Companion documentation
+# Device Companion documentation
 
 [Project overview](../README.md)
 
@@ -13,7 +13,7 @@ Start with the task you want to complete. User instructions describe the current
 | Resolve missing readings, disabled Apply or access errors | [Troubleshooting](user-guide.md#troubleshoot-a-connection) |
 | Understand what has actually been tested | [Verification status](verification.md) |
 
-Only the Osiris IF-603 is registered. Linux is experimental and has not passed native runtime/physical-device verification. Hardware settings writes remain experimental on both platforms.
+Only the Hrebos Osiris IF-603 is registered. Linux is experimental and has not passed native runtime/physical-device verification. Hardware settings writes remain experimental on both platforms.
 
 ## Build and extend
 

@@ -1,0 +1,13 @@
+# Hrebos IF-603: configuration HID and mouse input only.
+# Match USB-device and USB-interface ancestors in separate rules.
+ACTION!="add|change", GOTO="device_end"
+SUBSYSTEM!="hidraw|input", GOTO="device_end"
+ENV{DEVICE_VENDOR}="", ENV{DEVICE_INTERFACE}=""
+ATTRS{idVendor}=="a8a4", ATTRS{idProduct}=="2255", ENV{DEVICE_VENDOR}="1"
+ATTRS{idVendor}=="a8a5", ATTRS{idProduct}=="2255", ENV{DEVICE_VENDOR}="1"
+ENV{DEVICE_VENDOR}!="1", GOTO="device_end"
+ATTRS{bInterfaceNumber}=="02", ENV{DEVICE_INTERFACE}="02"
+ATTRS{bInterfaceNumber}=="00", ENV{DEVICE_INTERFACE}="00"
+SUBSYSTEM=="hidraw", KERNEL=="hidraw*", ENV{DEVICE_INTERFACE}=="02", TAG+="uaccess"
+SUBSYSTEM=="input", KERNEL=="event*", ENV{DEVICE_INTERFACE}=="00", ENV{ID_INPUT_MOUSE}=="1", TAG+="uaccess"
+LABEL="device_end"

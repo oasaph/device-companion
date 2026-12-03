@@ -27,13 +27,21 @@ jobs:
       DOTNET_GENERATE_ASPNET_CERTIFICATE: 'false'
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-dotnet@v4
         with:
           global-json-file: global.json
+      - name: Check DCO
+        if: github.event_name == 'pull_request' || (github.event_name == 'push' && github.event.before != '0000000000000000000000000000000000000000')
+        shell: bash
+        run: python tools/testing/check-dco.py --base "${{ github.event.pull_request.base.sha || github.event.before }}"
       - name: Validate coverage gate behavior
         run: python tools/testing/test_check_results.py
+      - name: Validate DCO enforcement
+        run: python tools/testing/test_check_dco.py
       - name: Restore locked dependencies
-        run: dotnet restore tests/HrebosVerify/HrebosVerify.csproj -p:HrebosPlatform=${{ matrix.platform }} --locked-mode
+        run: dotnet restore tests/DeviceCompanionVerify/DeviceCompanionVerify.csproj -p:DevicePlatform=${{ matrix.platform }} --locked-mode
       - name: Windows regression and coverage
         if: runner.os == 'Windows'
         shell: pwsh
@@ -56,15 +64,17 @@ jobs:
       - name: Build Windows MSI
         if: runner.os == 'Windows'
         shell: pwsh
-        run: ./tools/windows/package.ps1 -Version 1.0.0
+        run: ./tools/windows/package.ps1 -Version 2.0.0
       - name: Verify MSI install repair and removal
         if: runner.os == 'Windows'
         shell: pwsh
-        run: ./tools/windows/verify-package.ps1 -Msi artifacts/packages/HrebosCompanion-1.0.0-win-x64.msi
+        run: ./tools/windows/verify-package.ps1 -Msi artifacts/packages/DeviceCompanion-2.0.0-win-x64.msi
       - name: Retain Windows installer
         if: runner.os == 'Windows'
         uses: actions/upload-artifact@v4
         with:
-          name: HrebosCompanion-win-x64-installer
-          path: artifacts/packages/HrebosCompanion-1.0.0-win-x64.msi*
+          name: DeviceCompanion-win-x64-installer
+          path: |
+            artifacts/packages/DeviceCompanion-2.0.0-win-x64.msi*
+            artifacts/packages/DeviceCompanion-2.0.0-source.zip
           if-no-files-found: error

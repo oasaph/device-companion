@@ -10,6 +10,6 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="..\BatteryCapture.cs" Link="BatteryCapture.cs" />
-    <ProjectReference Include="..\..\..\src\HrebosCompanion\HrebosCompanion.csproj" AdditionalProperties="HrebosPlatform=Windows" />
+    <ProjectReference Include="..\..\..\src\DeviceCompanion\DeviceCompanion.csproj" AdditionalProperties="DevicePlatform=Windows" />
   </ItemGroup>
 </Project>

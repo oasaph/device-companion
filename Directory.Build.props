@@ -1,18 +1,18 @@
 <Project>
   <PropertyGroup>
-    <HrebosPlatform Condition="'$(HrebosPlatform)' == '' and $([MSBuild]::IsOSPlatform('Windows'))">Windows</HrebosPlatform>
-    <HrebosPlatform Condition="'$(HrebosPlatform)' == ''">Linux</HrebosPlatform>
+    <DevicePlatform Condition="'$(DevicePlatform)' == '' and $([MSBuild]::IsOSPlatform('Windows'))">Windows</DevicePlatform>
+    <DevicePlatform Condition="'$(DevicePlatform)' == ''">Linux</DevicePlatform>
     <PlatformTarget>x64</PlatformTarget>
     <LangVersion>latest</LangVersion>
     <ImplicitUsings>disable</ImplicitUsings>
     <Nullable>disable</Nullable>
     <Deterministic>true</Deterministic>
     <WarningLevel>4</WarningLevel>
-    <BaseOutputPath>$(MSBuildThisFileDirectory)artifacts/bin/$(HrebosPlatform)/$(MSBuildProjectName)/</BaseOutputPath>
-    <BaseIntermediateOutputPath>$(MSBuildThisFileDirectory)artifacts/obj/$(HrebosPlatform)/$(MSBuildProjectName)/</BaseIntermediateOutputPath>
+    <BaseOutputPath>$(MSBuildThisFileDirectory)artifacts/bin/$(DevicePlatform)/$(MSBuildProjectName)/</BaseOutputPath>
+    <BaseIntermediateOutputPath>$(MSBuildThisFileDirectory)artifacts/obj/$(DevicePlatform)/$(MSBuildProjectName)/</BaseIntermediateOutputPath>
     <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
   </PropertyGroup>
-  <Target Name="ValidateHrebosPlatform" BeforeTargets="PrepareForBuild" Condition="'$(HrebosPlatform)' != 'Windows' and '$(HrebosPlatform)' != 'Linux'">
-    <Error Text="HrebosPlatform must be Windows or Linux." />
+  <Target Name="ValidateDevicePlatform" BeforeTargets="PrepareForBuild" Condition="'$(DevicePlatform)' != 'Windows' and '$(DevicePlatform)' != 'Linux'">
+    <Error Text="DevicePlatform must be Windows or Linux." />
   </Target>
 </Project>

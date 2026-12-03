@@ -1,6 +1,6 @@
 # Development
 
-Build, verify and investigate Hrebos Companion from source. For application usage, start with the [project README](../README.md). The [documentation index](README.md) links the other guides; [architecture](architecture.md) explains the code boundaries and [verification](verification.md) distinguishes recorded results from unverified behavior.
+Build, verify and investigate Device Companion from source. For application usage, start with the [project README](../README.md). The [documentation index](README.md) links the other guides; [architecture](architecture.md) explains the code boundaries and [verification](verification.md) distinguishes recorded results from unverified behavior.
 
 All command blocks below assume the **repository root** is the working directory. They are instructions, not a claim that the commands have been run on your machine.
 
@@ -9,9 +9,9 @@ All command blocks below assume the **repository root** is the working directory
 - Install the .NET SDK selected by [`global.json`](../global.json): **10.0.404**, with `latestPatch` roll-forward and prerelease SDKs disabled.
 - Use an x64 Windows or Linux environment. The application uses Avalonia **12.2.1**. Windows targets `net10.0-windows`; Linux targets `net10.0`.
 - Allow NuGet access for package restoration. [`NuGet.Config`](../NuGet.Config) defines the package source. App/verifier dependencies use `packages.Windows.lock.json` and `packages.Linux.lock.json` to prevent cross-platform restore races; Windows-only capture projects retain `packages.lock.json`. Commit intentional lockfile changes with dependency updates.
-- Use a .NET 10-capable IDE if opening [`HrebosCompanion.sln`](../HrebosCompanion.sln). On Linux, use the project-specific scripts rather than building the solution's Windows-only capture tools.
+- Use a .NET 10-capable IDE if opening [`DeviceCompanion.sln`](../DeviceCompanion.sln). On Linux, use the project-specific scripts rather than building the solution's Windows-only capture tools.
 
-Windows wrappers resolve `%USERPROFILE%\.dotnet\dotnet.exe` first, then `dotnet` on `PATH`, through [`tools/build/sdk.ps1`](../tools/build/sdk.ps1). When the local executable is selected, the resolver also sets `DOTNET_ROOT`. Linux wrappers use the executable in `HREBOS_DOTNET`, or `dotnet` on `PATH` when unset. The wrappers disable .NET CLI telemetry and ASP.NET certificate generation; they do not install the SDK or change the machine-wide `PATH`.
+Windows wrappers resolve `%USERPROFILE%\.dotnet\dotnet.exe` first, then `dotnet` on `PATH`, through [`tools/build/sdk.ps1`](../tools/build/sdk.ps1). When the local executable is selected, the resolver also sets `DOTNET_ROOT`. Linux wrappers use the executable in `DEVICE_DOTNET`, or `dotnet` on `PATH` when unset. The wrappers disable .NET CLI telemetry and ASP.NET certificate generation; they do not install the SDK or change the machine-wide `PATH`.
 
 Self-contained publishing includes the .NET runtime, not every operating-system library. Linux needs the distribution's [.NET runtime dependencies](https://learn.microsoft.com/en-us/dotnet/core/install/linux-rhel) and [Avalonia desktop dependencies](https://docs.avaloniaui.net/docs/deployment/linux), including libX11, libICE, libSM and fontconfig. Device discovery loads `libudev.so.1`; opening folders uses `xdg-open`. Bash, `readlink`, GNU tar and gzip are needed by the Linux build/package workflow. Python 3 is needed only for the offline analyzers.
 
@@ -30,12 +30,12 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\build.ps1 -NoDeploy
 powershell -NoProfile -ExecutionPolicy Bypass -File .\build.ps1 -Configuration Debug -NoDeploy
 ```
 
-[`build.ps1`](../build.ps1) explicitly selects `HrebosPlatform=Windows`. Without `-NoDeploy`, it publishes `HrebosCompanion`, `BatteryCapture`, `OnlineCapture` and `PassiveCapture`, then copies their complete outputs into `bin/`. Exit the deployed companion through its tray **Exit** action before deployment; the script refuses to replace the running deployed app. Closing its window alone can leave it running.
+[`build.ps1`](../build.ps1) explicitly selects `DevicePlatform=Windows`. Without `-NoDeploy`, it publishes `DeviceCompanion`, `BatteryCapture`, `OnlineCapture` and `PassiveCapture`, then copies their complete outputs into `bin/`. Exit the deployed companion through its tray **Exit** action before deployment; the script refuses to replace the running deployed app. Closing its window alone can leave it running.
 
 For a reproducible Windows dependency restore with the selected SDK on `PATH`:
 
 ```powershell
-dotnet restore HrebosCompanion.sln -p:HrebosPlatform=Windows --locked-mode
+dotnet restore DeviceCompanion.sln -p:DevicePlatform=Windows --locked-mode
 ```
 
 A locked restore is separate from the wrappers' normal implicit restore. Do not treat an ordinary build as proof that dependency resolution was locked.
@@ -43,19 +43,19 @@ A locked restore is separate from the wrappers' normal implicit restore. Do not 
 ## Build the Windows installer
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File tools/windows/package.ps1 -Version 1.0.0
+powershell -NoProfile -ExecutionPolicy Bypass -File tools/windows/package.ps1 -Version 2.0.0
 ```
 
-The script downloads WiX **5.0.2** and its matching UI extension into `artifacts/tools/` if absent (no global tool/PATH changes). It performs a locked, fresh, self-contained Release publish of the app only, then creates `artifacts/packages/HrebosCompanion-1.0.0-win-x64.msi`, a SHA-256 file and a payload manifest. Build on Windows with the SDK selected by `global.json` and NuGet access. Native WiX MSI validation remains enabled. No signing certificate is generated or trusted automatically.
+The script downloads WiX **5.0.2** and its matching UI extension into `artifacts/tools/` if absent (no global tool/PATH changes). It performs a locked, fresh, self-contained Release publish of the app only, then creates `artifacts/packages/DeviceCompanion-2.0.0-win-x64.msi`, a SHA-256 file and a payload manifest. `LICENSE`, `THIRD-PARTY-NOTICES.md` and `SOURCE.md` are copied into the payload before the file list is built, so they install with the application. The same run writes the corresponding-source archive `artifacts/packages/DeviceCompanion-2.0.0-source.zip` through [`tools/package/source-archive.ps1`](../tools/package/source-archive.ps1). Build on Windows with the SDK selected by `global.json` and NuGet access. Native WiX MSI validation remains enabled. No signing certificate is generated or trusted automatically.
 
-The MSI is per-user, x64, with a fixed installation directory and Start menu shortcut. User data, startup preferences, drivers, protocol queries and capture utilities are outside the MSI payload. Setup uses standard WiX dialogs without a fabricated project license/EULA. Exit the app before install, repair, upgrade or uninstall; automatic Restart Manager shutdown is disabled to avoid interrupting a hardware operation. Turn off app-managed startup before uninstalling.
+The MSI is per-user, x64, with a fixed installation directory and Start menu shortcut. User data, startup preferences, drivers, protocol queries and capture utilities are outside the MSI payload. Setup uses standard WiX dialogs: the AGPL text, third-party notices and source offer install as files, so there is no click-through EULA and no fabricated license agreement. Every binary release must ship the matching `DeviceCompanion-<version>-source.zip` or `DeviceCompanion-<version>-source.tar.gz`; see [SOURCE.md](../SOURCE.md). Exit the app before install, repair, upgrade or uninstall; automatic Restart Manager shutdown is disabled to avoid interrupting a hardware operation. Turn off app-managed startup before uninstalling.
 
 Release versions use MSI's three numeric fields: `major.minor.build` (major/minor ≤255, build ≤65535). Increment a field for every changed release. The upgrade-family GUID is permanent; ProductCode is stable for one version and changes across versions. Higher versions replace older ones within the install transaction, with rollback; downgrades are blocked. Do not distribute different payloads under the same release version. The package is unsigned until signed with an authorized publisher certificate using your release signing process.
 
 In a clean Windows test account (the script refuses an existing install directory or shortcut):
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File tools/windows/verify-package.ps1 -Msi artifacts/packages/HrebosCompanion-1.0.0-win-x64.msi
+powershell -NoProfile -ExecutionPolicy Bypass -File tools/windows/verify-package.ps1 -Msi artifacts/packages/DeviceCompanion-2.0.0-win-x64.msi
 # Optional upgrade/downgrade checks: also pass -PreviousMsi <older-version.msi>.
 ```
 
@@ -65,21 +65,21 @@ This installs, hashes every payload file, checks the Start menu target, deletes 
 
 ```bash
 # If needed, select an installed SDK executable for this shell.
-# export HREBOS_DOTNET="$HOME/.local/share/hrebos-build/dotnet/dotnet"
-# export DOTNET_ROOT="$HOME/.local/share/hrebos-build/dotnet"
+# export DEVICE_DOTNET="$HOME/.local/share/device-build/dotnet/dotnet"
+# export DOTNET_ROOT="$HOME/.local/share/device-build/dotnet"
 
 bash build-linux.sh
-bash tools/linux/package.sh
+bash tools/linux/package.sh 2.0.0
 ```
 
 [`build-linux.sh`](../build-linux.sh) builds the verifier project and its application reference in Release, then publishes the app as self-contained `linux-x64`, with trimming and single-file publishing disabled. It does not build the capture projects or overwrite Windows `bin/`.
 
-[`tools/linux/package.sh`](../tools/linux/package.sh) packages an existing publish directory; it does not rebuild. The archive includes the app folder, desktop/icon assets, user installer and narrowly scoped device-access installer/rules. Keep the complete app folder together when distributing either platform. Installation and permissions belong in [getting started](getting-started.md), not in build automation: do not run the GUI as root or silently grant device access during a build.
+[`tools/linux/package.sh`](../tools/linux/package.sh) requires a version argument and packages an existing publish directory; it does not rebuild. The archive includes the app folder, desktop/icon assets, user installer, narrowly scoped device-access installer/rules and the installed `LICENSE`, `THIRD-PARTY-NOTICES.md` and `SOURCE.md`; it then writes the corresponding-source archive `artifacts/packages/DeviceCompanion-<version>-source.tar.gz` through [`tools/package/source-archive.sh`](../tools/package/source-archive.sh). Keep the complete app folder together when distributing either platform. Installation and permissions belong in [getting started](getting-started.md), not in build automation: do not run the GUI as root or silently grant device access during a build.
 
 For locked restoration of the Linux verifier and its project reference, with the selected SDK on `PATH`:
 
 ```bash
-dotnet restore tests/HrebosVerify/HrebosVerify.csproj -p:HrebosPlatform=Linux --locked-mode
+dotnet restore tests/DeviceCompanionVerify/DeviceCompanionVerify.csproj -p:DevicePlatform=Linux --locked-mode
 ```
 
 ## Find build outputs
@@ -90,19 +90,20 @@ dotnet restore tests/HrebosVerify/HrebosVerify.csproj -p:HrebosPlatform=Linux --
 | --- | --- |
 | Build outputs | `artifacts/bin/<Windows-or-Linux>/<project>/<configuration>/<framework>/<runtime>/` |
 | Intermediate outputs | `artifacts/obj/<Windows-or-Linux>/<project>/` |
-| Windows published app | `artifacts/publish/HrebosCompanion/` |
+| Windows published app | `artifacts/publish/DeviceCompanion/` |
 | Windows published capture utilities | `artifacts/publish/BatteryCapture/`, `OnlineCapture/`, `PassiveCapture/` |
-| Windows deployed app | `bin/HrebosCompanion.exe` |
-| Windows Release verifier | `artifacts/bin/Windows/HrebosVerify/Release/net10.0-windows/win-x64/HrebosVerify.exe` |
-| Linux published executable | `artifacts/publish/linux-x64/HrebosCompanion/HrebosCompanion` |
-| Linux Release verifier | `artifacts/bin/Linux/HrebosVerify/Release/net10.0/linux-x64/HrebosVerify.dll` |
-| Linux tar bundle | `artifacts/packages/HrebosCompanion-linux-x64.tar.gz` |
+| Windows deployed app | `bin/DeviceCompanion.exe` |
+| Windows Release verifier | `artifacts/bin/Windows/DeviceCompanionVerify/Release/net10.0-windows/win-x64/DeviceCompanionVerify.exe` |
+| Linux published executable | `artifacts/publish/linux-x64/DeviceCompanion/DeviceCompanion` |
+| Linux Release verifier | `artifacts/bin/Linux/DeviceCompanionVerify/Release/net10.0/linux-x64/DeviceCompanionVerify.dll` |
+| Linux tar bundle | `artifacts/packages/DeviceCompanion-<version>-linux-x64.tar.gz` |
+| Corresponding source | `artifacts/packages/DeviceCompanion-<version>-source.zip` or `.tar.gz` |
 
-`artifacts/` and `bin/` are generated outputs, not durable documentation assets. The shared application lives in `src/HrebosCompanion`, and its verifier in `tests/HrebosVerify`. Device-specific implementations belong under `src/HrebosCompanion/Devices/<model>/`; shared UI and platform services do not. Code uses the `Hrebos` namespace and localization resources use `Hrebos.Localization.*`. The Osiris device name and legacy installation/data migration identifiers remain unchanged.
+`artifacts/` and `bin/` are generated outputs, not durable documentation assets. The shared application lives in `src/DeviceCompanion`, and its verifier in `tests/DeviceCompanionVerify`. Device-specific implementations belong under `src/DeviceCompanion/Devices/<model>/`; shared UI and platform services do not. Code uses the `DeviceCompanion` namespace and localization resources use `DeviceCompanion.Localization.*`. Only the physical device identity (`If603Definition.Id` persisted in battery history, `Manufacturer`), the OS-level data/startup migration identifiers and the previous `HrebosCompanion` install paths keep that name; they are compatibility facts, not the project identity.
 
-The directory cleanup updated solution/project references, build and verification scripts, CI and maintained documentation together. Windows solution build (including capture utilities) and Linux app/verifier cross-build passed with zero warnings/errors. The relocated Windows verifier passed 230 results; its production line coverage was 92.52%, above the 90% gate. All 159 local documentation link targets resolved. This cleanup did not deploy binaries, change device protocols or remove legacy installation/data migration support.
+Historical note before the 2.0.0 rename: the directory cleanup updated solution/project references, build and verification scripts, CI and maintained documentation together. Windows solution build (including capture utilities) and Linux app/verifier cross-build passed with zero warnings/errors. The relocated Windows verifier passed 230 results; its production line coverage was 92.52%, above the 90% gate. All 159 local documentation link targets resolved. This cleanup did not deploy binaries, change device protocols or remove legacy installation/data migration support.
 
-The subsequent namespace cutover renamed application/test declarations, capture-tool imports, PowerShell type references and localization resource logical names to `Hrebos`, without compatibility aliases. Windows solution and Linux cross-build passed with zero warnings/errors; 230 regression results passed and the Windows line-coverage gate remained above 90% (92.88%). Existing JSON data, Osiris device naming, legacy data-directory migration and startup ownership identifiers were retained. The four root build/verify wrappers remain the supported entry points; republish the complete application/capture binaries before using the updated discovery script with a deployed build.
+Historical note: the earlier namespace cutover renamed application/test declarations, capture-tool imports, PowerShell type references and localization resource logical names to the then-current product namespace without compatibility aliases. Windows solution and Linux cross-build passed with zero warnings/errors; 230 regression results passed and the Windows line-coverage gate remained above 90% (92.88%). Persisted JSON data, the device's vendor naming, data-directory migration and startup ownership identifiers were retained. The 2.0.0 rename superseded that namespace and product identity; see [verification](verification.md). The four root build/verify wrappers remain the supported entry points; republish the complete application/capture binaries before using the updated discovery script with a deployed build.
 
 ### Remove regenerable build outputs
 
@@ -118,7 +119,7 @@ The target-runtime cleanup removed old unscoped/Osiris builds, temporary smoke-p
 
 ## Run regressions without a mouse
 
-`HrebosVerify` is an **executable regression runner**, not a `dotnet test` adapter. Its friend-assembly access lets tests use production internals without recompiling production source or making those internals public.
+`DeviceCompanionVerify` is an **executable regression runner**, not a `dotnet test` adapter. Its friend-assembly access lets tests use production internals without recompiling production source or making those internals public.
 
 ```powershell
 # Build and run the Windows verifier without device reads or settings writes.
@@ -135,7 +136,7 @@ bash verify-linux.sh
 
 Windows `verify.ps1` accepts `-Configuration Debug` or `Release` and `-NoBuild`. Linux `verify-linux.sh` always builds Release; it has no `--no-build` option. The default suites cover protocol/state logic, scripted transports, localization, history and platform-specific cases without requiring a physical mouse. They can exercise local filesystem and platform services; “nonhardware” does not mean “no operating-system effects.”
 
-Add regression cases under [`tests/HrebosVerify/`](../tests/HrebosVerify/) and register new suites in [`Verify.cs`](../tests/HrebosVerify/Verify.cs). Keep portable parser/state cases available to both targets. Use [`ScriptedHidTransport.cs`](../tests/HrebosVerify/ScriptedHidTransport.cs) to exercise the real device driver with explicit report sequences; distinguish captured packets from synthesized fault cases. A passing scripted exchange is not a physical hardware result.
+Add regression cases under [`tests/DeviceCompanionVerify/`](../tests/DeviceCompanionVerify/) and register new suites in [`Verify.cs`](../tests/DeviceCompanionVerify/Verify.cs). Keep portable parser/state cases available to both targets. Use [`ScriptedHidTransport.cs`](../tests/DeviceCompanionVerify/ScriptedHidTransport.cs) to exercise the real device driver with explicit report sequences; distinguish captured packets from synthesized fault cases. A passing scripted exchange is not a physical hardware result.
 
 ### Structured results and managed coverage
 
@@ -149,7 +150,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\verify.ps1 -Coverage
 bash verify-linux.sh --coverage
 ```
 
-Coverage restores the repository-pinned local `dotnet-coverage` tool and produces `coverage.cobertura.xml`. Only the production `HrebosCompanion` assembly is included; tests and third-party assemblies are excluded. Neither UI code nor difficult native wrappers are excluded to inflate the result. Coverage cannot be combined with live-read/hardware-write options. Override the result directory with `-ResultsDirectory` on Windows or `--results` on Linux.
+Coverage restores the repository-pinned local `dotnet-coverage` tool and produces `coverage.cobertura.xml`. Only the production `DeviceCompanion` assembly is included; tests and third-party assemblies are excluded. Neither UI code nor difficult native wrappers are excluded to inflate the result. Coverage cannot be combined with live-read/hardware-write options. Override the result directory with `-ResultsDirectory` on Windows or `--results` on Linux.
 
 The [CI workflow](../.github/workflows/verify.yml) restores locked dependencies, runs separate Windows and Ubuntu jobs, checks reports, and retains artifacts even on failure. Windows requires **90% production line coverage**; branch coverage is reported separately. Linux reports coverage without a percentage floor until a native run establishes its distinct platform baseline. Ubuntu verification is not RHEL/WSLg certification. A configured workflow is not evidence of a successful remote run.
 
@@ -204,7 +205,7 @@ Pause **Live updates** in Preferences (or exit the companion) before starting a 
 | `bin/OnlineCapture.exe` — [`OnlineCapture.cs`](../tools/capture/OnlineCapture.cs) | Fixed ED online and battery queries during prompted power-off/on phases. A timeout is not proof that the mouse is offline. |
 | [`discovery-read.ps1`](../tools/capture/discovery-read.ps1) | Five fixed firmware/settings/battery/identifier/button-table queries; no command scanning or configuration writes. |
 
-The discovery script requires **PowerShell Core 7.6 or later running on .NET 10 or later**, not Windows PowerShell, because it loads `bin/HrebosCompanion.dll`:
+The discovery script requires **PowerShell Core 7.6 or later running on .NET 10 or later**, not Windows PowerShell, because it loads `bin/DeviceCompanion.dll`:
 
 ```powershell
 pwsh -NoProfile -File .\tools\capture\discovery-read.ps1
@@ -212,7 +213,7 @@ pwsh -NoProfile -File .\tools\capture\discovery-read.ps1
 
 **Preserve existing evidence before running discovery:** this script overwrites `research/discovery-reads.json`; it does not choose a new timestamped filename. Its responses use 64-byte payloads. The capture TSV `report_rx` rows retain a 65-byte, zero-prefixed representation for historical analyzer compatibility. Do not confuse this serialized Windows-style framing with native Linux input framing.
 
-[`If603CaptureSession`](../src/HrebosCompanion/Devices/If603/If603CaptureSession.cs) exposes only named read queries through the same backend/ownership path as the driver. Use that surface rather than reflection into private device members or adding arbitrary command bytes. Fixed read requests still transmit USB output reports; “read-only” here means no configuration mutation, not passive traffic.
+[`If603CaptureSession`](../src/DeviceCompanion/Devices/If603/If603CaptureSession.cs) exposes only named read queries through the same backend/ownership path as the driver. Use that surface rather than reflection into private device members or adding arbitrary command bytes. Fixed read requests still transmit USB output reports; “read-only” here means no configuration mutation, not passive traffic.
 
 ## Analyze saved evidence offline
 
@@ -225,27 +226,52 @@ python tools/analysis/analyze-online.py captures/online-20261202-140318.tsv
 python tools/analysis/analyze-undecoded.py
 ```
 
-The first three scripts write or replace a `.summary.json` beside the input TSV. Preserve archived summaries when you need an unchanged historical result. [`analyze-undecoded.py`](../tools/analysis/analyze-undecoded.py) reads `captures/`, discovery/vendor evidence in `research/` and local Windows backups under `%LOCALAPPDATA%/HrebosCompanion/backups`; it writes or replaces `research/undecoded-byte-evidence.json`. It currently requires `LOCALAPPDATA` and is not an XDG-aware Linux backup analyzer. Review outputs for local device/backup details before sharing them.
+The first three scripts write or replace a `.summary.json` beside the input TSV. Preserve archived summaries when you need an unchanged historical result. [`analyze-undecoded.py`](../tools/analysis/analyze-undecoded.py) reads `captures/`, discovery/vendor evidence in `research/` and local Windows backups under `%LOCALAPPDATA%/DeviceCompanion/backups`, falling back to the predecessor `%LOCALAPPDATA%/HrebosCompanion/backups` when the new folder does not exist; it writes or replaces `research/undecoded-byte-evidence.json`. It currently requires `LOCALAPPDATA` and is not an XDG-aware Linux backup analyzer. Review outputs for local device/backup details before sharing them.
 
 Keep raw evidence in `research/` and `captures/`; link it from documentation rather than moving or relabeling it. Candidate fields and related-model vendor source are not verified IF-603 behavior. See the [capability ledger](CAPABILITIES.md) and [verification record](verification.md).
 
 ## Contribute localized messages
 
-The embedded resources in [`src/HrebosCompanion/Localization/`](../src/HrebosCompanion/Localization/) are grouped by module: Core, Device, Shell, Views, Framework and the Desktop/HID/Input platform messages. Each module has `.en.json` and `.pt-BR.json` counterparts.
+The embedded resources in [`src/DeviceCompanion/Localization/`](../src/DeviceCompanion/Localization/) are grouped by module: Core, Device, Shell, Views, Framework and the Desktop/HID/Input platform messages. Each module has `.en.json` and `.pt-BR.json` counterparts.
 
 For a new or changed message:
 
 1. Add the complete message under the same key in both languages. Keep keys unique across modules; empty or duplicate messages fail resource loading.
 2. Preserve composite-format argument identities, such as `{0}` and `{1}`, in each translation. Translate whole messages instead of concatenating fragments that assume English word order.
 3. Include accessible names, errors and confirmations, not only visible labels. Keep model IDs, USB bytes, persisted enum values and machine-readable report/CSV fields invariant.
-4. Extend [`LocalizationTests.cs`](../tests/HrebosVerify/LocalizationTests.cs) when changing locale resolution or formatting behavior. The suite checks key parity, format parsing and placeholder identity as well as fallback behavior.
+4. Extend [`LocalizationTests.cs`](../tests/DeviceCompanionVerify/LocalizationTests.cs) when changing locale resolution or formatting behavior. The suite checks key parity, format parsing and placeholder identity as well as fallback behavior.
 5. Check the affected real UI in both languages, including narrow layouts and accessibility names; automated resource parity does not establish visual fit or screen-reader behavior.
 
-Adding another language also requires updating loading/selection in [`L.cs`](../src/HrebosCompanion/Localization/L.cs), persisted-language validation in [`InputProfiles.cs`](../src/HrebosCompanion/InputProfiles.cs), Preferences options in [`MainWindow.Preferences.cs`](../src/HrebosCompanion/MainWindow.Preferences.cs), and corresponding tests. Supplying another JSON file alone does not expose a new language. Preserve System language's display-language fallback and operating-system number/date formatting; explicit choices apply their own formatting culture at restart.
+Adding another language also requires updating loading/selection in [`L.cs`](../src/DeviceCompanion/Localization/L.cs), persisted-language validation in [`InputProfiles.cs`](../src/DeviceCompanion/InputProfiles.cs), Preferences options in [`MainWindow.Preferences.cs`](../src/DeviceCompanion/MainWindow.Preferences.cs), and corresponding tests. Supplying another JSON file alone does not expose a new language. Preserve System language's display-language fallback and operating-system number/date formatting; explicit choices apply their own formatting culture at restart.
+
+## Contribute a change
+
+Read [`CONTRIBUTING.md`](../CONTRIBUTING.md) first. Contributions are accepted under
+**AGPL-3.0-only** on an inbound=outbound basis; contributors keep their copyright and there is no CLA
+or copyright assignment.
+
+Every commit needs a Developer Certificate of Origin sign-off, so commit with `git commit -s` and a
+real name and address in `user.name`/`user.email`. CI runs
+[`tools/testing/check-dco.py`](../tools/testing/check-dco.py) with `--base` on pull requests and on
+pushes that are not the initial branch creation; merge commits are exempt. Reproduce the gate locally
+with:
+
+```bash
+python tools/testing/test_check_dco.py
+python tools/testing/check-dco.py --base <base-commit>
+```
+
+Every first-party `.cs` file under `src/`, `tests/` and `tools/capture/` begins with
+`// SPDX-License-Identifier: AGPL-3.0-only`; keep it when you edit or add a file, and do not add it to
+generated, JSON, research or third-party files. Changing dependencies means updating
+[`THIRD-PARTY-NOTICES.md`](../THIRD-PARTY-NOTICES.md) in the same commit.
+
+Before sending a change, run the wrapper for your platform ([`verify.ps1`](../verify.ps1) or
+[`verify-linux.sh`](../verify-linux.sh)) and keep hardware modes out of automated runs.
 
 ## Change application assets intentionally
 
-The tracked icon is [`assets/osiris.ico`](../assets/osiris.ico). Regenerate it only when changing the artwork, using the existing Windows asset tool:
+The tracked icon is [`assets/device-companion.ico`](../assets/device-companion.ico). Regenerate it only when changing the artwork, using the existing Windows asset tool:
 
 ```powershell
 powershell -NoProfile -File .\tools\assets\create-icon.ps1

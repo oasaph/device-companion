@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Device Companion
+Comment=Configure supported Hrebos peripherals
+Comment[pt_BR]=Configure periféricos Hrebos compatíveis
+Exec=DeviceCompanion
+Icon=device-companion
+Terminal=false
+Categories=Settings;HardwareSettings;
+StartupWMClass=DeviceCompanion
+X-DeviceCompanion-Owned=true

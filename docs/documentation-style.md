@@ -2,7 +2,7 @@
 
 [Documentation](README.md)
 
-Write for the reader's task, not the order in which features were implemented. Keep the root README useful to someone deciding whether to use Hrebos Companion; put procedures, implementation details and investigation records in their respective guides.
+Write for the reader's task, not the order in which features were implemented. Keep the root README useful to someone deciding whether to use Device Companion; put procedures, implementation details and investigation records in their respective guides.
 
 ## Choose the right page
 

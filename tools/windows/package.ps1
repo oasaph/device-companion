@@ -4,7 +4,7 @@ param(
 $ErrorActionPreference = 'Stop'
 $repo = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../..'))
 . (Join-Path $repo 'tools/build/sdk.ps1')
-$dotnet = Get-HrebosDotNet
+$dotnet = Get-CompanionDotNet
 $parts = $Version.Split('.')
 if ([int]$parts[0] -gt 255 -or [int]$parts[1] -gt 255 -or [int]$parts[2] -gt 65535 -or
     (($parts | ForEach-Object { [int]$_ }) -join '.') -cne $Version) {
@@ -33,9 +33,14 @@ try {
         }
     } finally { Pop-Location }
     if (!(Test-Path -LiteralPath $extension)) { throw "WiX UI extension missing: $extension" }
-    & $dotnet publish src/HrebosCompanion/HrebosCompanion.csproj -p:HrebosPlatform=Windows -c Release -r win-x64 --self-contained true `
+    & $dotnet publish src/DeviceCompanion/DeviceCompanion.csproj -p:DevicePlatform=Windows -c Release -r win-x64 --self-contained true `
         -p:PublishSingleFile=false -p:PublishTrimmed=false -p:DebugType=None -p:DebugSymbols=false -p:RestoreLockedMode=true "-p:Version=$Version" -o $publish --nologo
     if ($LASTEXITCODE -ne 0) { throw 'Self-contained application publish failed.' }
+
+    # AGPL and third-party notices ship as installed files; there is no click-through EULA.
+    foreach ($legal in @('LICENSE','THIRD-PARTY-NOTICES.md','SOURCE.md')) {
+        Copy-Item -LiteralPath (Join-Path $repo $legal) -Destination $publish -Force
+    }
 
     # One file per component, HKCU key paths for per-user MSI repair. Hashes are path-based,
     # not content-based: component identity must remain stable across upgrades.
@@ -46,7 +51,7 @@ try {
     }
     function EscapeXml([string]$value) { return [Security.SecurityElement]::Escape($value) }
     $files = @(Get-ChildItem -LiteralPath $publish -Recurse -File | Where-Object Extension -ne '.pdb' | Sort-Object FullName)
-    foreach ($required in @('HrebosCompanion.exe','HrebosCompanion.dll','HrebosCompanion.deps.json','HrebosCompanion.runtimeconfig.json','coreclr.dll','hostfxr.dll','Avalonia.Controls.dll','libSkiaSharp.dll')) {
+    foreach ($required in @('DeviceCompanion.exe','DeviceCompanion.dll','DeviceCompanion.deps.json','DeviceCompanion.runtimeconfig.json','coreclr.dll','hostfxr.dll','Avalonia.Controls.dll','libSkiaSharp.dll','LICENSE','THIRD-PARTY-NOTICES.md','SOURCE.md')) {
         if (!(Test-Path -LiteralPath (Join-Path $publish $required))) { throw "Incomplete payload: $required" }
     }
     $xml = [Text.StringBuilder]::new()
@@ -65,11 +70,11 @@ try {
         $relative = $file.FullName.Substring($publish.Length + 1)
         $id = StableId $relative.ToLowerInvariant()
         $directory = $directories[[IO.Path]::GetDirectoryName($relative)]
-        $componentGuid = ([Guid]::new((StableId ("HrebosCompanion:win-x64:file:" + $relative.ToLowerInvariant())))).ToString('B')
-        [void]$xml.AppendLine(('<Component Id="C{0}" Guid="{3}" Directory="{1}"><File Id="F{0}" Source="{2}" /><RegistryValue Root="HKCU" Key="Software\HrebosCompanion\Installer\Files" Name="{0}" Type="integer" Value="1" KeyPath="yes" /></Component>' -f $id,$directory,(EscapeXml $file.FullName),$componentGuid))
+        $componentGuid = ([Guid]::new((StableId ("DeviceCompanion:win-x64:file:" + $relative.ToLowerInvariant())))).ToString('B')
+        [void]$xml.AppendLine(('<Component Id="C{0}" Guid="{3}" Directory="{1}"><File Id="F{0}" Source="{2}" /><RegistryValue Root="HKCU" Key="Software\DeviceCompanion\Installer\Files" Name="{0}" Type="integer" Value="1" KeyPath="yes" /></Component>' -f $id,$directory,(EscapeXml $file.FullName),$componentGuid))
         $manifest += [pscustomobject]@{ Path=$relative; Bytes=$file.Length; SHA256=(Get-FileHash -LiteralPath $file.FullName -Algorithm SHA256).Hash }
     }
-    [void]$xml.AppendLine('<Component Id="PayloadDirectories" Guid="*" Directory="INSTALLFOLDER"><RegistryValue Root="HKCU" Key="Software\HrebosCompanion\Installer" Name="Directories" Type="integer" Value="1" KeyPath="yes" />')
+    [void]$xml.AppendLine('<Component Id="PayloadDirectories" Guid="*" Directory="INSTALLFOLDER"><RegistryValue Root="HKCU" Key="Software\DeviceCompanion\Installer" Name="Directories" Type="integer" Value="1" KeyPath="yes" />')
     foreach ($id in @('ProgramsFolder') + @($directories.Values | Sort-Object)) {
         [void]$xml.AppendLine(('<RemoveFolder Id="Remove{0}" Directory="{0}" On="uninstall" />' -f $id))
     }
@@ -78,13 +83,15 @@ try {
     [IO.File]::WriteAllText($payload, $xml.ToString(), [Text.UTF8Encoding]::new($false))
     # Rebuilding one version is maintenance, not a second installed product. Release changes
     # must bump one of the three MSI version fields; the upgrade family GUID never changes.
-    $productCode = ([Guid]::new((StableId "HrebosCompanion:win-x64:$Version"))).ToString('B')
-    $msi = Join-Path $packages "HrebosCompanion-$Version-win-x64.msi"
+    $productCode = ([Guid]::new((StableId "DeviceCompanion:win-x64:$Version"))).ToString('B')
+    $msi = Join-Path $packages "DeviceCompanion-$Version-win-x64.msi"
     & $wix build (Join-Path $repo 'packaging/windows/Package.wxs') $payload -arch x64 -ext $extension -culture en-US `
         -d "Version=$Version" -d "ProductCode=$productCode" -d "RepoRoot=$repo" -intermediatefolder (Join-Path $work 'wix') -pdbtype none -o $msi
     if ($LASTEXITCODE -ne 0) { throw 'WiX MSI build/validation failed.' }
     $manifest | ConvertTo-Json -Depth 3 | Set-Content -LiteralPath "$msi.payload.json" -Encoding UTF8
     (Get-FileHash -LiteralPath $msi -Algorithm SHA256).Hash + '  ' + [IO.Path]::GetFileName($msi) | Set-Content -LiteralPath "$msi.sha256" -Encoding ASCII
     Write-Output "Created $msi ($((Get-Item -LiteralPath $msi).Length) bytes; $($files.Count) payload files)."
-    Write-Output 'Unsigned per-user MSI. Exit Hrebos Companion before install/upgrade/remove. No startup or hardware settings are changed.'
+    $source = & (Join-Path $repo 'tools/package/source-archive.ps1') -Version $Version
+    Write-Output "Created $source"
+    Write-Output 'Unsigned per-user MSI. Exit Device Companion before install/upgrade/remove. No startup or hardware settings are changed.'
 } finally { Pop-Location }

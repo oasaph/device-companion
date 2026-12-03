@@ -2,7 +2,7 @@
 
 [Documentation](README.md) · [Build and capture tools](development.md) · [Recorded verification](verification.md)
 
-Use this guide to repeat the supervised physical-mouse experiments and live desktop checks used while developing Hrebos Companion. It describes a method, not a claim that every scenario below has passed. Current results and limitations belong in [Verification](verification.md); packet-level conclusions belong in the [capability ledger](CAPABILITIES.md).
+Use this guide to repeat the supervised physical-mouse experiments and live desktop checks used while developing Device Companion. It describes a method, not a claim that every scenario below has passed. Current results and limitations belong in [Verification](verification.md); packet-level conclusions belong in the [capability ledger](CAPABILITIES.md).
 
 The established interactive environment was Windows x64 with the Osiris IF-603, PowerShell, Windows UI Automation, and the repository's capture utilities. Linux native UI/HID verification remains a separate, unverified environment. Run command examples from the repository root.
 
@@ -64,9 +64,9 @@ A useful prompt is: “Recorder ready. During the DPI phase, press the physical 
    ```powershell
    $run = Join-Path (Get-Location) ('artifacts/interactive/' + (Get-Date -Format 'yyyyMMdd-HHmmss'))
    New-Item -ItemType Directory -Path $run | Out-Null
-   Get-FileHash .\bin\HrebosCompanion.exe -Algorithm SHA256 |
+   Get-FileHash .\bin\DeviceCompanion.exe -Algorithm SHA256 |
        Format-List | Out-File (Join-Path $run 'binary.txt')
-   Get-Process HrebosCompanion -ErrorAction SilentlyContinue |
+   Get-Process DeviceCompanion -ErrorAction SilentlyContinue |
        Select-Object Id, Path, MainWindowHandle |
        Out-File (Join-Path $run 'process-before.txt')
    ```
@@ -173,7 +173,7 @@ This PowerShell example only reads the current app's controls:
 
 ```powershell
 Add-Type -AssemblyName UIAutomationClient,UIAutomationTypes
-$apps = @(Get-Process HrebosCompanion -ErrorAction Stop)
+$apps = @(Get-Process DeviceCompanion -ErrorAction Stop)
 if ($apps.Count -ne 1) { throw 'Select the intended process explicitly.' }
 $app = $apps[0]
 $app.Refresh()

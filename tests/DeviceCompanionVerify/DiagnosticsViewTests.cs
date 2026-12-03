@@ -1,0 +1,122 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+using System;
+using System.IO;
+using System.Linq;
+using System.Text.Json;
+using System.Threading.Tasks;
+using Avalonia.Controls;
+using Avalonia.LogicalTree;
+using static DeviceCompanion.ViewTestSupport;
+
+namespace DeviceCompanion
+{
+    internal static class DiagnosticsViewTests
+    {
+        internal static void Run()
+        {
+            ObservationLifecycleTests.EnsureHeadless();
+            TestCases.Run("diagnostics-view.timeline-pause-retry", Timeline);
+            TestCases.Run("diagnostics-view.preview-redaction-frozen-export", Preview);
+            TestCases.Run("diagnostics-view.preview-cancel-save-errors", Errors);
+        }
+        private static void Timeline()
+        {
+            var state = new DiagnosticsState();
+            state.Record("lifecycle", "Started", "Started display");
+            var pending = new TaskCompletionSource();
+            Func<Task> retry = () => pending.Task;
+            using var view = new DiagnosticsView(state, () => "{}", () => retry());
+            var window = new Window { Content = view };
+            try
+            {
+                window.Show(); Drain();
+                var output = Field<TextBox>(view, "output");
+                Check(output.IsReadOnly && output.Text.Contains("Started display"), "timeline failed to show session events");
+                Click(view, "Views.Diagnostics.Pause");
+                state.ReadSucceeded(); state.Stage(); state.Battery(true); state.Failed();
+                state.Record("history", "safe", "new display event");
+                Click(view, "Views.Diagnostics.Retry");
+                Check(!Field<Button>(view, "reconnect").IsEnabled && Field<TextBlock>(view, "feedback").Text == L.Get("Views.Diagnostics.Reading"), "retry not marked busy");
+                pending.SetResult(); Drain();
+                Check(Field<Button>(view, "reconnect").IsEnabled && Field<TextBlock>(view, "feedback").Text == L.Get("Views.Diagnostics.ReadFinished"), "retry completion not restored");
+                Check(!output.Text.Contains("new display event") && Field<TextBlock>(view, "fullReads").Text == "0", "paused timeline refreshed on retry");
+                Click(view, "Views.Diagnostics.Resume");
+                Check(output.Text.Contains("new display event") && Field<TextBlock>(view, "fullReads").Text == "1" && Field<TextBlock>(view, "dpiEvents").Text == "1" && Field<TextBlock>(view, "batteryEvents").Text == "1" && Field<TextBlock>(view, "unavailableEvents").Text == "1", "resume did not update timeline and all counters");
+                Check(Field<TextBlock>(view, "summary").Text == DiagnosticsState.ConnectionLabel("Unavailable"), "connection summary stale");
+                retry = () => Task.FromException(new IOException("retry-test-error"));
+                Click(view, "Views.Diagnostics.Retry");
+                Check(Field<Button>(view, "reconnect").IsEnabled && Field<TextBlock>(view, "feedback").Text.Contains("retry-test-error"), "failed retry did not restore control/show error");
+                pending = new TaskCompletionSource(); retry = () => pending.Task;
+                Click(view, "Views.Diagnostics.Retry"); view.Dispose(); pending.SetResult(); Drain();
+                Check(!Field<Button>(view, "reconnect").IsEnabled, "late retry re-enabled disposed view");
+            }
+            finally { window.Close(); }
+        }
+        private static void Preview()
+        {
+            string root = TempDirectory();
+            var state = new DiagnosticsState();
+            var settings = new CompanionSettings();
+            settings.Profiles.Add(new AppProfile { Executable = "secret-profile.exe" });
+            var snapshot = new MouseSnapshot { Firmware = "secret-firmware", DevicePath = "secret-path", PhysicalId = "secret-parent", Dpi = new[] { 800, 1200 }, Transport = MouseTransport.UsbCable };
+            state.Record("profile", "Profile configuration changed", "secret-localized-display");
+            state.Stage();
+            var dialogs = new Dialogs();
+            using var view = new DiagnosticsView(state, () => state.CreateSupportJson(settings, snapshot, new BatteryReading { Percent = 73 }, 1, true), () => Task.CompletedTask, dialogs);
+            var window = new Window { Content = view };
+            try
+            {
+                window.Show();
+                Click(view, "Views.Diagnostics.Preview");
+                Check(dialogs.Preview != null && dialogs.Preview.IsVisible, "preview not shown before save");
+                var preview = dialogs.Preview;
+                string json = preview.GetLogicalDescendants().OfType<TextBox>().Single().Text;
+                Check(!json.Contains("secret-"), "preview leaked private fields/display text");
+                using (var parsed = JsonDocument.Parse(json))
+                    Check(parsed.RootElement.GetProperty("DpiEvents").GetInt32() == 1 && parsed.RootElement.GetProperty("BatteryPercent").GetInt32() == 73, "preview omitted live measurements");
+                string path = Path.Combine(root, "support.json");
+                File.WriteAllText(path, new string('x', 20000));
+                var file = new StorageFile(path);
+                var pending = new TaskCompletionSource<IViewFile>();
+                dialogs.SaveFile = () => pending.Task;
+                var save = Button(preview, "Views.Diagnostics.Save");
+                Click(preview, "Views.Diagnostics.Save");
+                Check(!save.IsEnabled, "save button should prevent concurrent saves");
+                state.Stage(); snapshot.Dpi[0] = 9999;
+                pending.SetResult(file);
+                Until(() => !preview.IsVisible);
+                Check(File.ReadAllText(path) == json && file.Disposed && save.IsEnabled, "saved report differs from reviewed report or leaked file handle");
+                Check(dialogs.SaveOptions.DefaultExtension == "json" && dialogs.SaveOptions.FileTypeChoices.Single().Patterns.Single() == "*.json", "support picker filters wrong");
+            }
+            finally { dialogs.Preview?.Close(); window.Close(); Directory.Delete(root, true); }
+        }
+        private static void Errors()
+        {
+            string root = TempDirectory();
+            var dialogs = new Dialogs();
+            bool failExport = false;
+            using var view = new DiagnosticsView(new DiagnosticsState(), () => failExport ? throw new IOException("preview-test-error") : "{\"Schema\":1}", () => Task.CompletedTask, dialogs);
+            var window = new Window { Content = view };
+            try
+            {
+                window.Show();
+                Click(view, "Views.Diagnostics.Preview");
+                var preview = dialogs.Preview;
+                Click(preview, "Views.Diagnostics.Save");
+                Check(preview.IsVisible && Button(preview, "Views.Diagnostics.Save").IsEnabled && dialogs.Messages.Count == 0, "save-picker cancel dismissed preview or claimed success");
+                string path = Path.Combine(root, "denied.json");
+                var file = new StorageFile(path) { WriteError = new UnauthorizedAccessException("save-test-error") };
+                dialogs.SaveFile = () => Task.FromResult<IViewFile>(file);
+                Click(preview, "Views.Diagnostics.Save");
+                Check(dialogs.Messages.Last().Title == L.Get("Views.Diagnostics.SaveErrorTitle") && dialogs.Messages.Last().Body.Contains("save-test-error"), "save failure not shown");
+                Check(preview.IsVisible && Button(preview, "Views.Diagnostics.Save").IsEnabled && file.Disposed && !File.Exists(path), "save failure left inaccessible preview or partial file");
+                Click(preview, "Views.Diagnostics.Cancel"); Drain();
+                Check(!preview.IsVisible && Directory.GetFiles(root).Length == 0, "preview cancel wrote a report");
+                failExport = true;
+                Click(view, "Views.Diagnostics.Preview");
+                Check(dialogs.Messages.Last().Title == L.Get("Views.Diagnostics.PreviewErrorTitle") && dialogs.Messages.Last().Body.Contains("preview-test-error"), "report generation error not presented");
+            }
+            finally { dialogs.Preview?.Close(); window.Close(); Directory.Delete(root, true); }
+        }
+    }
+}

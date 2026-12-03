@@ -1,23 +1,23 @@
 # Architecture
 
-Hrebos Companion is one Avalonia desktop application with shared device logic and compile-selected Windows/Linux backends. It currently registers only the Hrebos Osiris IF-603. This page explains the implementation boundaries and the safeguards that a contribution must preserve; it does not establish hardware validation for a new platform or model.
+Device Companion is one Avalonia desktop application with shared device logic and compile-selected Windows/Linux backends. It currently registers only the Hrebos Osiris IF-603. This page explains the implementation boundaries and the safeguards that a contribution must preserve; it does not establish hardware validation for a new platform or model.
 
 Return to the [documentation index](README.md) or [project README](../README.md). See [development](development.md) for build/tool commands and [verification](verification.md) for evidence and remaining validation limits.
 
 ## Keep the project graph small
 
-[`HrebosCompanion.sln`](../HrebosCompanion.sln) contains the app, executable regression runner and three Windows capture utilities. The application remains a single project, [`src/HrebosCompanion/HrebosCompanion.csproj`](../src/HrebosCompanion/HrebosCompanion.csproj), rather than separate UI, protocol and platform assemblies.
+[`DeviceCompanion.sln`](../DeviceCompanion.sln) contains the app, executable regression runner and three Windows capture utilities. The application remains a single project, [`src/DeviceCompanion/DeviceCompanion.csproj`](../src/DeviceCompanion/DeviceCompanion.csproj), rather than separate UI, protocol and platform assemblies.
 
-[`Directory.Build.props`](../Directory.Build.props) selects `HrebosPlatform` from the host by default and accepts only `Windows` or `Linux`. The app project selects the target framework, a singular target runtime and compilation symbol, and excludes the opposite platform's source directory. Build outputs include the runtime suffix; restore support alone (`RuntimeIdentifiers`) is not used as a substitute for selecting the runtime:
+[`Directory.Build.props`](../Directory.Build.props) selects `DevicePlatform` from the host by default and accepts only `Windows` or `Linux`. The app project selects the target framework, a singular target runtime and compilation symbol, and excludes the opposite platform's source directory. Build outputs include the runtime suffix; restore support alone (`RuntimeIdentifiers`) is not used as a substitute for selecting the runtime:
 
 | Build | Framework and runtime | Native source included |
 | --- | --- | --- |
-| Windows | `net10.0-windows`, `win-x64`, `HREBOS_WINDOWS` | `Platform/Windows/` |
-| Linux | `net10.0`, `linux-x64`, `HREBOS_LINUX` | `Platform/Linux/` |
+| Windows | `net10.0-windows`, `win-x64`, `DEVICE_WINDOWS` | `Platform/Windows/` |
+| Linux | `net10.0`, `linux-x64`, `DEVICE_LINUX` | `Platform/Linux/` |
 
 Both targets use Avalonia 12.2.1 and x64. Windows Forms is enabled only for Windows native input integration; application screens are code-built Avalonia controls. The standalone Windows investigation utilities also use Windows Forms. Linux build scripts target the app/verifier projects rather than the Windows-capture solution.
 
-`HrebosVerify` references the app assembly and has friend access to its internals. `PassiveCapture` also has friend access for structured discovery. Public APIs are not expanded merely to make tests possible. `src/HrebosCompanion` is the application root, not a device implementation; model-specific code lives under `Devices/If603`, with future models beside it. Application and test code use the `Hrebos` namespace; embedded localization resources use `Hrebos.Localization.*`.
+`DeviceCompanionVerify` references the app assembly and has friend access to its internals. `PassiveCapture` also has friend access for structured discovery. Public APIs are not expanded merely to make tests possible. `src/DeviceCompanion` is the application root, not a device implementation; model-specific code lives under `Devices/If603`, with future models beside it. Application and test code use the `DeviceCompanion` namespace; embedded localization resources use `DeviceCompanion.Localization.*`.
 
 ## Follow the shared device path
 
@@ -40,14 +40,14 @@ These are responsibilities inside the project, not independent processes or a pl
 
 | Shared area | Responsibility |
 | --- | --- |
-| [`Devices/PeripheralDefinition.cs`](../src/HrebosCompanion/Devices/PeripheralDefinition.cs) | Model capabilities, settings limits, transport identities, selection/open contract and `IPeripheralDriver`. |
-| [`Devices/PeripheralRegistry.cs`](../src/HrebosCompanion/Devices/PeripheralRegistry.cs) | Explicit model registration, ambiguity rejection, discovery and transport ownership transfer. |
-| [`Devices/Transport/HidEndpoint.cs`](../src/HrebosCompanion/Devices/Transport/HidEndpoint.cs) | Structured endpoint/input identity, backend/transport contracts and normalized framing helpers. |
-| [`Devices/Transport/HidReportDescriptor.cs`](../src/HrebosCompanion/Devices/Transport/HidReportDescriptor.cs) | Bounded HID report descriptor parsing used to establish a schema, not to infer protocol commands. |
-| [`Devices/If603/`](../src/HrebosCompanion/Devices/If603/) | IF-603 identity, firmware restrictions, packet codecs, notifications, backups and guarded write/readback policy. |
-| [`MouseMonitor.cs`](../src/HrebosCompanion/MouseMonitor.cs) | Sole worker ownership of its selected driver, request serialization and notification/reconciliation orchestration. |
-| [`Input/`](../src/HrebosCompanion/Input/) | Observation contracts, input state, Raw Input/evdev decoding helpers and mapping-controller interface. |
-| [`InputProfiles.cs`](../src/HrebosCompanion/InputProfiles.cs) | Persisted settings/profile models and pure mapping/press-state helpers. |
+| [`Devices/PeripheralDefinition.cs`](../src/DeviceCompanion/Devices/PeripheralDefinition.cs) | Model capabilities, settings limits, transport identities, selection/open contract and `IPeripheralDriver`. |
+| [`Devices/PeripheralRegistry.cs`](../src/DeviceCompanion/Devices/PeripheralRegistry.cs) | Explicit model registration, ambiguity rejection, discovery and transport ownership transfer. |
+| [`Devices/Transport/HidEndpoint.cs`](../src/DeviceCompanion/Devices/Transport/HidEndpoint.cs) | Structured endpoint/input identity, backend/transport contracts and normalized framing helpers. |
+| [`Devices/Transport/HidReportDescriptor.cs`](../src/DeviceCompanion/Devices/Transport/HidReportDescriptor.cs) | Bounded HID report descriptor parsing used to establish a schema, not to infer protocol commands. |
+| [`Devices/If603/`](../src/DeviceCompanion/Devices/If603/) | IF-603 identity, firmware restrictions, packet codecs, notifications, backups and guarded write/readback policy. |
+| [`MouseMonitor.cs`](../src/DeviceCompanion/MouseMonitor.cs) | Sole worker ownership of its selected driver, request serialization and notification/reconciliation orchestration. |
+| [`Input/`](../src/DeviceCompanion/Input/) | Observation contracts, input state, Raw Input/evdev decoding helpers and mapping-controller interface. |
+| [`InputProfiles.cs`](../src/DeviceCompanion/InputProfiles.cs) | Persisted settings/profile models and pure mapping/press-state helpers. |
 | `MainWindow` partials, `Ui`, `InputTester`, `BatteryHistoryView` | Shell, dashboard, settings/preferences, common controls and presentation. |
 | `AppPaths`, `BatteryHistory`, `Diagnostics`, `Localization/` | Local storage, history continuity, bounded support reporting and translated resources. |
 
@@ -55,7 +55,7 @@ Shared transport contracts live under `Devices/Transport`; native I/O implementa
 
 ## Separate OS services from model capabilities
 
-[`Platform/PlatformServices.cs`](../src/HrebosCompanion/Platform/PlatformServices.cs) is the compile-selected composition point. Its lazy construction must remain safe for a verifier or capture host that has not started Avalonia or the GUI entry point. It supplies HID access, observation and mapping factories, startup registration, single-instance services, folder opening and desktop policy.
+[`Platform/PlatformServices.cs`](../src/DeviceCompanion/Platform/PlatformServices.cs) is the compile-selected composition point. Its lazy construction must remain safe for a verifier or capture host that has not started Avalonia or the GUI entry point. It supplies HID access, observation and mapping factories, startup registration, single-instance services, folder opening and desktop policy.
 
 | Concern | Windows implementation | Linux implementation |
 | --- | --- | --- |
@@ -67,11 +67,11 @@ Shared transport contracts live under `Devices/Transport`; native I/O implementa
 | Single instance | `WindowsSingleInstanceService` | `LinuxSingleInstanceService`, `LinuxRuntimeDirectory` |
 | Startup and desktop integration | `WindowsDesktopIntegration.cs` | `LinuxStartupRegistration.cs` |
 
-All native files are under [`Platform/Windows/`](../src/HrebosCompanion/Platform/Windows/) or [`Platform/Linux/`](../src/HrebosCompanion/Platform/Linux/).
+All native files are under [`Platform/Windows/`](../src/DeviceCompanion/Platform/Windows/) or [`Platform/Linux/`](../src/DeviceCompanion/Platform/Linux/).
 
 `PeripheralCapabilities` describes the model's hardware functions. It is not a permission grant and does not imply that the OS supplies every host-side feature. Linux can have a functioning control channel while evdev input observation is unavailable; Linux mappings and foreground-application activation remain unsupported. Saving unrelated preferences must preserve saved mapping data rather than rewriting it as disabled merely because the current platform cannot execute it.
 
-[`Program.cs`](../src/HrebosCompanion/Program.cs) acquires the GUI instance service before starting Avalonia. A capture or verifier obtains backend services without acquiring that GUI activation lock. Windows supports close-to-tray; Linux does not create a tray-dependent background lifecycle. Linux close exits, and `--tray` does not hide the window.
+[`Program.cs`](../src/DeviceCompanion/Program.cs) acquires the GUI instance service before starting Avalonia. A capture or verifier obtains backend services without acquiring that GUI activation lock. Windows supports close-to-tray; Linux does not create a tray-dependent background lifecycle. Linux close exits, and `--tray` does not hide the window.
 
 ## Treat identity and framing as trust boundaries
 
@@ -126,15 +126,15 @@ The production IF-603 Apply path:
 5. Sends the settings command once and reads back the complete settings body. Only matching readback establishes success.
 6. Reports an uncertain write with its backup context; it never automatically retries or blindly rolls back.
 
-The approved firmware and cable/receiver envelopes live in [`Protocol.cs`](../src/HrebosCompanion/Devices/If603/Protocol.cs), not in a universal “Hrebos” codec. Linux's uninterrupted-session requirement is intentional: pausing live updates releases the control session, so the editor needs a new live snapshot before Apply. Windows retains guarded reacquisition for paused operation; do not impose Linux session equality indiscriminately on that path.
+The approved firmware and cable/receiver envelopes live in [`Protocol.cs`](../src/DeviceCompanion/Devices/If603/Protocol.cs), not in a universal device codec. Linux's uninterrupted-session requirement is intentional: pausing live updates releases the control session, so the editor needs a new live snapshot before Apply. Windows retains guarded reacquisition for paused operation; do not impose Linux session equality indiscriminately on that path.
 
 A settings backup is not firmware recovery. No firmware flashing, arbitrary command scanning or general backup-packet replay is part of this boundary.
 
 ## Keep input observation separate from mappings
 
-[`IMouseObservationSource`](../src/HrebosCompanion/Input/IMouseObservationSource.cs) starts with a selected physical identity and emits normalized `MouseObservation` values plus explicit availability status. `InputTester` consumes observations; shared input state and projection logic should not depend on Win32 handles or Linux descriptors.
+[`IMouseObservationSource`](../src/DeviceCompanion/Input/IMouseObservationSource.cs) starts with a selected physical identity and emits normalized `MouseObservation` values plus explicit availability status. `InputTester` consumes observations; shared input state and projection logic should not depend on Win32 handles or Linux descriptors.
 
-Windows observation uses Raw Input through an invisible message sink. Linux observation uses passive, device-scoped evdev, without grabbing devices or injecting events. [`EvdevDecoder`](../src/HrebosCompanion/Input/EvdevDecoder.cs) handles frame boundaries, partial native records, wheel units and lost synchronization. Button baselines restore knowledge without manufacturing press/release counts. Stop/reset/device changes invalidate partial observations rather than inventing missing releases.
+Windows observation uses Raw Input through an invisible message sink. Linux observation uses passive, device-scoped evdev, without grabbing devices or injecting events. [`EvdevDecoder`](../src/DeviceCompanion/Input/EvdevDecoder.cs) handles frame boundaries, partial native records, wheel units and lost synchronization. Button baselines restore knowledge without manufacturing press/release counts. Stop/reset/device changes invalidate partial observations rather than inventing missing releases.
 
 Vendor DPI telemetry is a separate channel from mouse motion/button reports. The tester can keep presenting vendor DPI while raw input is unavailable; it must not report movement readiness in that condition. Windows host mappings pause while raw testing owns observation. Linux has no native mapping implementation to pause and must not claim otherwise.
 
@@ -142,11 +142,11 @@ The Windows low-level mapping hook is not device-specific: it applies to pointin
 
 ## Keep storage and localization shared where possible
 
-[`AppPaths`](../src/HrebosCompanion/AppPaths.cs) resolves one persistent data root per process. Windows uses `%LOCALAPPDATA%/HrebosCompanion` and copy-only legacy migration; Linux uses an absolute `XDG_DATA_HOME` root or `~/.local/share/HrebosCompanion`, without importing mounted Windows data automatically. Linux desktop autostart uses the config root; transient locks/sockets belong to private runtime storage, not persistent profile data.
+[`AppPaths`](../src/DeviceCompanion/AppPaths.cs) resolves one persistent data root per process. Windows uses `%LOCALAPPDATA%/DeviceCompanion` and copy-only migration from `%LOCALAPPDATA%/HrebosCompanion`, then from the older `%LOCALAPPDATA%/Osiris`; the first source wins for duplicated files, existing destination files are never overwritten, and a marker commits only after every copy succeeds. Linux uses an absolute `XDG_DATA_HOME` root or `~/.local/share/DeviceCompanion` and copies a sibling `HrebosCompanion` directory the same way, without importing mounted Windows data automatically. Linux desktop autostart uses the config root; transient locks/sockets belong to private runtime storage, not persistent profile data.
 
 Battery history records observed samples and continuity boundaries, not inferred earlier readings. Model IDs keep history attributable to the selected model. Diagnostics/support reporting is a separate allowlisted presentation, not a raw-packet export. Device paths, physical IDs and capture content must not leak into that support report simply because they are available to the driver.
 
-Localization resources and invariant device/schema values remain separate. [`L.cs`](../src/HrebosCompanion/Localization/L.cs) initializes culture before work begins; non-GUI entry points do so without starting Avalonia. See [localization contribution guidance](development.md#contribute-localized-messages) for the files and tests required by a language change.
+Localization resources and invariant device/schema values remain separate. [`L.cs`](../src/DeviceCompanion/Localization/L.cs) initializes culture before work begins; non-GUI entry points do so without starting Avalonia. See [localization contribution guidance](development.md#contribute-localized-messages) for the files and tests required by a language change.
 
 ## Extend models only with evidence
 

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 using System;
 using System.Diagnostics;
 using System.Drawing;
@@ -6,7 +7,7 @@ using System.Runtime.InteropServices;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Forms;
-using Hrebos;
+using DeviceCompanion;
 
 internal sealed class BatteryCapture : Form
 {
@@ -49,7 +50,7 @@ internal sealed class BatteryCapture : Form
         log.WriteLine("# UTC "+DateTime.UtcNow.ToString("o")+"; only query55 30 A5 0B 2E 01 01 00 00 00; no configuration writes");
         log.WriteLine("# First10s of each timed phase are passive; subsequent query every5s. Notifications do not trigger queries. Physical action timing is approximate: prompts only.");
         log.WriteLine("elapsed_ms\tkind\tphase\tdata");log.Flush();
-        Text="Hrebos Companion - Battery event confirmation";Size=new Size(940,520);StartPosition=FormStartPosition.CenterScreen;TopMost=true;
+        Text="Device Companion - Battery event confirmation";Size=new Size(940,520);StartPosition=FormStartPosition.CenterScreen;TopMost=true;
         Font=new Font("Segoe UI",12);BackColor=Color.FromArgb(243,246,250);
         var title=new Label{Text="Battery notification confirmation",Dock=DockStyle.Top,Height=65,Padding=new Padding(20,15,0,0),Font=new Font("Segoe UI",23,FontStyle.Bold)};
         prompt.Dock=DockStyle.Top;prompt.Height=175;prompt.Padding=new Padding(20,12,20,0);prompt.Font=new Font("Segoe UI",17);
@@ -89,7 +90,7 @@ internal sealed class BatteryCapture : Form
             var native=error as System.ComponentModel.Win32Exception;
             string detail=error.Message+(native==null?"":" (Windows error "+native.NativeErrorCode+")");
             Record("start_error",detail);Console.WriteLine("BATTERY_ERROR "+detail);Console.Out.Flush();
-            prompt.Text="Not recording: "+detail+"\r\nPause Live updates in Hrebos Companion, then try again.";
+            prompt.Text="Not recording: "+detail+"\r\nPause Live updates in Device Companion, then try again.";
             start.Enabled=true;
         }
     }

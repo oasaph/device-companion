@@ -1,0 +1,11 @@
+{
+  "Hid.SessionChanged": "The Linux device session changed. Enable Live updates, reload settings, and review before applying. No settings were written.",
+  "Hid.PermissionDenied": "Access to the matching mouse device was denied. Install the supplied device-access rule and reconnect the device; do not run the app as root.",
+  "Hid.Busy": "Another Device Companion session owns this device. Close it and other mouse configuration tools. Linux locking only excludes cooperating Device Companion sessions.",
+  "Hid.Disconnected": "The mouse transport disconnected. Reconnect the USB cable or receiver and refresh.",
+  "Hid.Failed": "The Linux mouse transport failed. Close competing device tools, reconnect the device, and refresh.",
+  "Hid.Architecture": "Linux device access requires the x64 build.",
+  "Hid.WriteOverrun": "The Linux HID write exceeded its deadline. Its result is uncertain; do not retry blindly. The app waited for the kernel operation before releasing the device.",
+  "Hid.IncompleteReport": "The device transferred an incomplete HID report (expected {0} bytes).",
+  "Hid.CableOnlineQuery": "The online-status query is receiver-only and is not sent over the USB cable."
+}

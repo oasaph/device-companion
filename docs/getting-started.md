@@ -1,8 +1,8 @@
-# Get started with Hrebos Companion
+# Get started with Device Companion
 
 [Documentation](README.md) · [User guide](user-guide.md) · [Troubleshooting](user-guide.md#troubleshoot-a-connection)
 
-Hrebos Companion currently supports the **Hrebos Osiris IF-603** over a USB data cable or its wireless USB receiver. On Windows it also recognizes the mouse's Bluetooth input for the input tester and connection status; battery, DPI and settings require a cable or receiver. Linux Bluetooth input and other peripheral models are not supported.
+Device Companion currently supports the **Hrebos Osiris IF-603** over a USB data cable or its wireless USB receiver. On Windows it also recognizes the mouse's Bluetooth input for the input tester and connection status; battery, DPI and settings require a cable or receiver. Linux Bluetooth input and other peripheral models are not supported.
 
 Windows x64 has live-device verification. **Linux x64 is experimental:** its application and tests compile, but native Linux UI and physical-device operation have not been verified. See [verification status](verification.md) before relying on Linux hardware writes.
 
@@ -16,19 +16,19 @@ This repository produces local application folders and a Windows MSI; it does no
 
 ### Install with MSI
 
-Use `HrebosCompanion-<version>-win-x64.msi` on Windows 10 version 1809 or later, x64. Exit any running companion through **Preferences → Exit** first; closing the window only hides it to the tray. Double-click the trusted MSI and follow the setup wizard.
+Use `DeviceCompanion-<version>-win-x64.msi` on Windows 10 version 1809 or later, x64. Exit any running companion through **Preferences → Exit** first; closing the window only hides it to the tray. Double-click the trusted MSI and follow the setup wizard.
 
-The MSI installs for the current user in `%LOCALAPPDATA%\Programs\HrebosCompanion`, creates a Start menu shortcut, and registers with Windows **Installed apps**. The .NET runtime is bundled. Installation does not enable startup, alter mouse settings, install drivers, or copy developer capture tools. Current locally built packages are **unsigned**; there is no verified-publisher signature. Do not bypass organizational installation policy.
+The MSI installs for the current user in `%LOCALAPPDATA%\Programs\DeviceCompanion`, creates a Start menu shortcut, and registers with Windows **Installed apps**. The .NET runtime is bundled. Installation does not enable startup, alter mouse settings, install drivers, or copy developer capture tools. Current locally built packages are **unsigned**; there is no verified-publisher signature. Do not bypass organizational installation policy.
 
 Install a higher-version MSI to upgrade. Reopening the same MSI offers repair/removal. Before uninstalling, disable launch at sign-in in Preferences and exit the app; the preference is app-managed, not MSI-owned. Uninstall removes installed program files and shortcuts but preserves settings, battery history and backups. A portable copy remains separate; if switching to the installed app, re-enable startup from that copy so the registered path is correct.
 
 ### Start the app
 
 1. Connect the IF-603 receiver and switch the mouse on, connect the mouse with a USB **data** cable, or pair it over Bluetooth on Windows (input only).
-2. Open **Hrebos Companion** from the Start menu after MSI installation, or open `HrebosCompanion.exe` from a complete portable application folder. A source build deploys it to `bin\HrebosCompanion.exe`.
+2. Open **Device Companion** from the Start menu after MSI installation, or open `DeviceCompanion.exe` from a complete portable application folder. A source build deploys it to `bin\DeviceCompanion.exe`.
 3. Open **Overview** and wait for an online status and current readings. Bluetooth mode reports input-only status and has no battery, DPI or settings readings.
 
-Startup reads the device; it does not apply settings. Mappings start disabled on a fresh installation. Keep other mouse configuration tools closed while Hrebos Companion is reading the device.
+Startup reads the device; it does not apply settings. Mappings start disabled on a fresh installation. Keep other mouse configuration tools closed while Device Companion is reading the device.
 
 Closing the window hides it to the Windows tray. Select its tray icon to reopen it, or use **Exit** in the tray menu or **Preferences** to stop the app. A second launch reopens the existing window rather than starting another reader. Windows may place the icon under its hidden-icons menu.
 
@@ -40,15 +40,15 @@ The Linux implementation needs a graphical desktop, its native runtime libraries
 
 ### Install the user application
 
-The [Linux build and packaging instructions](development.md#build-and-package-on-linux) produce `HrebosCompanion-linux-x64.tar.gz`. In the directory containing that trusted bundle:
+The [Linux build and packaging instructions](development.md#build-and-package-on-linux) produce `DeviceCompanion-<version>-linux-x64.tar.gz`. In the directory containing that trusted bundle:
 
 ```bash
-tar -xzf HrebosCompanion-linux-x64.tar.gz
-cd HrebosCompanion-linux-x64
+tar -xzf DeviceCompanion-<version>-linux-x64.tar.gz
+cd DeviceCompanion-<version>-linux-x64
 bash install-user.sh
 ```
 
-The installer places the app in `~/.local/opt/HrebosCompanion` and adds a desktop launcher. It does not enable autostart or install device-access rules. Existing unowned files are preserved rather than silently overwritten.
+The installer places the app in `~/.local/opt/DeviceCompanion` and adds a desktop launcher. It does not enable autostart or install device-access rules. Existing unowned files are preserved rather than silently overwritten.
 
 ### Grant device access
 
@@ -60,14 +60,14 @@ sudo bash install-device-access.sh
 
 Unplug and reconnect the device afterward. The rules grant active-seat access only to the supported configuration and mouse-input interfaces. If a different rules file already exists, the installer stops for review.
 
-**Do not run Hrebos Companion as root or grant access to every input/HID device.** Permission errors and input-kernel limitations are separate from a disconnected mouse. See [Linux troubleshooting](user-guide.md#linux-device-access).
+**Do not run Device Companion as root or grant access to every input/HID device.** Permission errors and input-kernel limitations are separate from a disconnected mouse. See [Linux troubleshooting](user-guide.md#linux-device-access).
 
 ### Launch and exit
 
-Start **Hrebos Companion** from the desktop launcher, or run:
+Start **Device Companion** from the desktop launcher, or run:
 
 ```bash
-~/.local/opt/HrebosCompanion/HrebosCompanion
+~/.local/opt/DeviceCompanion/DeviceCompanion
 ```
 
 On Linux, closing the main window exits the app; **Minimize** replaces hide-to-tray. Even a `--tray` launch remains visible. Preferences offers opt-in Linux desktop-session autostart, which is not a promise of Windows sign-in startup under WSLg.
