@@ -4,6 +4,7 @@
   "Core.SettingsNull": "Settings cannot be null.",
   "Core.SettingsInvalid": "Device Companion settings are invalid. The original file was preserved: {0}",
   "Core.LanguageInvalid": "Choose a supported language: system, en, or pt-BR.",
+  "Core.ThemeInvalid": "Choose a supported appearance: system, light, or dark.",
   "Core.ThresholdInvalid": "The low-battery threshold must be between 1 and 100.",
   "Core.ReconciliationInvalid": "Battery/settings reconciliation must be between 5 and 300 seconds.",
   "Core.FallbackRequired": "The '*' fallback profile is required.",

@@ -83,6 +83,7 @@ namespace DeviceCompanion
             string settingsPath = null, IStartupRegistration startupRegistration = null, ViewDialogs dialogs = null)
         {
             settings = initial;
+            Ui.ApplyTheme(settings.Theme);
             this.monitor = monitor; this.history = history; this.tester = tester; this.input = input;
             this.closeToTray = closeToTray; this.shutdown = shutdown;
             this.settingsPath = settingsPath;

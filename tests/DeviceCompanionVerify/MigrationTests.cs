@@ -17,6 +17,8 @@ namespace DeviceCompanion
             StartupCommandOwnership();
 #endif
             LanguageValidation();
+            ThemeValidation();
+            UnsupportedStoredThemePreservesProfiles();
         }
 
         private static void Check(bool condition, string description)
@@ -166,6 +168,34 @@ namespace DeviceCompanion
                 Check(settings.Language == "system" && settings.Enabled && settings.Profiles.Count == 2 &&
                     settings.Profiles[1].SideBack == MouseAction.Copy, "invalid language falls back without disabling or losing mappings");
                 Check(File.ReadAllText(path) == original, "fallback does not rewrite stored preferences");
+            }
+            finally { if (Directory.Exists(root)) Directory.Delete(root, true); }
+        }
+        private static void ThemeValidation()
+        {
+            foreach (string theme in new[] { "system", "light", "dark" })
+                new CompanionSettings { Theme = theme }.Validate();
+            foreach (string theme in new[] { null, "", "sepia" })
+            {
+                bool rejected = false;
+                try { new CompanionSettings { Theme = theme }.Validate(); }
+                catch (InvalidDataException) { rejected = true; }
+                Check(rejected, "unsupported theme cannot be saved");
+            }
+        }
+        private static void UnsupportedStoredThemePreservesProfiles()
+        {
+            string root = TemporaryRoot();
+            try
+            {
+                Directory.CreateDirectory(root);
+                string path = Path.Combine(root, "settings.json");
+                const string original = "{\"Enabled\":true,\"Theme\":\"sepia\",\"Profiles\":[{\"Executable\":\"*\"},{\"Executable\":\"editor.exe\",\"SideBack\":3}]}";
+                File.WriteAllText(path, original);
+                var settings = CompanionSettings.Load(path);
+                Check(settings.Theme == "system" && settings.Enabled && settings.Profiles.Count == 2 &&
+                    settings.Profiles[1].SideBack == MouseAction.Copy, "invalid theme falls back without disabling or losing mappings");
+                Check(File.ReadAllText(path) == original, "theme fallback does not rewrite stored preferences");
             }
             finally { if (Directory.Exists(root)) Directory.Delete(root, true); }
         }

@@ -131,28 +131,41 @@ namespace DeviceCompanion
         private static void Preferences()
         {
             using var f = new Fixture(); var w = f.Window;
-            Pump(() => HasText(w, L.Get("Shell.Percent", 75)));
-            Navigate(w, 6);
-            var language = Controls<ComboBox>(w).Single(c => AutomationProperties.GetAutomationId(c) == "preferences-language");
-            language.SelectedIndex = 2;
-            Check(CompanionSettings.Load(f.Path).Language == "pt-BR", "Language selection persists through GUI handler");
-            var threshold = Named<NumericUpDown>(w, L.Get("Shell.BatteryThreshold")); threshold.Value = 27;
-            Click(Button(w, "Shell.SaveThreshold"));
-            var live = Named<CheckBox>(w, L.Get("Shell.LiveUpdates")); live.IsChecked = false;
-            var interval = Named<NumericUpDown>(w, L.Get("Shell.RefreshInterval")); interval.Value = 45;
-            Click(Button(w, "Shell.SaveInterval"));
-            var saved = CompanionSettings.Load(f.Path);
-            Check(saved.LowBatteryThreshold == 27 && !saved.LiveUpdates && saved.ReconciliationSeconds == 45 && saved.Profiles[1].SideBack == MouseAction.Copy,
-                "GUI preference saves retain profiles and update requested values");
-            var startup = Named<CheckBox>(w, L.Get(PlatformServices.Current.CloseToTray ? "Shell.StartWithApp" : "Desktop.LinuxStartWithSession", AppIdentity.Name));
-            startup.IsChecked = true; Check(f.Startup.Enabled, "Startup option calls registration");
-            f.Startup.Fail = true; startup.IsChecked = false;
-            Check(startup.IsChecked == true && f.Startup.Enabled, "Startup failure rolls back checkbox");
-            File.WriteAllText(f.Path, "broken");
-            language.SelectedIndex = 1;
-            Check(language.SelectedIndex == 2 && File.ReadAllText(f.Path) == "broken", "Language failure preserves file and prior selection");
-            Click(Button(w, "Shell.SaveThreshold")); live.IsChecked = true;
-            Check(live.IsChecked == false && f.Dialogs.Messages.Contains(L.Get("Shell.AlertError")) && f.Dialogs.Messages.Contains(L.Get("Shell.LiveError")), "Failed saves restore live UI and report errors");
+            try
+            {
+                Pump(() => HasText(w, L.Get("Shell.Percent", 75)));
+                Navigate(w, 6);
+                var theme = Controls<ComboBox>(w).Single(c => AutomationProperties.GetAutomationId(c) == "preferences-theme");
+                Check(theme.SelectedIndex == 0, "Theme defaults to System");
+                theme.SelectedIndex = 2;
+                Check(CompanionSettings.Load(f.Path).Theme == "dark", "Theme selection persists through GUI handler");
+                Pump(() => Ui.IsDark);
+                Check(HasText(w, L.Get("Shell.ThemeSaved")), "Theme change reports success");
+                var language = Controls<ComboBox>(w).Single(c => AutomationProperties.GetAutomationId(c) == "preferences-language");
+                language.SelectedIndex = 2;
+                Check(CompanionSettings.Load(f.Path).Language == "pt-BR", "Language selection persists through GUI handler");
+                var threshold = Named<NumericUpDown>(w, L.Get("Shell.BatteryThreshold")); threshold.Value = 27;
+                Click(Button(w, "Shell.SaveThreshold"));
+                var live = Named<CheckBox>(w, L.Get("Shell.LiveUpdates")); live.IsChecked = false;
+                var interval = Named<NumericUpDown>(w, L.Get("Shell.RefreshInterval")); interval.Value = 45;
+                Click(Button(w, "Shell.SaveInterval"));
+                var saved = CompanionSettings.Load(f.Path);
+                Check(saved.LowBatteryThreshold == 27 && !saved.LiveUpdates && saved.ReconciliationSeconds == 45 && saved.Profiles[1].SideBack == MouseAction.Copy,
+                    "GUI preference saves retain profiles and update requested values");
+                var startup = Named<CheckBox>(w, L.Get(PlatformServices.Current.CloseToTray ? "Shell.StartWithApp" : "Desktop.LinuxStartWithSession", AppIdentity.Name));
+                startup.IsChecked = true; Check(f.Startup.Enabled, "Startup option calls registration");
+                f.Startup.Fail = true; startup.IsChecked = false;
+                Check(startup.IsChecked == true && f.Startup.Enabled, "Startup failure rolls back checkbox");
+                File.WriteAllText(f.Path, "broken");
+                language.SelectedIndex = 1;
+                Check(language.SelectedIndex == 2 && File.ReadAllText(f.Path) == "broken", "Language failure preserves file and prior selection");
+                theme.SelectedIndex = 1;
+                Check(theme.SelectedIndex == 2 && f.Dialogs.Messages.Contains(L.Get("Shell.ThemeError")) && Ui.IsDark,
+                    "Theme failure preserves file and prior selection");
+                Click(Button(w, "Shell.SaveThreshold")); live.IsChecked = true;
+                Check(live.IsChecked == false && f.Dialogs.Messages.Contains(L.Get("Shell.AlertError")) && f.Dialogs.Messages.Contains(L.Get("Shell.LiveError")), "Failed saves restore live UI and report errors");
+            }
+            finally { Ui.ApplyTheme("system"); }
         }
         private static void Dialogs()
         {

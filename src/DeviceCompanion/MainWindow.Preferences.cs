@@ -48,8 +48,33 @@ namespace DeviceCompanion
                     await dialogs.Message(this, L.Get("Shell.LanguageError"), e.Message);
                 }
             };
+            string[] themes = { "system", "light", "dark" };
+            var theme = new ComboBox {
+                ItemsSource = new[] { L.Get("Shell.ThemeSystem"), L.Get("Shell.ThemeLight"), L.Get("Shell.ThemeDark") },
+                SelectedIndex = Math.Max(0, Array.IndexOf(themes, settings.Theme)),
+                HorizontalAlignment = HorizontalAlignment.Stretch
+            };
+            AutomationProperties.SetAutomationId(theme, "preferences-theme");
+            var themeStatus = Ui.Text("", 13, Ui.Muted);
+            bool restoringTheme = false;
+            theme.SelectionChanged += async delegate {
+                if (restoringTheme || theme.SelectedIndex < 0) return;
+                try {
+                    var persisted = CompanionPreferences.SaveTheme(themes[theme.SelectedIndex], settingsPath);
+                    settings.Theme = persisted.Theme;
+                    Ui.ApplyTheme(settings.Theme);
+                    themeStatus.Text = L.Get("Shell.ThemeSaved");
+                }
+                catch (Exception e) {
+                    restoringTheme = true;
+                    theme.SelectedIndex = Math.Max(0, Array.IndexOf(themes, settings.Theme));
+                    restoringTheme = false;
+                    await dialogs.Message(this, L.Get("Shell.ThemeError"), e.Message);
+                }
+            };
             return Page(L.Get("Shell.Preferences"), null,
-                Ui.Card(Ui.Stack(Ui.Field(L.Get("Shell.Language"), language), languageStatus)),
+                Ui.Card(Ui.Stack(Ui.Field(L.Get("Shell.Theme"), theme), themeStatus,
+                    Ui.Field(L.Get("Shell.Language"), language), languageStatus)),
                 Ui.Card(Ui.Stack(Ui.Text(L.Get("Shell.LiveReadings"), 18), live, Ui.Row(Ui.Field(L.Get("Shell.RefreshInterval"), interval), Ui.Button(L.Get("Shell.SaveInterval"), async () => await SaveLive())), Ui.Text(L.Get(PlatformServices.Current.CloseToTray ? "Shell.PauseOtherTools" : "Desktop.LinuxOtherTools"), 13, Ui.Muted))),
                 Ui.Card(Ui.Stack(Ui.Text(L.Get("Shell.BatteryAlerts"), 18), Ui.Field(L.Get("Shell.BatteryThreshold"), threshold), Ui.Button(L.Get("Shell.SaveThreshold"), async () => await SaveAlert()))),
                 Ui.Card(Ui.Stack(Ui.Text(L.Get("Shell.Startup"), 18), startup, startupStatus)),

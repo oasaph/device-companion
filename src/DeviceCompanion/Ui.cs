@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 using System;
+using System.Collections.Generic;
 using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Animation;
@@ -10,35 +11,95 @@ using Avalonia.Controls.Primitives;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Styling;
+using Avalonia.VisualTree;
 
 namespace DeviceCompanion
 {
     internal static class Ui
     {
-        internal static readonly Color AccentColor = Color.Parse("#146D65");
-        internal static readonly IBrush Muted = new SolidColorBrush(Color.Parse("#596C74"));
-        internal static readonly IBrush Accent = new SolidColorBrush(AccentColor);
-        internal static readonly IBrush Warning = new SolidColorBrush(Color.Parse("#805200"));
-        internal static readonly IBrush Surface = Brushes.White;
-        internal static readonly IBrush Background = new SolidColorBrush(Color.Parse("#F5F6F3"));
-        internal static readonly IBrush Ink = new SolidColorBrush(Color.Parse("#1C3038"));
-        internal static readonly IBrush Sidebar = new SolidColorBrush(Color.Parse("#142D38"));
-        internal static readonly IBrush SidebarText = new SolidColorBrush(Color.Parse("#E6EFF0"));
-        internal static readonly IBrush SidebarMuted = new SolidColorBrush(Color.Parse("#ACBEC4"));
-        internal static readonly IBrush Stroke = new SolidColorBrush(Color.Parse("#DDE5E7"));
-        internal static readonly IBrush AccentSoft = new SolidColorBrush(Color.Parse("#E3F1EF"));
-        internal static readonly IBrush BatteryCharging = new SolidColorBrush(Color.Parse("#245DA8"));
-        internal static readonly IBrush BatteryChargingSoft = new SolidColorBrush(Color.Parse("#E8EFF9"));
-        private static readonly IBrush ButtonHover = new SolidColorBrush(Color.Parse("#EDF2F1"));
-        private static readonly IBrush ButtonPressed = new SolidColorBrush(Color.Parse("#DFE8E6"));
-        private static readonly IBrush ButtonStroke = new SolidColorBrush(Color.Parse("#BAC8C9"));
-        private static readonly IBrush AccentHover = new SolidColorBrush(Color.Parse("#115F58"));
-        private static readonly IBrush AccentPressed = new SolidColorBrush(Color.Parse("#0D504A"));
-        private static readonly IBrush DisabledSurface = new SolidColorBrush(Color.Parse("#EBEFED"));
-        private static readonly IBrush DisabledText = new SolidColorBrush(Color.Parse("#87938F"));
-        private static readonly IBrush NavigationHover = new SolidColorBrush(Color.Parse("#203F49"));
-        private static readonly IBrush NavigationSelected = new SolidColorBrush(Color.Parse("#285653"));
-        private static readonly IBrush NavigationSelectedHover = new SolidColorBrush(Color.Parse("#30645F"));
+        internal static readonly Color LightAccent = Color.Parse("#146D65");
+        internal static readonly Color DarkAccent = Color.Parse("#1F7D73");
+        internal static readonly SolidColorBrush Muted = new(Color.Parse("#596C74"));
+        internal static readonly SolidColorBrush Accent = new(LightAccent);
+        internal static readonly SolidColorBrush Warning = new(Color.Parse("#805200"));
+        internal static readonly SolidColorBrush Surface = new(Colors.White);
+        internal static readonly SolidColorBrush Background = new(Color.Parse("#F5F6F3"));
+        internal static readonly SolidColorBrush Ink = new(Color.Parse("#1C3038"));
+        internal static readonly SolidColorBrush Sidebar = new(Color.Parse("#142D38"));
+        internal static readonly SolidColorBrush SidebarText = new(Color.Parse("#E6EFF0"));
+        internal static readonly SolidColorBrush SidebarMuted = new(Color.Parse("#ACBEC4"));
+        internal static readonly SolidColorBrush Stroke = new(Color.Parse("#DDE5E7"));
+        internal static readonly SolidColorBrush AccentSoft = new(Color.Parse("#E3F1EF"));
+        internal static readonly SolidColorBrush BatteryCharging = new(Color.Parse("#245DA8"));
+        internal static readonly SolidColorBrush BatteryChargingSoft = new(Color.Parse("#E8EFF9"));
+        internal static readonly SolidColorBrush ArtworkShell = new(Color.Parse("#F5F6F3"));
+        private static readonly SolidColorBrush ButtonHover = new(Color.Parse("#EDF2F1"));
+        private static readonly SolidColorBrush ButtonPressed = new(Color.Parse("#DFE8E6"));
+        private static readonly SolidColorBrush ButtonStroke = new(Color.Parse("#BAC8C9"));
+        private static readonly SolidColorBrush AccentHover = new(Color.Parse("#115F58"));
+        private static readonly SolidColorBrush AccentPressed = new(Color.Parse("#0D504A"));
+        private static readonly SolidColorBrush DisabledSurface = new(Color.Parse("#EBEFED"));
+        private static readonly SolidColorBrush DisabledText = new(Color.Parse("#87938F"));
+        private static readonly SolidColorBrush NavigationHover = new(Color.Parse("#203F49"));
+        private static readonly SolidColorBrush NavigationSelected = new(Color.Parse("#285653"));
+        private static readonly SolidColorBrush NavigationSelectedHover = new(Color.Parse("#30645F"));
+        private static readonly List<WeakReference<Window>> windows = new();
+        private static bool isDark;
+        private static bool paletteApplied;
+        internal static bool IsDark => isDark;
+        // Custom visuals read these instances at render time, so mutation plus invalidation is the whole repaint path.
+        internal static bool ApplyPalette(bool dark)
+        {
+            bool changed = !paletteApplied || isDark != dark;
+            isDark = dark;
+            paletteApplied = true;
+            if (!changed) return false;
+            Background.Color = Color.Parse(dark ? "#151B1F" : "#F5F6F3");
+            Surface.Color = Color.Parse(dark ? "#1F272C" : "#FFFFFF");
+            Ink.Color = Color.Parse(dark ? "#E7EDEF" : "#1C3038");
+            Muted.Color = Color.Parse(dark ? "#9AAAB0" : "#596C74");
+            Stroke.Color = Color.Parse(dark ? "#334047" : "#DDE5E7");
+            Accent.Color = dark ? DarkAccent : LightAccent;
+            AccentSoft.Color = Color.Parse(dark ? "#1F3B38" : "#E3F1EF");
+            Warning.Color = Color.Parse(dark ? "#E5B567" : "#805200");
+            BatteryCharging.Color = Color.Parse(dark ? "#7FB6F0" : "#245DA8");
+            BatteryChargingSoft.Color = Color.Parse(dark ? "#1A2B3F" : "#E8EFF9");
+            ButtonHover.Color = Color.Parse(dark ? "#273239" : "#EDF2F1");
+            ButtonPressed.Color = Color.Parse(dark ? "#2F3B43" : "#DFE8E6");
+            ButtonStroke.Color = Color.Parse(dark ? "#44535B" : "#BAC8C9");
+            AccentHover.Color = Color.Parse("#115F58");
+            AccentPressed.Color = Color.Parse("#0D504A");
+            DisabledSurface.Color = Color.Parse(dark ? "#242C31" : "#EBEFED");
+            DisabledText.Color = Color.Parse(dark ? "#78868C" : "#87938F");
+            Sidebar.Color = Color.Parse("#142D38");
+            SidebarText.Color = Color.Parse("#E6EFF0");
+            SidebarMuted.Color = Color.Parse("#ACBEC4");
+            NavigationHover.Color = Color.Parse("#203F49");
+            NavigationSelected.Color = Color.Parse("#285653");
+            NavigationSelectedHover.Color = Color.Parse("#30645F");
+            ArtworkShell.Color = Color.Parse(dark ? "#2A343A" : "#F5F6F3");
+            return true;
+        }
+        internal static void ApplyTheme(string preference)
+        {
+            var app = Application.Current;
+            ThemeVariant variant = preference switch
+            {
+                "light" => ThemeVariant.Light,
+                "dark" => ThemeVariant.Dark,
+                _ => ThemeVariant.Default
+            };
+            if (app != null) app.RequestedThemeVariant = variant;
+            bool dark = variant == ThemeVariant.Dark ||
+                (variant == ThemeVariant.Default && app?.ActualThemeVariant == ThemeVariant.Dark);
+            if (ApplyPalette(dark)) RefreshWindows();
+        }
+        internal static void SyncTheme(Application application = null)
+        {
+            var app = application ?? Application.Current;
+            if (app == null) return;
+            if (ApplyPalette(app.ActualThemeVariant == ThemeVariant.Dark)) RefreshWindows();
+        }
         internal static TextBlock Text(string text, double size = 14, IBrush foreground = null)
         {
             return new TextBlock { Text = text, FontSize = size, Foreground = foreground ?? Ink,
@@ -83,6 +144,8 @@ namespace DeviceCompanion
         internal static void Primary(Button button) { button.Classes.Add("accent"); }
         internal static void Style(Window window)
         {
+            windows.RemoveAll(reference => !reference.TryGetTarget(out _));
+            windows.Add(new WeakReference<Window>(window));
             window.FontFamily = PlatformServices.Current.DefaultFont; window.FontSize = 14;
             window.Background = Background; window.Foreground = Ink;
             // Fluent reads these resources directly on PART_ContentPresenter for each state.
@@ -110,6 +173,15 @@ namespace DeviceCompanion
             AddNavigationState(window, s => s.OfType<Button>().Class("navigation").Class("selected").Class(":pointerover"), NavigationSelectedHover, Brushes.White);
             AddNavigationState(window, s => s.OfType<Button>().Class("navigation").Class(":pressed"), Accent, Brushes.White);
             AddNavigationState(window, s => s.OfType<Button>().Class("navigation").Class(":disabled"), Brushes.Transparent, SidebarMuted);
+        }
+        private static void RefreshWindows()
+        {
+            foreach (var reference in windows.ToArray())
+            {
+                if (!reference.TryGetTarget(out Window window)) { windows.Remove(reference); continue; }
+                window.InvalidateVisual();
+                foreach (var visual in window.GetVisualDescendants()) visual.InvalidateVisual();
+            }
         }
         private static void SetButtonResources(IResourceDictionary resources, string prefix, string state,
             IBrush background, IBrush foreground, IBrush border)
