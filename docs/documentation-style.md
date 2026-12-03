@@ -26,7 +26,7 @@ Do not append development-session notes to the root README. Update the relevant 
 - State prerequisites and the working directory before commands. Use fenced code blocks with a language.
 - Put a safety warning before the action it affects, not after the command.
 - Use **bold** for control labels and backticks for paths, commands, settings keys and protocol values.
-- Prefer short paragraphs and descriptive relative links. Avoid “click here,” badge walls and manually duplicated tables of contents.
+- Prefer short paragraphs and descriptive relative links. Avoid “click here” and manually duplicated tables of contents. The root README may open with one compact fact row of at most four status badges (release, license, CI), each linking to its real target; do not add shields for static attributes.
 - Use tables for real comparisons, not page layout. A screenshot needs useful alt text and a caption identifying platform/language when that matters.
 - Store public images under `docs/images/`, never link README screenshots to ignored `artifacts/` outputs. Remove identifying paths, unrelated windows or sensitive information before publishing an image.
 
