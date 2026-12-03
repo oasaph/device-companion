@@ -271,51 +271,56 @@ generated, JSON, research or third-party files. Changing dependencies means upda
 Before sending a change, run the wrapper for your platform ([`verify.ps1`](../verify.ps1) or
 [`verify-linux.sh`](../verify-linux.sh)) and keep hardware modes out of automated runs.
 
-## Repository automation
+## Software development lifecycle
 
-Dependabot opens grouped weekly dependency pull requests; two workflows finish the loop:
+`main` is the trunk and the only long-lived branch. Branch from `main` as `<type>/<slug>`
+(`feat/`, `fix/`, `docs/`, `ci/`, `chore/`, `deps/`), open a pull request and squash-merge it.
+Branch protection requires the checks below, forbids direct and force pushes and branch deletion, and
+applies to administrators. The repository is public, so these settings are available on the free plan.
 
-- [`dependabot-triage.yml`](../.github/workflows/dependabot-triage.yml) labels each bot pull request
-  `semver-patch`, `semver-minor` or `semver-major` from the update type Dependabot declared, replacing
-  any previous label on a rebased pull request.
-- [`dependabot-automerge.yml`](../.github/workflows/dependabot-automerge.yml) merges a patch or minor
-  pull request only after the `Verify` workflow for that same commit succeeded, which already includes
-  both platform jobs, the DCO gate and the coverage gate. It never merges a major update, a draft, a
-  pull request that stops targeting `main`, or a branch that moved past the verified commit.
+A pull request title is its squash commit subject and must read `type(scope): summary`, with type one
+of `build`, `chore`, `ci`, `deps`, `docs`, `feat`, `fix`, `perf`, `refactor`, `revert`, `test`; the
+scope is optional. The `pull-request-title` check enforces the convention, so the title is what
+`git log` and generated release notes show.
 
-Branch protection with required checks and GitHub's native auto-merge need a paid plan while the
-repository is private: the API currently answers `Upgrade to GitHub Pro or make this repository
-public to enable this feature`. Once the repository is public (or the account is upgraded), move the
-same rules into repository settings and switch the merge step to native auto-merge:
+Required checks, all from [`verify.yml`](../.github/workflows/verify.yml):
+
+- `regression (windows-latest, Windows, 90)` — Windows build, regressions, the 90% line-coverage gate,
+  MSI build and installer lifecycle.
+- `regression (ubuntu-24.04, Linux, 0)` — Linux build, regressions and coverage report.
+- `pull-request-title` — the title convention above.
+
+Both platform jobs also run on every push to `main`, so a merged trunk stays verified. The MSI built
+there uses a synthetic `2.0.0` version and is never released; a release takes its version from the tag.
+
+Dependency automation lives in [`dependabot-triage.yml`](../.github/workflows/dependabot-triage.yml):
+it labels each bot pull request `semver-patch`, `semver-minor` or `semver-major`, then enables native
+auto-merge for patch and minor updates. Auto-merge still waits for every required check. Major updates
+are left for review. Lock files must be regenerated in the same pull request because CI restores with
+`--locked-mode`.
+
+### Cut a release
+
+Releases come from trunk tags on `main`:
 
 ```bash
-gh api --method PUT /repos/oasaph/device-companion/branches/main/protection --input - <<'JSON'
-{
-  "required_status_checks": {
-    "strict": false,
-    "contexts": [
-      "regression (windows-latest, Windows, 90)",
-      "regression (ubuntu-24.04, Linux, 0)"
-    ]
-  },
-  "enforce_admins": false,
-  "required_pull_request_reviews": null,
-  "restrictions": null,
-  "required_conversation_resolution": true,
-  "allow_force_pushes": false,
-  "allow_deletions": false
-}
-JSON
-gh api --method PATCH /repos/oasaph/device-companion -F allow_auto_merge=true
+git switch main
+git pull --ff-only
+git tag -a v2.1.0 -m "Device Companion 2.1.0"
+git push origin v2.1.0
 ```
 
-The two contexts are the matrix job names in [`verify.yml`](../.github/workflows/verify.yml); rename a
-job there and this list must follow. `strict: false` keeps a green Dependabot pull request mergeable
-without rebasing after every other merge; set it to `true` when concurrent work on `main` makes a
-stale-but-green merge unsafe. `enforce_admins: false` is deliberate: direct pushes to `main` remain
-possible for the maintainer, while pull requests still wait for the checks the auto-merge gate reads.
-After enabling native auto-merge, replace `gh pr merge "$number" --merge` with
-`gh pr merge "$number" --auto --squash` in the auto-merge workflow.
+[`release.yml`](../.github/workflows/release.yml) validates the tag (three numeric fields within MSI
+limits, on `main`, not already released), builds and verifies the Windows MSI, packages the Linux
+tarball, creates both corresponding-source archives, writes `SHA256SUMS` and publishes a GitHub
+Release with generated notes. [`.github/release.yml`](../.github/release.yml) groups notes by label;
+apply `enhancement`, `bug` or `documentation`, and the automatic `dependencies` label does the rest.
+
+Every release attaches `DeviceCompanion-<version>-win-x64.msi` with its `.sha256`,
+`DeviceCompanion-<version>-linux-x64.tar.gz` and `DeviceCompanion-<version>-source.zip` /
+`-source.tar.gz`, satisfying the source offer in [SOURCE.md](../SOURCE.md). Fix a release defect with
+a normal pull request to `main` and a new tag; never move or reuse a tag. The MSI accepts
+`major.minor.build` with major/minor at most 255 and build at most 65535.
 
 ## Change application assets intentionally
 

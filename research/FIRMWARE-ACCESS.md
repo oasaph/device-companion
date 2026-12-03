@@ -91,7 +91,7 @@ REA analyzed the files as inert text; no bundle bootstrap or HID calls ran:
 
 Both runs used `semantic_analysis: structure-only`; graph coverage is partial and semantic relationships were not established. The second run reports one application unknown and 72 semantic unknowns. The lexical/body observations above supplement that provenance; neither REA summary nor string absence proves global runtime absence. Framework bundles, Chinese translation, every possible route, and network-delivered content were not exhaustively analyzed.
 
-A six-record, 1,749,613-byte REA evidence bundle was exported to `C:\Users\i446684\AppData\Local\Temp\if603-firmware-evidence.json`; acquired temporary sources are in `C:\Users\i446684\AppData\Local\Temp\if603-firmware-vz8d0pv4`. These temporary paths are session evidence, not durable repository dependencies. Main page source remains durably available in the existing repository envelope.
+A six-record, 1,749,613-byte REA evidence bundle was exported to `<temporary session directory>\if603-firmware-evidence.json`; acquired temporary sources are in `<temporary session directory>\if603-firmware-vz8d0pv4`. These temporary paths are session evidence, not durable repository dependencies. Main page source remains durably available in the existing repository envelope.
 
 ## Separate EWEADN OTA code is not an IF-603 updater
 

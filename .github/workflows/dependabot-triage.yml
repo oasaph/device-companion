@@ -1,15 +1,15 @@
 name: Dependabot triage
 
-# Records how large a dependency update is, because the auto-merge gate cannot read
-# Dependabot's metadata from a workflow_run event. Labels are the hand-off:
-# semver-patch / semver-minor are mergeable after Verify succeeds, semver-major needs a human.
+# Records how large a dependency update is, because branch protection's required checks
+# make the merge itself wait for Verify. Patch and minor updates enable native auto-merge;
+# semver-major needs a human.
 
 on:
   pull_request:
     types: [opened, reopened, synchronize]
 
 permissions:
-  contents: read
+  contents: write
   issues: write
   pull-requests: write
 
@@ -46,3 +46,7 @@ jobs:
             --description "Dependabot $kind update" >/dev/null
           gh pr edit "$PR" --repo "$REPO" --add-label "semver-$kind" >/dev/null
           echo "Labelled #$PR as semver-$kind."
+          if [ "$kind" != "major" ]; then
+            gh pr merge "$PR" --repo "$REPO" --auto --squash --delete-branch
+            echo "Enabled auto-merge for #$PR (semver-$kind)."
+          fi

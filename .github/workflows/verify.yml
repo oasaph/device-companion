@@ -78,3 +78,22 @@ jobs:
             artifacts/packages/DeviceCompanion-2.0.0-win-x64.msi*
             artifacts/packages/DeviceCompanion-2.0.0-source.zip
           if-no-files-found: error
+
+  pull-request-title:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Validate the pull request title
+        env:
+          TITLE: ${{ github.event.pull_request.title }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          pattern='^(build|chore|ci|deps|docs|feat|fix|perf|refactor|revert|test)(\([a-z0-9._-]+\))?!?:[[:space:]]+[^[:space:]].*$'
+          [[ "$TITLE" =~ $pattern ]] || {
+            echo "Pull request title must be 'type(scope): summary' with type one of build, chore, ci, deps, docs, feat, fix, perf, refactor, revert, test." >&2
+            exit 1
+          }
+          echo "Pull request title accepted."
+

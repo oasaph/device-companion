@@ -1,0 +1,121 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0
+      - name: Read and validate the tag
+        id: version
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          version="${TAG#v}"
+          pattern='^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$'
+          [[ "$version" =~ $pattern ]] || { echo "Tag $TAG is not vMAJOR.MINOR.BUILD." >&2; exit 1; }
+          IFS=. read -r major minor build <<< "$version"
+          (( major <= 255 && minor <= 255 && build <= 65535 )) || {
+            echo "Version $version exceeds MSI limits (major/minor <= 255, build <= 65535)." >&2; exit 1; }
+          git fetch --no-tags origin main
+          git merge-base --is-ancestor "$GITHUB_SHA" origin/main || {
+            echo "Tag $TAG does not point at a commit on main." >&2; exit 1; }
+          if gh release view "v$version" --repo "$REPO" >/dev/null 2>&1; then
+            echo "Release v$version already exists." >&2; exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "Released version: $version"
+
+  windows:
+    needs: validate
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-dotnet@v6.1.0
+        with:
+          global-json-file: global.json
+      - name: Build and verify the MSI
+        shell: pwsh
+        run: |
+          ./tools/windows/package.ps1 -Version ${{ needs.validate.outputs.version }}
+          ./tools/windows/verify-package.ps1 -Msi artifacts/packages/DeviceCompanion-${{ needs.validate.outputs.version }}-win-x64.msi
+      - name: Upload Windows assets
+        uses: actions/upload-artifact@v7.0.1
+        with:
+          name: release-windows
+          path: |
+            artifacts/packages/DeviceCompanion-*-win-x64.msi
+            artifacts/packages/DeviceCompanion-*-win-x64.msi.sha256
+            artifacts/packages/DeviceCompanion-*-source.zip
+          if-no-files-found: error
+
+  linux:
+    needs: validate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-dotnet@v6.1.0
+        with:
+          global-json-file: global.json
+      - name: Build and package
+        shell: bash
+        run: |
+          bash build-linux.sh
+          bash tools/linux/package.sh ${{ needs.validate.outputs.version }}
+      - name: Upload Linux assets
+        uses: actions/upload-artifact@v7.0.1
+        with:
+          name: release-linux
+          path: |
+            artifacts/packages/DeviceCompanion-*-linux-x64.tar.gz
+            artifacts/packages/DeviceCompanion-*-source.tar.gz
+          if-no-files-found: error
+
+  publish:
+    needs: [windows, linux]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Download assets
+        uses: actions/download-artifact@v8.0.2
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Write checksums
+        shell: bash
+        run: |
+          cd dist
+          sha256sum * > SHA256SUMS
+          sha256sum -c SHA256SUMS
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERSION: ${{ needs.validate.outputs.version }}
+        shell: bash
+        run: |
+          gh release create "v$VERSION" --title "Device Companion $VERSION" \
+            --generate-notes --verify-tag --latest dist/*
