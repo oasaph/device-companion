@@ -1,9 +1,10 @@
 name: Verify
 
 on:
-  # Branch pushes only: a release tag is verified by release.yml, not by the full matrix.
+  # Pull requests verify the change; a push to main re-verifies the merged trunk.
+  # Release tags are verified by release.yml, so they never start this matrix.
   push:
-    branches: ["**"]
+    branches: ["main"]
   pull_request:
     types: [opened, edited, synchronize, reopened]
   workflow_dispatch:
