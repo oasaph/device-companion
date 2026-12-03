@@ -11,23 +11,26 @@ green, the repository description, topics and homepage are set, and
 
 | Channel | Status | Date |
 | --- | --- | --- |
-| git-hub.dev | Ready to submit | — |
-| awesome-avalonia | Ready to submit | — |
-| WinGet | Release 0.2.0 manifest prepared | — |
+| git-hub.dev | Submitted, under review | 2026-12-03 |
+| awesome-avalonia | Pull request [#317](https://github.com/AvaloniaCommunity/awesome-avalonia/pull/317) open | 2026-12-03 |
+| WinGet | Pull request [#496501](https://github.com/microsoft/winget-pkgs/pull/496501) closed: Microsoft CLA unsigned | 2026-12-03 |
 | Show HN | Drafted, not posted | — |
 | r/opensource | Drafted, not posted | — |
 | r/MouseReview | Drafted, not posted | — |
 | dev.to | Outline only | — |
 
-Record the date when an item moves out of `Ready to submit`; keep the status honest when a channel
-rejects or blocks the submission.
+Record the date when a row changes; keep the status honest when a channel rejects or blocks the
+submission.
 
 ## 1. git-hub.dev
 
 - URL: https://www.git-hub.dev/#submit
 - Artifact: repository URL, the two-paragraph description from [launch-copy](launch-copy.md),
-  hashtags `#opensource #windows #linux #mouse #peripherals #hid`, and the Instagram handle only if
-  one is supplied by the maintainer.
+  hashtags `#opensource #windows #linux #mouse #peripherals #hid`, and the maintainer's Instagram
+  handle.
+- The handle field is required by the live form and is displayed on the public card, so the
+  maintainer must supply it; the description field caps at 500 characters and the hashtag field at
+  10 tags.
 - Prerequisite: the live landing page and the uploaded social preview, because the card renders
   from the repository metadata.
 - If the form has no Instagram field at submission time, leave it empty and submit; it is optional
@@ -55,6 +58,12 @@ rejects or blocks the submission.
   AGPL-3.0-only license metadata.
 - Do not advertise the `winget install` command in the README or the site until the package is
   merged and visible to clients.
+- Blocked on 2026-12-03: `microsoft-github-policy-service` refused to merge with "This PR cannot be
+  merged until you sign the Contributor License Agreement (CLA)." Accepting it is a legal act for
+  the repository owner, so the pull request was closed with that reason and the three manifest
+  files were kept on branch `device-companion-0.2.0` of `oasaph/winget-pkgs`. `winget validate
+  --manifest` passes on those files; reopen the pull request after replying
+  `@microsoft-github-policy-service agree` in it.
 
 ## 4. Show HN
 
