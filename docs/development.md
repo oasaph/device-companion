@@ -271,6 +271,52 @@ generated, JSON, research or third-party files. Changing dependencies means upda
 Before sending a change, run the wrapper for your platform ([`verify.ps1`](../verify.ps1) or
 [`verify-linux.sh`](../verify-linux.sh)) and keep hardware modes out of automated runs.
 
+## Repository automation
+
+Dependabot opens grouped weekly dependency pull requests; two workflows finish the loop:
+
+- [`dependabot-triage.yml`](../.github/workflows/dependabot-triage.yml) labels each bot pull request
+  `semver-patch`, `semver-minor` or `semver-major` from the update type Dependabot declared, replacing
+  any previous label on a rebased pull request.
+- [`dependabot-automerge.yml`](../.github/workflows/dependabot-automerge.yml) merges a patch or minor
+  pull request only after the `Verify` workflow for that same commit succeeded, which already includes
+  both platform jobs, the DCO gate and the coverage gate. It never merges a major update, a draft, a
+  pull request that stops targeting `main`, or a branch that moved past the verified commit.
+
+Branch protection with required checks and GitHub's native auto-merge need a paid plan while the
+repository is private: the API currently answers `Upgrade to GitHub Pro or make this repository
+public to enable this feature`. Once the repository is public (or the account is upgraded), move the
+same rules into repository settings and switch the merge step to native auto-merge:
+
+```bash
+gh api --method PUT /repos/oasaph/device-companion/branches/main/protection --input - <<'JSON'
+{
+  "required_status_checks": {
+    "strict": false,
+    "contexts": [
+      "regression (windows-latest, Windows, 90)",
+      "regression (ubuntu-24.04, Linux, 0)"
+    ]
+  },
+  "enforce_admins": false,
+  "required_pull_request_reviews": null,
+  "restrictions": null,
+  "required_conversation_resolution": true,
+  "allow_force_pushes": false,
+  "allow_deletions": false
+}
+JSON
+gh api --method PATCH /repos/oasaph/device-companion -F allow_auto_merge=true
+```
+
+The two contexts are the matrix job names in [`verify.yml`](../.github/workflows/verify.yml); rename a
+job there and this list must follow. `strict: false` keeps a green Dependabot pull request mergeable
+without rebasing after every other merge; set it to `true` when concurrent work on `main` makes a
+stale-but-green merge unsafe. `enforce_admins: false` is deliberate: direct pushes to `main` remain
+possible for the maintainer, while pull requests still wait for the checks the auto-merge gate reads.
+After enabling native auto-merge, replace `gh pr merge "$number" --merge` with
+`gh pr merge "$number" --auto --squash` in the auto-merge workflow.
+
 ## Change application assets intentionally
 
 The tracked icon is [`assets/device-companion.ico`](../assets/device-companion.ico). Regenerate it only when changing the artwork, using the existing Windows asset tool:

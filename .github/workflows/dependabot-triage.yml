@@ -1,0 +1,47 @@
+name: Dependabot triage
+
+# Records how large a dependency update is, because the auto-merge gate cannot read
+# Dependabot's metadata from a workflow_run event. Labels are the hand-off:
+# semver-patch / semver-minor are mergeable after Verify succeeds, semver-major needs a human.
+
+on:
+  pull_request:
+    types: [opened, reopened, synchronize]
+
+permissions:
+  contents: read
+  issues: write
+  pull-requests: write
+
+jobs:
+  label:
+    if: github.actor == 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Read the update type
+        id: metadata
+        uses: dependabot/fetch-metadata@v2
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Mark the pull request with its semver size
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+          UPDATE_TYPE: ${{ steps.metadata.outputs.update-type }}
+        run: |
+          set -euo pipefail
+          # update-type is version-update:semver-major, -minor or -patch.
+          kind="${UPDATE_TYPE##*:}"
+          case "$kind" in
+            major|minor|patch) ;;
+            *) echo "Unexpected update type '$UPDATE_TYPE'; leaving the pull request unlabelled." >&2; exit 0 ;;
+          esac
+          for label in semver-patch semver-minor semver-major; do
+            gh api --method DELETE "/repos/$REPO/issues/$PR/labels/$label" >/dev/null 2>&1 || true
+          done
+          gh label create "semver-$kind" --repo "$REPO" --force --color 5319E7 \
+            --description "Dependabot $kind update" >/dev/null
+          gh pr edit "$PR" --repo "$REPO" --add-label "semver-$kind" >/dev/null
+          echo "Labelled #$PR as semver-$kind."
