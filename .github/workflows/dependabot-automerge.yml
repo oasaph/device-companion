@@ -40,7 +40,11 @@ jobs:
           [ -n "$number" ] || skip "No open pull request for $BRANCH."
 
           pr=$(gh pr view "$number" --repo "$REPO" --json author,isDraft,baseRefName,headRefOid,labels,mergeable)
-          [ "$(jq -r '.author.login' <<<"$pr")" = "dependabot[bot]" ] || skip "Author is not dependabot[bot]."
+          # The Dependabot app reports itself as app/dependabot; older events used the bot login.
+          case "$(jq -r '.author.login' <<<"$pr")" in
+            "dependabot[bot]"|dependabot|"app/dependabot") ;;
+            *) skip "Author is not the Dependabot app." ;;
+          esac
           [ "$(jq -r '.baseRefName' <<<"$pr")" = "main" ] || skip "Pull request does not target main."
           [ "$(jq -r '.isDraft' <<<"$pr")" = "false" ] || skip "Pull request is still a draft."
           # A branch that moved after the verified commit needs a new Verify run.

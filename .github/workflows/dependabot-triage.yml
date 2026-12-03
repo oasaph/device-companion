@@ -32,8 +32,9 @@ jobs:
           UPDATE_TYPE: ${{ steps.metadata.outputs.update-type }}
         run: |
           set -euo pipefail
-          # update-type is version-update:semver-major, -minor or -patch.
+          # update-type arrives as version-update:semver-major, -minor or -patch.
           kind="${UPDATE_TYPE##*:}"
+          kind="${kind#semver-}"
           case "$kind" in
             major|minor|patch) ;;
             *) echo "Unexpected update type '$UPDATE_TYPE'; leaving the pull request unlabelled." >&2; exit 0 ;;
