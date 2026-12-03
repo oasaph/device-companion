@@ -56,7 +56,7 @@ jobs:
         run: python tools/testing/check-results.py artifacts/test-results/${{ matrix.platform }} --minimum-line ${{ matrix.minimum-line }}
       - name: Retain results even on failure
         if: always()
-        uses: actions/upload-artifact@v7.0.1
+        uses: actions/upload-artifact@v7.0.2
         with:
           name: verification-${{ matrix.platform }}
           path: artifacts/test-results/${{ matrix.platform }}/
@@ -71,7 +71,7 @@ jobs:
         run: ./tools/windows/verify-package.ps1 -Msi artifacts/packages/DeviceCompanion-2.0.0-win-x64.msi
       - name: Retain Windows installer
         if: runner.os == 'Windows'
-        uses: actions/upload-artifact@v7.0.1
+        uses: actions/upload-artifact@v7.0.2
         with:
           name: DeviceCompanion-win-x64-installer
           path: |
