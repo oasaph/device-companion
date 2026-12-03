@@ -13,6 +13,7 @@ internal static class Verify
         {
             if (DesktopPlatformTests.TryRunChild(args, out int childExit)) return childExit;
             if (DesktopLifecycleTests.TryRunChild(args, out childExit)) return childExit;
+            if (TrayStripRenderer.TryRun(args, out int stripExit)) return stripExit;
             string resultsDirectory = ParseArguments(args);
             L.Configure("system");
             TestCases.Run("protocol", ProtocolChecks);

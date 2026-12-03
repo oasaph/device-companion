@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://oasaph.github.io/device-companion/sitemap.xml

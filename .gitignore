@@ -7,3 +7,6 @@ artifacts/
 *.suo
 __pycache__/
 *.pyc
+
+# Landing page images are staged from docs/images/ at deploy time
+site/assets/
