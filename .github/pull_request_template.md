@@ -1,3 +1,4 @@
+<!-- Title: type(scope): summary, e.g. fix(bluetooth): keep the input-only session alive -->
 <!-- Describe the change and its verification. -->
 ## Summary
 

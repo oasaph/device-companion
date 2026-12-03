@@ -129,8 +129,8 @@ updates:
           - "minor"
           - "patch"
 
-  # Workflow actions are pinned to exact tags so a run cannot change under the project; this
-  # entry keeps those pins current and groups the bumps into one reviewable PR.
+  # Workflow actions are pinned to exact tags; Dependabot maintains them and the gate auto-merges
+  # patch/minor bumps.
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:
