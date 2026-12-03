@@ -18,6 +18,7 @@ namespace DeviceCompanion
             TestCases.Run("diagnostics-view.timeline-pause-retry", Timeline);
             TestCases.Run("diagnostics-view.preview-redaction-frozen-export", Preview);
             TestCases.Run("diagnostics-view.preview-cancel-save-errors", Errors);
+            TestCases.Run("diagnostics-view.report-issue-flow", ReportFlow);
         }
         private static void Timeline()
         {
@@ -115,6 +116,30 @@ namespace DeviceCompanion
                 failExport = true;
                 Click(view, "Views.Diagnostics.Preview");
                 Check(dialogs.Messages.Last().Title == L.Get("Views.Diagnostics.PreviewErrorTitle") && dialogs.Messages.Last().Body.Contains("preview-test-error"), "report generation error not presented");
+            }
+            finally { dialogs.Preview?.Close(); window.Close(); Directory.Delete(root, true); }
+        }
+        private static void ReportFlow()
+        {
+            string root = TempDirectory();
+            var dialogs = new Dialogs();
+            using var view = new DiagnosticsView(new DiagnosticsState(), () => "{}", () => Task.CompletedTask, dialogs);
+            var window = new Window { Content = view };
+            try
+            {
+                window.Show();
+                Click(view, "Views.Diagnostics.Report");
+                Check(dialogs.Messages.Count == 1 && dialogs.Messages[0].Title == L.Get("Shell.LinkFailedTitle")
+                    && dialogs.Messages[0].Body.Contains(AppInfo.NewIssueUrl), "report action did not target the issue form");
+                dialogs.Confirmation = () => Task.FromResult(true);
+                Click(view, "Views.Diagnostics.Preview");
+                var preview = dialogs.Preview;
+                string path = Path.Combine(root, "support.json");
+                dialogs.SaveFile = () => Task.FromResult<IViewFile>(new StorageFile(path));
+                Click(preview, "Views.Diagnostics.Save");
+                Until(() => dialogs.Confirmations == 1 && dialogs.Messages.Count == 2);
+                Check(dialogs.Messages[1].Title == L.Get("Shell.LinkFailedTitle")
+                    && dialogs.Messages[1].Body.Contains(AppInfo.NewIssueUrl), "saved report did not offer the issue form");
             }
             finally { dialogs.Preview?.Close(); window.Close(); Directory.Delete(root, true); }
         }

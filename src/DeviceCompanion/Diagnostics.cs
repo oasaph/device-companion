@@ -174,7 +174,7 @@ namespace DeviceCompanion
             counters.Children.Add(unavailableCard);
             Content = Ui.Scroll(Ui.Stack(
                 Ui.Text(L.Get("Views.Diagnostics.Title"), 28),
-                Ui.Row(Ui.Button(L.Get("Views.Diagnostics.Preview"), async () => await Export()), Ui.Button(L.Get("Views.Diagnostics.LocalData"), async () => await OpenLocalData())),
+                Ui.Row(Ui.Button(L.Get("Views.Diagnostics.Preview"), async () => await Export()), Ui.Button(L.Get("Views.Diagnostics.LocalData"), async () => await OpenLocalData()), Ui.Button(L.Get("Views.Diagnostics.Report"), async () => await Report())),
                 Ui.Text(L.Get("Views.Diagnostics.Privacy"), 13, Ui.Muted),
                 Ui.Card(Ui.Stack(Ui.Text(L.Get("Views.Diagnostics.Connection"), 13, Ui.Muted), summary,
                     Ui.Text(L.Get("Views.Diagnostics.ConnectionHelp"), foreground: Ui.Muted),
@@ -273,6 +273,12 @@ namespace DeviceCompanion
             }
         }
 
+        private async Task Report()
+        {
+            if (TopLevel.GetTopLevel(this) is not Window owner) return;
+            await ExternalLinks.Open(owner, dialogs, AppInfo.NewIssueUrl);
+        }
+
         private async Task Export()
         {
             if (TopLevel.GetTopLevel(this) is not Window owner) return;
@@ -310,6 +316,9 @@ namespace DeviceCompanion
                             await writer.WriteAsync(json);
                         }
                         dialog.Close();
+                        if (await dialogs.Confirm(owner, L.Get("Views.Diagnostics.ReportTitle"),
+                            L.Get("Views.Diagnostics.ReportBody"), L.Get("Views.Diagnostics.ReportOpen")))
+                            await ExternalLinks.Open(owner, dialogs, AppInfo.NewIssueUrl);
                     }
                     catch (Exception error)
                     {
