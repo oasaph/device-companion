@@ -129,8 +129,8 @@ updates:
           - "minor"
           - "patch"
 
-  # Pinned action versions in the verify workflow. Keep this entry on the repository
-  # root so a major bump such as the Node 20 deprecation arrives as one reviewable PR.
+  # Workflow actions are pinned to exact tags so a run cannot change under the project; this
+  # entry keeps those pins current and groups the bumps into one reviewable PR.
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:
