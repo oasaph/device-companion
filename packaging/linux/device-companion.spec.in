@@ -1,0 +1,33 @@
+Name:           device-companion
+Version:        @VERSION@
+Release:        1
+Summary:        Desktop companion for the Hrebos Osiris IF-603
+License:        AGPL-3.0-only
+URL:            https://github.com/oasaph/device-companion
+BuildArch:      x86_64
+# One package is published for every RPM distribution. Automatic ELF dependency
+# generation would encode the build host's sonames, so require distribution
+# package names explicitly and keep the payload free of host-specific links.
+AutoReqProv:    no
+Requires:       glibc, libstdc++, systemd-libs, libicu, libX11, libXext, libXrandr, libXi, libXcursor, libICE, libSM, fontconfig, freetype, libglvnd-egl, libglvnd-glx
+Recommends:     xdg-utils
+%global __os_install_post %{nil}
+
+%description
+Device Companion configures, monitors and tests supported Hrebos peripherals.
+This package installs the self-contained Linux x64 application for all users,
+including the desktop launcher, icon and the narrowly scoped device rules.
+
+%install
+rm -rf %{buildroot}
+mkdir -p %{buildroot}
+cp -a %{_sourcedir}/tree/. %{buildroot}/
+
+%files
+%defattr(-,root,root,-)
+/opt/device-companion
+/usr/bin/device-companion
+/usr/share/applications/device-companion.desktop
+/usr/share/icons/hicolor/scalable/apps/device-companion.svg
+/usr/lib/udev/rules.d/70-device-companion.rules
+/usr/share/doc/device-companion

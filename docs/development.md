@@ -76,6 +76,8 @@ bash tools/linux/package.sh 2.0.0
 
 [`tools/linux/package.sh`](../tools/linux/package.sh) requires a version argument and packages an existing publish directory; it does not rebuild. The archive includes the app folder, desktop/icon assets, user installer, narrowly scoped device-access installer/rules and the installed `LICENSE`, `THIRD-PARTY-NOTICES.md` and `SOURCE.md`; it then writes the corresponding-source archive `artifacts/packages/DeviceCompanion-<version>-source.tar.gz` through [`tools/package/source-archive.sh`](../tools/package/source-archive.sh). Keep the complete app folder together when distributing either platform. Installation and permissions belong in [getting started](getting-started.md), not in build automation: do not run the GUI as root or silently grant device access during a build.
 
+[`tools/linux/package-native.sh`](../tools/linux/package-native.sh) builds `.deb` and `.rpm` installers from the same publish directory with `dpkg-deb` and `rpmbuild`; it does not rebuild the app or write the source archive. [`tools/linux/verify-package.sh`](../tools/linux/verify-package.sh) checks their metadata, required paths, desktop entry, device rules and that both payloads are byte-identical. The release workflow runs both on its `ubuntu-24.04` job after installing `rpm` and `cpio`; no container or extra runtime is involved. Both packages install `/opt/device-companion`, `/usr/bin/device-companion`, the desktop entry, the icon and the scoped udev rule.
+
 For locked restoration of the Linux verifier and its project reference, with the selected SDK on `PATH`:
 
 ```bash

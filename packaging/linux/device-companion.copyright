@@ -1,0 +1,8 @@
+Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
+Upstream-Name: device-companion
+Source: https://github.com/oasaph/device-companion
+Files: *
+Copyright: 2026 Device Companion contributors
+License: AGPL-3.0-only
+ On Debian systems, the complete text of the GNU Affero General Public
+ License version 3 can be found in /usr/share/common-licenses/AGPL-3.

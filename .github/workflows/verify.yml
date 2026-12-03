@@ -64,6 +64,33 @@ jobs:
           name: verification-${{ matrix.platform }}
           path: artifacts/test-results/${{ matrix.platform }}/
           if-no-files-found: error
+      - name: Install packaging tools
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends rpm cpio
+      - name: Build Linux packages
+        if: runner.os == 'Linux'
+        shell: bash
+        env:
+          VERSION: 2.0.0
+        run: |
+          bash build-linux.sh
+          bash tools/linux/package.sh "$VERSION"
+          bash tools/linux/package-native.sh "$VERSION"
+          bash tools/linux/verify-package.sh "$VERSION"
+      - name: Retain Linux packages
+        if: runner.os == 'Linux'
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: DeviceCompanion-linux-x64-packages
+          path: |
+            artifacts/packages/DeviceCompanion-2.0.0-linux-x64.tar.gz
+            artifacts/packages/DeviceCompanion-2.0.0-linux-x64.deb
+            artifacts/packages/DeviceCompanion-2.0.0-linux-x64.rpm
+            artifacts/packages/DeviceCompanion-2.0.0-source.tar.gz
+          if-no-files-found: error
       - name: Build Windows MSI
         if: runner.os == 'Windows'
         shell: pwsh

@@ -1,0 +1,14 @@
+Package: device-companion
+Version: @VERSION@
+Section: utils
+Priority: optional
+Architecture: amd64
+Maintainer: Asaph <contato@asaph.dev.br>
+Installed-Size: @INSTALLED_SIZE@
+Depends: libc6, libstdc++6, libudev1, libicu72 | libicu74 | libicu76 | libicu78, libx11-6, libxext6, libxrandr2, libxi6, libxcursor1, libice6, libsm6, libfontconfig1, libfreetype6, libegl1, libgl1
+Recommends: fonts-dejavu-core, xdg-utils
+Homepage: https://github.com/oasaph/device-companion
+Description: desktop companion for the Hrebos Osiris IF-603
+ Configure, monitor and test supported Hrebos peripherals.
+ .
+ The application is self-contained and installs to /opt/device-companion.
