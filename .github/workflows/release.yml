@@ -63,7 +63,7 @@ jobs:
           ./tools/windows/package.ps1 -Version ${{ needs.validate.outputs.version }}
           ./tools/windows/verify-package.ps1 -Msi artifacts/packages/DeviceCompanion-${{ needs.validate.outputs.version }}-win-x64.msi
       - name: Upload Windows assets
-        uses: actions/upload-artifact@v7.0.1
+        uses: actions/upload-artifact@v7.0.2
         with:
           name: release-windows
           path: |
@@ -87,7 +87,7 @@ jobs:
           bash build-linux.sh
           bash tools/linux/package.sh ${{ needs.validate.outputs.version }}
       - name: Upload Linux assets
-        uses: actions/upload-artifact@v7.0.1
+        uses: actions/upload-artifact@v7.0.2
         with:
           name: release-linux
           path: |
