@@ -46,6 +46,14 @@ code. Keep [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) current when depende
 4. Use [architecture](docs/architecture.md) for platform and driver boundaries, and
    [documentation conventions](docs/documentation-style.md) for guide changes.
 
+## Branch and pull request flow
+
+`main` is the trunk and accepts no direct pushes. Branch from `main` as `<type>/<slug>`, keep the
+branch short-lived, and open a pull request titled `type(scope): summary`; see
+[development](docs/development.md#software-development-lifecycle). The pull request squash-merges
+into one commit once the Windows, Linux and title checks pass. Releases are cut from trunk tags, not
+from branches.
+
 ## Reporting instead of contributing
 
 Bug reports and device evidence are useful without a pull request. Remove personal paths, device
