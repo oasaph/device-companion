@@ -81,17 +81,28 @@ jobs:
       - uses: actions/setup-dotnet@v6.1.0
         with:
           global-json-file: global.json
-      - name: Build and package
+      - name: Install packaging tools
         shell: bash
         run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends rpm cpio
+      - name: Build and package
+        shell: bash
+        env:
+          VERSION: ${{ needs.validate.outputs.version }}
+        run: |
           bash build-linux.sh
-          bash tools/linux/package.sh ${{ needs.validate.outputs.version }}
+          bash tools/linux/package.sh "$VERSION"
+          bash tools/linux/package-native.sh "$VERSION"
+          bash tools/linux/verify-package.sh "$VERSION"
       - name: Upload Linux assets
         uses: actions/upload-artifact@v7.0.2
         with:
           name: release-linux
           path: |
             artifacts/packages/DeviceCompanion-*-linux-x64.tar.gz
+            artifacts/packages/DeviceCompanion-*-linux-x64.deb
+            artifacts/packages/DeviceCompanion-*-linux-x64.rpm
             artifacts/packages/DeviceCompanion-*-source.tar.gz
           if-no-files-found: error
 

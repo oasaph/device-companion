@@ -34,7 +34,7 @@ See [verification status](docs/verification.md) for the exact tests and remainin
 
 ## Start using the app
 
-1. Install the Windows MSI, obtain a complete portable application folder, or [build from source](docs/development.md). See [installation instructions](docs/getting-started.md#install-with-msi). Portable files must stay together; the executable alone is not sufficient.
+1. Install the Windows MSI or the Linux `.deb`/`.rpm` package, obtain a complete portable application folder, or [build from source](docs/development.md). See [installation instructions](docs/getting-started.md#install-with-msi). Portable files must stay together; the executable alone is not sufficient.
 2. Connect the IF-603 with a USB data cable or its receiver, and close competing mouse configuration tools.
 3. On Windows, launch **Device Companion** from the Start menu after MSI installation, or open the portable `DeviceCompanion.exe` (source builds use `bin/`). For Linux, follow the [experimental installation guide](docs/getting-started.md#try-the-linux-build).
 4. Check **Overview** for current readings. Open **Input tester** to observe controls, or **Preferences** to change the language and refresh interval.

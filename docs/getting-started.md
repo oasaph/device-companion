@@ -38,9 +38,20 @@ Optional: enable launch at sign-in in **Preferences**. It is not enabled automat
 
 The Linux implementation needs a graphical desktop, its native runtime libraries, `libudev`, and access to the supported device. It does not require running the GUI as root. RHEL's packages include `libX11`, `libICE`, `libSM`, `fontconfig` and `xdg-utils`, in addition to the [.NET runtime dependencies](https://learn.microsoft.com/en-us/dotnet/core/install/linux-rhel#dependencies).
 
+### Install the distribution package
+
+Release `.deb` and `.rpm` packages install the application, desktop launcher, icon and device-access rules for every user:
+
+```bash
+sudo apt install ./DeviceCompanion-<version>-linux-x64.deb
+sudo dnf install ./DeviceCompanion-<version>-linux-x64.rpm
+```
+
+They install the self-contained app to `/opt/device-companion` and add `/usr/bin/device-companion`. The package metadata lists the desktop runtime libraries (X11, fontconfig, EGL/GL, ICU and `libudev`), so the permission step below is only needed after unpacking the user bundle.
+
 ### Install the user application
 
-The [Linux build and packaging instructions](development.md#build-and-package-on-linux) produce `DeviceCompanion-<version>-linux-x64.tar.gz`. In the directory containing that trusted bundle:
+Alternatively, the [Linux build and packaging instructions](development.md#build-and-package-on-linux) produce `DeviceCompanion-<version>-linux-x64.tar.gz`. In the directory containing that trusted bundle:
 
 ```bash
 tar -xzf DeviceCompanion-<version>-linux-x64.tar.gz

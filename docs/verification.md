@@ -4,7 +4,7 @@
 
 This page consolidates recorded validation through **2026-12-02**. It separates implementation, deterministic regression/replay results, real application checks and physical-device evidence. It is not a claim that every check was repeated after every refactor. The coverage-hardening run below is newer than the original documentation consolidation.
 
-**Windows has actual runtime and IF-603 device evidence. Linux has cross-build, deterministic/replay and packaging evidence only; native Linux runtime and physical HID/evdev validation remain unverified.** Earlier Windows captures are not Linux captures.
+**Windows has actual runtime and IF-603 device evidence. Linux has cross-build, deterministic/replay, WSLg UI and packaging evidence; native distribution execution and physical HID/evdev validation remain unverified.** Earlier Windows captures are not Linux captures.
 
 ## Current platform validation matrix
 
@@ -14,7 +14,7 @@ This page consolidates recorded validation through **2026-12-02**. It separates 
 | --- | --- | --- | --- |
 | Build and regression runner | Release solution and executable verifier recorded passing with zero warnings/errors after platform extraction | App and verifier cross-compiled on Windows with zero warnings/errors | Cross-compilation is not a native Linux build or execution |
 | Protocol and platform-independent state | Deterministic checks and scripted real-driver replay passed | Linux framing, descriptors, session identity and evdev decoder/state have deterministic coverage run from Windows | Scripted transport and synthetic fault cases do not validate Linux syscalls or hardware |
-| Application UI and lifecycle | All seven deployed pages opened after extraction; tester surface inspected. Earlier runs verified tray reopen/Exit and second-launch activation | Native RHEL/WSLg launch, rendering, activation and close behavior unverified | Windows UI Automation is not Linux UI proof |
+| Application UI and lifecycle | All eight deployed pages opened after extraction; tester surface inspected. Earlier runs verified tray reopen/Exit and second-launch activation | WSLg launch and page rendering observed on 2026-12-03; activation, close and physical input unverified | Windows UI Automation is not Linux UI proof |
 | Receiver reads and events | Actual IF-603 receiver reads, physical DPI, A5/D0 battery and physical power-off/on observed | Implemented hidraw backend; physical reads/events unverified | Receiver replies can contain cached battery while the mouse is off |
 | Direct-cable reads and events | Separate cable-only enumeration, reads, physical input and six-stage DPI cycle observed | Implemented cable path; physical reads/events unverified | Cable ED and unsolicited battery/connection events remain unsupported |
 | Bluetooth input (Windows) | Live BLE mouse collection observed with the receiver still enumerated: dashboard showed input-only status, tester reported relative movement/wheel counts, hardware fields stayed disabled | Not implemented | No Bluetooth configuration channel; no Bluetooth settings writes; active link-loss transitions and Linux Bluetooth remain unverified |
@@ -22,7 +22,7 @@ This page consolidates recorded validation through **2026-12-02**. It separates 
 | Device-specific input tester | Receiver and cable physical-input evidence exists; individual later UI-only runs had no matching input | Passive evdev implementation and deterministic decoder tests; native input unverified | Available WSL kernel lacks evdev; ordinary WSLg pointer input is not device-scoped evdev proof |
 | Host-side mappings and profile feedback | Hook install/remove, isolated Ctrl+W, signed scroll delivery and non-activating overlay observed | Explicitly unavailable | Physical shift-layer gestures and arbitrary application compatibility remain unverified |
 | Localization and data migration | English/pt-BR page checks, language persistence, migration integrity and accessible-name checks recorded | Shared resources/build coverage only; runtime language/data behavior unverified | No full screen-reader, 200% scaling or RTL validation |
-| Packaging and installation | Self-contained app launched; per-user MSI install/upgrade/downgrade rejection/repair/uninstall and native setup welcome/cancel verified | ELF tar bundle produced; isolated install/reinstall/uninstall exercised under Git Bash | MSI tested on development Windows, not a pristine VM; Git Bash is not Linux desktop execution |
+| Packaging and installation | Self-contained app launched; per-user MSI install/upgrade/downgrade rejection/repair/uninstall and native setup welcome/cancel verified | tar bundle produced and per-user install exercised under Git Bash; `.deb`/`.rpm` built with `dpkg-deb`/`rpmbuild`, structurally verified (metadata, required paths, identical payloads) and the `.deb` payload launched under WSLg | MSI tested on development Windows, not a pristine VM; Git Bash is not Linux desktop execution; Linux packages were not installed system-wide and no pristine distribution was tested |
 | Startup registration | Run-key ownership/readback and Preferences state inspected; enabled entry migrated to Hrebos executable | Desktop-session autostart implemented; actual login launch unverified | Actual Windows sign-out/sign-in was not tested either |
 
 The most recent extraction check included a **read-only Windows receiver session**, not another hardware-write roundtrip. Earlier successful cable and receiver writes retain their recorded scope; they are not evidence of post-extraction or Linux writes.
@@ -156,6 +156,8 @@ The recorded implementation pass completed the Windows solution/verifier with ze
 
 The Linux application and verifier **cross-compiled on Windows** with zero warnings/errors. The generated `artifacts/packages/HrebosCompanion-linux-x64.tar.gz` contained a Linux ELF executable with executable archive modes, scoped udev rules, desktop/icon assets and user installers. Isolated Git Bash install/reinstall/uninstall preserved user settings. These generated artifacts are not stable documentation links or published download URLs.
 
+Release `.deb` and `.rpm` installers are built from the same publish tree by `tools/linux/package-native.sh`; `tools/linux/verify-package.sh` checks metadata, dependencies, required paths, launcher symlink, desktop entry, device rules and that both payloads contain identical app files. Both were built on Debian 13 with `dpkg-deb` and `rpmbuild`, and the application extracted from the `.deb` launched under WSLg on 2026-12-03. The packages were verified structurally, not installed system-wide, and no pristine distribution was tested.
+
 ### Blocked native verification
 
 Native RHEL 9.5/WSLg runtime and physical Linux HID checks remained unverified because:
@@ -167,7 +169,7 @@ Native RHEL 9.5/WSLg runtime and physical Linux HID checks remained unverified b
 
 The user elected to continue the available verification with those prerequisites blocked. **No USB forwarding, temporary ACL change, kernel replacement or hardware configuration write occurred in the Linux implementation pass.**
 
-A future authorized run still needs native ELF launch and dependencies, all seven pages, language/narrow-layout behavior, same-user activation, visible `--tray` behavior, close/exit, isolated data paths, scoped device permissions, real receiver/cable reads and events, and physical disconnect/reconnect behavior. Any write roundtrip is a separate deliberate hardware experiment. Physical evdev proof requires a suitable Linux kernel/host; do not replace the existing WSL kernel or substitute desktop pointer events and call that validation.
+A future authorized run still needs a native distribution install (RHEL or a pristine distribution), all eight pages, language/narrow-layout behavior, same-user activation, visible `--tray` behavior, close/exit, isolated data paths, scoped device permissions, real receiver/cable reads and events, and physical disconnect/reconnect behavior. Any write roundtrip is a separate deliberate hardware experiment. Physical evdev proof requires a suitable Linux kernel/host; do not replace the existing WSL kernel or substitute desktop pointer events and call that validation.
 
 Linux remapping and per-application activation are intentionally unavailable, not pending test failures. Linux hidraw locks exclude cooperating companion instances, not every other client. An output syscall can wait for the kernel USB timeout; a user-space deadline does not prove cancellation.
 
