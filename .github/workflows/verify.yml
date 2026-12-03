@@ -1,7 +1,9 @@
 name: Verify
 
 on:
+  # Branch pushes only: a release tag is verified by release.yml, not by the full matrix.
   push:
+    branches: ["**"]
   pull_request:
     types: [opened, edited, synchronize, reopened]
   workflow_dispatch:
