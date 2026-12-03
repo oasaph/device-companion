@@ -276,7 +276,7 @@ namespace DeviceCompanion
         private async Task Report()
         {
             if (TopLevel.GetTopLevel(this) is not Window owner) return;
-            await ExternalLinks.Open(owner, dialogs, AppInfo.NewIssueUrl);
+            await ExternalLinks.Open(owner, dialogs, AppInfo.IssueUrl(state.Display()));
         }
 
         private async Task Export()

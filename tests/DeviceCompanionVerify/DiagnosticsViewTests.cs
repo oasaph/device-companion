@@ -123,14 +123,21 @@ namespace DeviceCompanion
         {
             string root = TempDirectory();
             var dialogs = new Dialogs();
-            using var view = new DiagnosticsView(new DiagnosticsState(), () => "{}", () => Task.CompletedTask, dialogs);
+            var state = new DiagnosticsState();
+            state.Record("lifecycle", "Started", "Started display");
+            using var view = new DiagnosticsView(state, () => "{}", () => Task.CompletedTask, dialogs);
             var window = new Window { Content = view };
             try
             {
                 window.Show();
                 Click(view, "Views.Diagnostics.Report");
+                string opened = dialogs.Messages.Count == 1 ? dialogs.Messages[0].Body : string.Empty;
                 Check(dialogs.Messages.Count == 1 && dialogs.Messages[0].Title == L.Get("Shell.LinkFailedTitle")
-                    && dialogs.Messages[0].Body.Contains(AppInfo.NewIssueUrl), "report action did not target the issue form");
+                    && opened.Contains(AppInfo.NewIssueUrl), "report action did not target the issue form");
+                string marker = "&timeline=";
+                int start = opened.IndexOf(marker, StringComparison.Ordinal);
+                Check(start >= 0 && Uri.UnescapeDataString(opened.Substring(start + marker.Length)).Contains("Started display"),
+                    "report action did not prefill the session timeline");
                 dialogs.Confirmation = () => Task.FromResult(true);
                 Click(view, "Views.Diagnostics.Preview");
                 var preview = dialogs.Preview;

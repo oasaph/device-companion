@@ -56,6 +56,11 @@ body:
     attributes:
       label: Support report
       description: Diagnostics → Preview support report → Save JSON…, then attach the saved file here.
+  - type: textarea
+    id: timeline
+    attributes:
+      label: Session timeline
+      description: Prefilled by Diagnostics → Report a problem…. Remove anything you consider personal.
   - type: checkboxes
     id: privacy
     attributes:
