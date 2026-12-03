@@ -231,6 +231,7 @@
   "Views.Diagnostics.ReconnectPending": "No usable device response; reconnect pending",
   "Views.Diagnostics.TimelineHeading": "SESSION TIMELINE",
   "Views.Diagnostics.TimelineRow": "{0:T}  {1}  {2}",
+  "Views.Diagnostics.TimelineTrimmed": "Earlier events are omitted; attach the saved report for the full session.",
   "Views.Connection.MouseOnline": "Mouse connected",
   "Views.Connection.MouseOffline": "Mouse disconnected or offline",
   "Views.Connection.ReceiverMissing": "Mouse connection not found",

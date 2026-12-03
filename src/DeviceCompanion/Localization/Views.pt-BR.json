@@ -231,6 +231,7 @@
   "Views.Diagnostics.ReconnectPending": "Nenhuma resposta válida do dispositivo; aguardando reconexão",
   "Views.Diagnostics.TimelineHeading": "LINHA DO TEMPO DA SESSÃO",
   "Views.Diagnostics.TimelineRow": "{0:T}  {1}  {2}",
+  "Views.Diagnostics.TimelineTrimmed": "Eventos anteriores foram omitidos; anexe o relatório salvo para ver a sessão completa.",
   "Views.Connection.MouseOnline": "Mouse conectado",
   "Views.Connection.MouseOffline": "Mouse desconectado ou offline",
   "Views.Connection.ReceiverMissing": "Conexão do mouse não encontrada",
