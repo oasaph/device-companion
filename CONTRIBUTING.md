@@ -20,7 +20,9 @@ commit author. Fix a missing sign-off on your own unpublished commits with `git 
 for older commits in your branch use an interactive rebase and re-sign each one.
 
 CI enforces this for pull requests and for pushes that are not the initial branch creation.
-Merge commits are exempt; their content is already signed.
+Merge commits are exempt; their content is already signed. Commits authored by `dependabot[bot]`
+are exempt too: the bot cannot certify, and its dependency pull requests are reviewed like any other
+change (see [`.github/dependabot.yml`](.github/dependabot.yml)).
 
 ## License headers
 

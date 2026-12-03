@@ -253,8 +253,10 @@ or copyright assignment.
 Every commit needs a Developer Certificate of Origin sign-off, so commit with `git commit -s` and a
 real name and address in `user.name`/`user.email`. CI runs
 [`tools/testing/check-dco.py`](../tools/testing/check-dco.py) with `--base` on pull requests and on
-pushes that are not the initial branch creation; merge commits are exempt. Reproduce the gate locally
-with:
+pushes that are not the initial branch creation; merge commits and commits authored by
+`dependabot[bot]` are exempt. Dependency updates are configured in
+[`.github/dependabot.yml`](../.github/dependabot.yml) and still need the platform lock files
+regenerated in the same pull request. Reproduce the gate locally with:
 
 ```bash
 python tools/testing/test_check_dco.py

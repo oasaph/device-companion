@@ -6,6 +6,8 @@ import subprocess
 import sys
 
 SIGNOFF = re.compile(r"^Signed-off-by: .+ <[^<>@\s]+@[^<>\s]+>$", re.MULTILINE)
+# Automated dependency updates cannot certify the DCO; humans review those pull requests.
+BOT_AUTHOR = "dependabot[bot]"
 
 
 def git(*arguments):
@@ -22,6 +24,8 @@ def unsigned_commits(base):
         parents = git("rev-list", "--parents", "-n", "1", sha).split()[1:]
         if len(parents) > 1:
             continue  # Merge commits are exempt: their content is already signed.
+        if git("show", "-s", "--format=%an", sha).strip() == BOT_AUTHOR:
+            continue  # Bot-authored dependency commits are exempt.
         checked += 1
         if not SIGNOFF.search(git("show", "-s", "--format=%B", sha)):
             problems.append(sha)
