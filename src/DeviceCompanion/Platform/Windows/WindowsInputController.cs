@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-only
+﻿// SPDX-License-Identifier: AGPL-3.0-only
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
@@ -31,6 +31,7 @@ namespace DeviceCompanion
         private uint _foregroundProcess;
         private string _foregroundExecutable;
         private string _lastError;
+        private string _lastErrorReason;
         private string _notifiedProfile = "*";
 
         public event Action<string> ProfileChanged;
@@ -51,6 +52,7 @@ namespace DeviceCompanion
 
         public string ActiveProfile { get { return _profile.Executable; } }
         public string LastError { get { return _lastError; } }
+        public string LastErrorReason { get { return _lastErrorReason ?? "failure"; } }
         public bool IsEnabled { get { return _enabled && _hook != IntPtr.Zero && !_disposed; } }
 
         public bool HasPendingRelease { get { return _pressState.HasPendingRelease; } }
@@ -78,6 +80,7 @@ namespace DeviceCompanion
             _profiles = snapshots;
             _enabled = settings.Enabled;
             _lastError = null;
+            _lastErrorReason = null;
             _profile = ProfileMapping.SelectProfile(_profiles, _foregroundExecutable);
             if (_enabled)
             {
@@ -88,6 +91,7 @@ namespace DeviceCompanion
                     {
                         _enabled = false;
                         _lastError = NativeError(L.Get("Core.HookInstall"), _native.LastError);
+                        _lastErrorReason = "hook-install";
                     }
                 }
                 if (_enabled)
@@ -231,6 +235,7 @@ namespace DeviceCompanion
             _inputs[0] = input;
             if (_native.SendInput(1, _inputs, _inputSize) == 1) return true;
             _lastError = NativeError(L.Get("Core.ScrollInjection"), _native.LastError);
+            _lastErrorReason = "send-input";
             return false;
         }
 
@@ -288,6 +293,7 @@ namespace DeviceCompanion
                 int error = _native.LastError;
                 bool cleaned = ReleasePartialSequence(sent);
                 _lastError = NativeError(L.Get("Core.PartialInput", sent, count), error);
+                _lastErrorReason = "partial-send";
                 if (!cleaned) _lastError = L.Get("Core.KeyReleaseFailed", _lastError);
             }
             // A failure before the action key was inserted must not swallow the mouse event.
@@ -367,6 +373,7 @@ namespace DeviceCompanion
             if (!_native.UnhookWindowsHookEx(_hook))
             {
                 _lastError = NativeError(L.Get("Core.HookRemove"), _native.LastError);
+                _lastErrorReason = "unhook";
                 return;
             }
             _hook = IntPtr.Zero;

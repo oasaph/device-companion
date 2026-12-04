@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-only
+﻿// SPDX-License-Identifier: AGPL-3.0-only
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
@@ -322,6 +322,8 @@ namespace DeviceCompanion
             public event Action<int> StageChanged;
             public event Action<BatteryReading> BatteryChanged;
             public event Action<ConnectionReading> ConnectionChanged;
+            internal readonly List<IDiagnosticSink> Sinks = new();
+            public void AttachDiagnostics(IDiagnosticSink sink) { Sinks.Add(sink); }
             internal void StageChangedEvent(int stage) => StageChanged?.Invoke(stage);
             internal void Notify(Action action) { events.Enqueue(action); Wake.Set(); }
             internal void ConnectionEvent(MouseConnectionState state) { Connection.Observe(state); ConnectionChanged?.Invoke(new ConnectionReading { State = state, Transport = Transport, ModelId = model.Id }); }

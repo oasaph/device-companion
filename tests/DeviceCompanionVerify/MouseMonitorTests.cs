@@ -1,8 +1,9 @@
-// SPDX-License-Identifier: AGPL-3.0-only
+﻿// SPDX-License-Identifier: AGPL-3.0-only
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -22,6 +23,7 @@ namespace DeviceCompanion
             TestCases.Run("monitor.reconnect.deadline-and-recovery", Reconnect);
             TestCases.Run("monitor.shutdown.in-flight-and-pending", Shutdown);
             TestCases.Run("monitor.subscribers.failure-and-stop", SubscriberSafety);
+            TestCases.Run("diagnostics.monitor-faults", DiagnosticsFaults);
         }
 
         private static void Check(bool condition, string message)
@@ -297,6 +299,51 @@ namespace DeviceCompanion
             Check(late == 0, "stop in one subscriber suppresses later subscribers in the same dispatch");
         }
 
+        // Failure rows come from the monitor, not from the UI: one warning per
+        // attempt, one error per streak, and counters that a success resets.
+        private static void DiagnosticsFaults()
+        {
+            using var scheduler = new Scheduler();
+            var state = new DiagnosticsState();
+            using var f = new Fixture(scheduler, state);
+            // A reconnect consumes a freshly discovered endpoint, so each attempt owns a driver.
+            var drivers = new List<Driver>();
+            int reads = 0;
+            for (int attempt = 0; attempt < 4; attempt++)
+            {
+                Driver driver = f.Add("faulty-" + attempt);
+                driver.Snapshot = d =>
+                {
+                    reads++;
+                    if (reads <= 3) throw new TimeoutException("synthetic read timeout");
+                    return d.Fresh();
+                };
+                drivers.Add(driver);
+            }
+            using var recovered = new ManualResetEventSlim();
+            f.Monitor.SnapshotReceived += _ => recovered.Set();
+            f.Monitor.Start();
+            Check(scheduler.NextWait() == 3000, "first failure does not schedule the reconnect interval");
+            scheduler.Now = 3000;
+            f.Monitor.Configure(true, 30);
+            Check(scheduler.NextWait() == 3000, "second failure does not schedule the reconnect interval");
+            scheduler.Now = 6000;
+            f.Monitor.Configure(true, 30);
+            Check(scheduler.NextWait() == 3000, "third failure does not schedule the reconnect interval");
+            scheduler.Now = 9000;
+            f.Monitor.Configure(true, 30);
+            Wait(recovered, "recovered read");
+            f.Stop();
+            DiagnosticEvent[] events = state.Snapshot();
+            Check(events.Count(item => item.Level == "warning" && item.Kind == "device" && item.Reason == "read-failed") == 3,
+                "every failed attempt is not one device warning with the mapped reason");
+            Check(events.Count(item => item.Level == "error" && item.Kind == "monitor" && item.Reason == "unavailable") == 1,
+                "persistent failures are not escalated exactly once");
+            Check(state.ReadFailures == 3 && state.ReadAttempts == 4 && state.ConsecutiveFailures == 0,
+                "failure counters are wrong or were not reset by the successful read");
+            Check(ReferenceEquals(drivers[0].Diagnostics, state), "the driver never received the diagnostics sink");
+        }
+
         private static void BluetoothInputConnection()
         {
             var backend = new BluetoothBackend();
@@ -391,6 +438,8 @@ namespace DeviceCompanion
             public HidEndpoint Endpoint => endpoint;
             public object SessionIdentity => this;
             public bool RequiresContinuousSessionForWrites => false;
+            internal IDiagnosticSink Diagnostics;
+            public void AttachDiagnostics(IDiagnosticSink sink) { Diagnostics = sink; }
             internal bool Disposed { get; private set; }
             public PeripheralDefinition Model => backend.Model;
             public MouseTransport Transport => MouseTransport.WirelessReceiver;
@@ -460,12 +509,12 @@ namespace DeviceCompanion
             internal readonly MouseMonitor Monitor;
             private readonly List<Driver> drivers = new();
             private readonly List<Block> blocks = new();
-            internal Fixture(Scheduler scheduler = null)
+            internal Fixture(Scheduler scheduler = null, IDiagnosticSink diagnostics = null)
             {
                 Model = new Definition();
                 Monitor = new MouseMonitor(new PeripheralRegistry(Backend, Model),
                     scheduler == null ? () => 0 : () => scheduler.Now,
-                    scheduler == null ? null : scheduler.WaitForWork);
+                    scheduler == null ? null : scheduler.WaitForWork, diagnostics);
             }
             internal Driver Add(string path)
             {
@@ -577,6 +626,8 @@ namespace DeviceCompanion
                 if (WorkerThread == 0) WorkerThread = current;
                 Check(WorkerThread == current && !Disposed.IsSet, "driver accessed concurrently or after disposal");
             }
+            public void AttachDiagnostics(IDiagnosticSink sink) { Diagnostics = sink; }
+            internal IDiagnosticSink Diagnostics;
             public MouseSnapshot ReadSnapshot() { CheckWorker(); return Snapshot(this); }
             public MouseSnapshot Apply(MouseSnapshot expected, int[] dpi, int activeStage, int pollingCode)
             { CheckWorker(); return Applying(this, expected, dpi, activeStage, pollingCode); }

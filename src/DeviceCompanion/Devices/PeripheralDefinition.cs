@@ -82,5 +82,6 @@ namespace DeviceCompanion
         MouseSnapshot ReadSnapshot();
         MouseSnapshot Apply(MouseSnapshot expected, int[] dpi, int activeStage, int pollingCode);
         bool ReadNotification(int timeoutMilliseconds);
+        void AttachDiagnostics(IDiagnosticSink sink);
     }
 }

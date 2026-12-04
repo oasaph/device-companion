@@ -52,6 +52,10 @@ namespace DeviceCompanion
 
         internal static string Get(string key, params object[] args) => string.Format(Culture, Get(key), args);
 
+        // Open vocabularies (event kinds, reasons) probe before falling back.
+        internal static bool TryGet(string key, out string value) =>
+            selected.TryGetValue(key, out value) || English.TryGetValue(key, out value);
+
         internal static IReadOnlyDictionary<string, string> Resources(string language) => language switch
         {
             "en" => English,

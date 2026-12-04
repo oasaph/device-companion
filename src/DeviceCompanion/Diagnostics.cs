@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-only
+﻿// SPDX-License-Identifier: AGPL-3.0-only
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -11,79 +11,239 @@ using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Input;
+using Avalonia.Input.Platform;
 using Avalonia.Media;
 using Avalonia.Platform.Storage;
 using Avalonia.Threading;
 
 namespace DeviceCompanion
 {
+    // Levels are carried as lowercase invariant strings in the exported report.
+    internal enum DiagnosticLevel { Info, Warning, Error }
+
+    // The only contract a peripheral driver needs to feed session diagnostics.
+    internal interface IDiagnosticSink
+    {
+        void Write(DiagnosticLevel level, string kind, string reason, string detail, string display);
+    }
+
     [DataContract] internal sealed class DiagnosticEvent
     {
         [DataMember] public DateTime Utc;
+        [DataMember] public string Level;
         [DataMember] public string Kind;
+        [DataMember] public string Reason;
         [DataMember] public string Detail;
         // Display text is session-only; exported event fields remain invariant.
         internal string DisplayDetail;
     }
+
+    // The previous process's journal tail, with its clean-exit verdict.
+    [DataContract] internal sealed class PreviousSessionReport
+    {
+        [DataMember] public DateTime StartedUtc;
+        [DataMember] public DateTime EndedUtc;
+        [DataMember] public bool CleanExit;
+        [DataMember] public List<DiagnosticEvent> Timeline;
+    }
+
+    // Relative file names only; never content, paths or identifiers.
+    [DataContract] internal sealed class ReportEnvironment
+    {
+        private static readonly string[] KnownFiles = {
+            "settings.json", "battery-history.json", "diagnostics/session.jsonl", "diagnostics/previous.jsonl"
+        };
+        [DataMember] public string[] Files;
+        [DataMember] public int BackupCount;
+
+        internal static ReportEnvironment Create(string dataDirectory)
+        {
+            var result = new ReportEnvironment { Files = Array.Empty<string>(), BackupCount = 0 };
+            try
+            {
+                if (string.IsNullOrEmpty(dataDirectory)) return result;
+                var files = new List<string>();
+                foreach (string name in KnownFiles)
+                    if (File.Exists(Path.Combine(dataDirectory, name.Replace('/', Path.DirectorySeparatorChar)))) files.Add(name);
+                result.Files = files.ToArray();
+                string backups = Path.Combine(dataDirectory, "backups");
+                if (Directory.Exists(backups)) result.BackupCount = Directory.GetFiles(backups).Length;
+            }
+            catch (Exception error) when (error is IOException || error is UnauthorizedAccessException ||
+                error is System.Security.SecurityException || error is ArgumentException || error is NotSupportedException) { }
+            return result;
+        }
+    }
+
     [DataContract] internal sealed class SupportReport
     {
-        [DataMember] public int Schema=1;
+        [DataMember] public int Schema=2;
         [DataMember] public string Application=AppIdentity.Name;
         [DataMember] public string Runtime;
         [DataMember] public string Platform;
         [DataMember] public DateTime ExportedUtc;
-        [DataMember] public long FullReads,DpiEvents,BatteryEvents,UnavailableEvents;
+        [DataMember] public DateTime StartedUtc;
+        [DataMember] public long UptimeSeconds;
+        [DataMember] public string Language;
+        [DataMember] public string Theme;
+        [DataMember] public string Model;
+        [DataMember] public string Transport;
         [DataMember] public string Connection;
+        [DataMember] public long FullReads,DpiEvents,BatteryEvents,UnavailableEvents,Warnings,Errors;
+        [DataMember] public long ConnectAttempts,ConnectFailures,ReadAttempts,ReadFailures;
+        [DataMember] public int ConsecutiveFailures;
+        [DataMember] public long ReconnectAttempts,BluetoothFallbacks;
+        [DataMember] public string LastFailureReason;
+        [DataMember] public string LastFailureUtc;
+        [DataMember] public long LastReadLatencyMs;
+        [DataMember] public long SettingsWrites,SettingsWriteFailures;
         [DataMember] public bool LiveUpdates,MappingsEnabled;
         [DataMember] public int ReconciliationSeconds,ProfileCount,BatteryPercent,ActiveStage,PollingCode;
         [DataMember] public bool Charging;
         [DataMember] public bool TelemetryCurrent;
-        [DataMember] public string Transport;
         [DataMember] public int[] Dpi;
+        [DataMember] public bool Autostart,CloseToTray;
+        [DataMember] public int TimelineCapacity,TimelineDropped;
+        [DataMember] public long JournalFailures;
+        [DataMember] public string[] Files;
+        [DataMember] public int BackupCount;
+        [DataMember] public PreviousSessionReport PreviousSession;
         [DataMember] public List<DiagnosticEvent> Timeline;
-        [DataMember] public string Exclusions="No device paths/identifiers, firmware string, process names, application profiles, keyboard/mouse activity, raw packets or history samples. No upload is performed.";
+        [DataMember] public string Exclusions="No device paths/identifiers, firmware string, process names, application profiles, keyboard/mouse activity, raw packets, history samples, exception messages or backup contents. Files are listed by name only. No upload is performed.";
     }
-    internal sealed class DiagnosticsState
+
+    internal sealed class DiagnosticsState : IDiagnosticSink
     {
+        private const int Capacity = 500;
+        private readonly object gate = new object();
         private readonly Queue<DiagnosticEvent> timeline = new Queue<DiagnosticEvent>();
-        internal long FullReads,DpiEvents,BatteryEvents,UnavailableEvents;
-        internal string Connection="Starting";
-        internal event EventHandler Changed;
-        internal void Record(string kind,string safeDetail,string displayDetail)
+        private readonly DiagnosticsJournal journal;
+        private readonly DateTime startedUtc = DateTime.UtcNow;
+        private long fullReads, dpiEvents, batteryEvents, unavailableEvents, warnings, errors;
+        private long connectAttempts, connectFailures, readAttempts, readFailures, reconnectAttempts, bluetoothFallbacks;
+        private long settingsWrites, settingsWriteFailures, journalFailures, lastReadLatencyMs;
+        private int consecutiveFailures, dropped;
+        private string connection = "Starting", lastFailureReason = "", lastFailureUtc = "";
+        private DiagnosticEvent lastProblem;
+
+        internal DiagnosticsState(DiagnosticsJournal journal = null)
         {
-            timeline.Enqueue(new DiagnosticEvent{Utc=DateTime.UtcNow,Kind=kind,Detail=safeDetail,DisplayDetail=displayDetail});
-            while(timeline.Count>200)timeline.Dequeue();
-            if(Changed!=null)Changed(this,EventArgs.Empty);
+            this.journal = journal;
+            if (journal != null) journalFailures = journal.Failures;
         }
-        internal void ReadSucceeded()
+
+        internal int CapacityLimit => Capacity;
+        internal long FullReads { get { lock (gate) return fullReads; } }
+        internal long DpiEvents { get { lock (gate) return dpiEvents; } }
+        internal long BatteryEvents { get { lock (gate) return batteryEvents; } }
+        internal long UnavailableEvents { get { lock (gate) return unavailableEvents; } }
+        internal long Warnings { get { lock (gate) return warnings; } }
+        internal long Errors { get { lock (gate) return errors; } }
+        internal long ReadAttempts { get { lock (gate) return readAttempts; } }
+        internal long ReadFailures { get { lock (gate) return readFailures; } }
+        internal int ConsecutiveFailures { get { lock (gate) return consecutiveFailures; } }
+        internal long JournalFailures { get { lock (gate) return journalFailures; } }
+        internal string Connection { get { lock (gate) return connection; } }
+        internal int Count { get { lock (gate) return timeline.Count; } }
+        internal int TimelineDropped { get { lock (gate) return dropped; } }
+        internal PreviousSessionReport PreviousSession => journal?.PreviousSession;
+        internal DiagnosticEvent LastProblem { get { lock (gate) return lastProblem; } }
+
+        public void Write(DiagnosticLevel level, string kind, string reason, string detail, string display)
         {
-            FullReads++;
-            if(Changed!=null)Changed(this,EventArgs.Empty);
-        }
-        internal void Failed()
-        {
-            UnavailableEvents++;
-            if(Connection!="Unavailable"){Connection="Unavailable";Record("connection","No usable device response; reconnect pending", L.Get("Views.Diagnostics.ReconnectPending"));
+            var item = new DiagnosticEvent {
+                Utc = DateTime.UtcNow, Level = LevelName(level),
+                Kind = string.IsNullOrEmpty(kind) ? "other" : kind,
+                Reason = string.IsNullOrEmpty(reason) ? "event" : reason,
+                Detail = detail ?? "", DisplayDetail = display ?? ""
+            };
+            lock (gate)
+            {
+                timeline.Enqueue(item);
+                while (timeline.Count > Capacity) { timeline.Dequeue(); dropped++; }
+                if (level == DiagnosticLevel.Warning) warnings++;
+                else if (level == DiagnosticLevel.Error) errors++;
+                if (level != DiagnosticLevel.Info)
+                {
+                    lastProblem = item;
+                    lastFailureReason = item.Reason;
+                    lastFailureUtc = item.Utc.ToString("o", CultureInfo.InvariantCulture);
+                }
             }
-            else if(Changed!=null)Changed(this,EventArgs.Empty);
+            if (journal == null) return;
+            journal.Append(item);
+            long failures = journal.Failures;
+            if (failures == 0) return;
+            lock (gate) journalFailures = failures;
         }
+
+        internal void ReadSucceeded(long elapsedMs = 0)
+        {
+            lock (gate)
+            {
+                fullReads++;
+                consecutiveFailures = 0;
+                if (elapsedMs > 0) lastReadLatencyMs = elapsedMs;
+            }
+        }
+        internal void Stage() { lock (gate) dpiEvents++; }
+        internal void Battery(bool notification) { if (notification) lock (gate) batteryEvents++; }
+        internal void NoteUnavailable() { lock (gate) unavailableEvents++; }
+        internal void NoteConnect(bool success)
+        {
+            lock (gate) { connectAttempts++; if (!success) connectFailures++; }
+        }
+        internal void NoteRead(bool success, long elapsedMs)
+        {
+            lock (gate)
+            {
+                readAttempts++;
+                if (elapsedMs >= 0) lastReadLatencyMs = elapsedMs;
+                if (success) consecutiveFailures = 0;
+                else { readFailures++; consecutiveFailures++; }
+            }
+        }
+        internal void NoteReconnect() { lock (gate) reconnectAttempts++; }
+        internal void NoteBluetoothFallback() { lock (gate) bluetoothFallbacks++; }
+        internal void NoteSettingsWrite(bool verified)
+        {
+            lock (gate) { settingsWrites++; if (!verified) settingsWriteFailures++; }
+        }
+        // A graceful exit removes the session marker so the next start is not flagged.
+        internal void MarkCleanExit() { journal?.MarkCleanExit(); }
+
         internal void SetConnection(MouseConnectionState state)
         {
             string value = state.ToString();
-            if(Connection == value)return;
-            Connection=value;
-            Record("connection", value, ConnectionLabel(value));
+            lock (gate)
+            {
+                if (connection == value) return;
+                connection = value;
+            }
+            Write(DiagnosticLevel.Info, "connection", "state", value, ConnectionLabel(value));
         }
-        internal void Battery(bool notification){if(notification)BatteryEvents++;if(Changed!=null)Changed(this,EventArgs.Empty);}
-        internal void Stage(){DpiEvents++;if(Changed!=null)Changed(this,EventArgs.Empty);}
-        internal string Display()
+
+        internal DiagnosticEvent[] Snapshot() { lock (gate) return timeline.ToArray(); }
+
+        internal string Display() => Format(null);
+        internal string DisplayProblems() => Format(item => item.Level != "info" || item.Kind == "startup");
+
+        private string Format(Func<DiagnosticEvent, bool> filter)
         {
-            var text=new StringBuilder();
+            DiagnosticEvent[] items;
+            lock (gate) items = timeline.ToArray();
+            var text = new StringBuilder();
             text.AppendLine(L.Get("Views.Diagnostics.TimelineHeading")).AppendLine();
-            foreach(var item in timeline)
-                text.AppendLine(L.Get("Views.Diagnostics.TimelineRow", item.Utc.ToLocalTime(), EventKind(item.Kind), item.DisplayDetail));
+            foreach (var item in items)
+            {
+                if (filter != null && !filter(item)) continue;
+                text.AppendLine(L.Get("Views.Diagnostics.TimelineRowLevel", item.Utc.ToLocalTime(), LevelLabel(item.Level), EventKind(item.Kind), item.DisplayDetail));
+            }
             return text.ToString();
         }
+
+        internal static string LevelName(DiagnosticLevel level) =>
+            level == DiagnosticLevel.Warning ? "warning" : level == DiagnosticLevel.Error ? "error" : "info";
 
         internal static string ConnectionLabel(string connection) => connection switch
         {
@@ -106,26 +266,53 @@ namespace DeviceCompanion
             _ => L.Get("Views.Transport.Unknown")
         };
 
-        private static string EventKind(string kind) => kind switch
-        {
-            "connection" => L.Get("Views.Diagnostics.Kind.connection"),
-            "transport" => L.Get("Views.Diagnostics.Kind.transport"),
-            "tester" => L.Get("Views.Diagnostics.Kind.tester"),
-            "profile" => L.Get("Views.Diagnostics.Kind.profile"),
-            "input" => L.Get("Views.Diagnostics.Kind.input"),
-            "history" => L.Get("Views.Diagnostics.Kind.history"),
-            "lifecycle" => L.Get("Views.Diagnostics.Kind.lifecycle"),
-            "startup" => L.Get("Views.Diagnostics.Kind.startup"),
-            _ => L.Get("Views.Diagnostics.Kind.Other")
-        };
+        // Kinds and reasons are open vocabularies: unknown values fall back, never throw.
+        private static string LevelLabel(string level) =>
+            !string.IsNullOrEmpty(level) && L.TryGet("Views.Diagnostics.Level." + level, out string value) ? value : level;
 
-        internal string CreateSupportJson(CompanionSettings settings,MouseSnapshot snapshot,BatteryReading battery,int activeStage,bool telemetryCurrent = false,MouseTransport transport = MouseTransport.Unknown)
+        private static string EventKind(string kind) =>
+            !string.IsNullOrEmpty(kind) && L.TryGet("Views.Diagnostics.Kind." + kind, out string value) ? value : L.Get("Views.Diagnostics.Kind.Other");
+
+        internal string CreateSupportJson(CompanionSettings settings, MouseSnapshot snapshot, BatteryReading battery, int activeStage,
+            bool telemetryCurrent = false, MouseTransport transport = MouseTransport.Unknown, bool autostart = false, bool closeToTray = false,
+            ReportEnvironment environment = null)
         {
-            var report=new SupportReport{Runtime=Environment.Version.ToString(),Platform=Environment.OSVersion.VersionString,ExportedUtc=DateTime.UtcNow,
-                FullReads=FullReads,DpiEvents=DpiEvents,BatteryEvents=BatteryEvents,UnavailableEvents=UnavailableEvents,Connection=Connection,
-                LiveUpdates=settings.LiveUpdates,MappingsEnabled=settings.Enabled,ReconciliationSeconds=settings.ReconciliationSeconds,ProfileCount=settings.Profiles.Count,
-                BatteryPercent=battery.Percent,Charging=battery.Charging,TelemetryCurrent=telemetryCurrent,Transport=snapshot==null?transport.ToString():snapshot.Transport.ToString(),ActiveStage=activeStage,PollingCode=snapshot==null?0:snapshot.PollingCode,
-                Dpi=snapshot==null?null:(int[])snapshot.Dpi.Clone(),Timeline=new List<DiagnosticEvent>(timeline)};
+            DiagnosticEvent[] items;
+            long reads, dpi, batteryEvents, unavailable, warningCount, errorCount, connects, connectFailures, reads2, readFailures, reconnects, fallbacks, writes, writeFailures, journalErrors, latency;
+            int consecutive, droppedCount;
+            string current, failureReason, failureUtc;
+            DateTime started;
+            lock (gate)
+            {
+                items = timeline.ToArray();
+                reads = fullReads; dpi = dpiEvents; batteryEvents = this.batteryEvents; unavailable = unavailableEvents;
+                warningCount = warnings; errorCount = errors; connects = connectAttempts; connectFailures = this.connectFailures;
+                reads2 = readAttempts; readFailures = this.readFailures; consecutive = consecutiveFailures;
+                reconnects = reconnectAttempts; fallbacks = bluetoothFallbacks; writes = settingsWrites; writeFailures = settingsWriteFailures;
+                journalErrors = journalFailures; latency = lastReadLatencyMs; droppedCount = dropped;
+                current = connection; failureReason = lastFailureReason; failureUtc = lastFailureUtc; started = startedUtc;
+            }
+            var now = DateTime.UtcNow;
+            var report = new SupportReport {
+                Runtime = Environment.Version.ToString(), Platform = Environment.OSVersion.VersionString, ExportedUtc = now,
+                StartedUtc = started, UptimeSeconds = (long)Math.Max(0, (now - started).TotalSeconds),
+                Language = settings.Language, Theme = settings.Theme, Model = snapshot?.Model?.Id,
+                Transport = snapshot == null ? transport.ToString() : snapshot.Transport.ToString(), Connection = current,
+                FullReads = reads, DpiEvents = dpi, BatteryEvents = batteryEvents, UnavailableEvents = unavailable,
+                Warnings = warningCount, Errors = errorCount,
+                ConnectAttempts = connects, ConnectFailures = connectFailures, ReadAttempts = reads2, ReadFailures = readFailures,
+                ConsecutiveFailures = consecutive, ReconnectAttempts = reconnects, BluetoothFallbacks = fallbacks,
+                LastFailureReason = failureReason, LastFailureUtc = failureUtc, LastReadLatencyMs = latency,
+                SettingsWrites = writes, SettingsWriteFailures = writeFailures,
+                LiveUpdates = settings.LiveUpdates, MappingsEnabled = settings.Enabled,
+                ReconciliationSeconds = settings.ReconciliationSeconds, ProfileCount = settings.Profiles.Count,
+                BatteryPercent = battery.Percent, Charging = battery.Charging, TelemetryCurrent = telemetryCurrent,
+                ActiveStage = activeStage, PollingCode = snapshot == null ? 0 : snapshot.PollingCode,
+                Dpi = snapshot == null ? null : (int[])snapshot.Dpi.Clone(),
+                Autostart = autostart, CloseToTray = closeToTray,
+                TimelineCapacity = Capacity, TimelineDropped = droppedCount, JournalFailures = journalErrors,
+                Files = environment?.Files ?? Array.Empty<string>(), BackupCount = environment?.BackupCount ?? 0,
+                PreviousSession = journal?.PreviousSession, Timeline = new List<DiagnosticEvent>(items) };
             using(var stream=new MemoryStream()){new DataContractJsonSerializer(typeof(SupportReport)).WriteObject(stream,report);return Encoding.UTF8.GetString(stream.ToArray());}
         }
     }
@@ -134,56 +321,68 @@ namespace DeviceCompanion
     {
         private readonly TextBox output = new TextBox { AcceptsReturn = true, IsReadOnly = true, TextWrapping = TextWrapping.Wrap, MinHeight = 160, MaxHeight = 360 };
         private readonly TextBlock summary = Ui.Text("", 20);
+        private readonly TextBlock lastFailure = Ui.Text("", 13, Ui.Muted);
         private readonly TextBlock fullReads = Ui.Text("0", 28, Ui.Accent);
         private readonly TextBlock dpiEvents = Ui.Text("0", 28, Ui.Accent);
         private readonly TextBlock batteryEvents = Ui.Text("0", 28, Ui.Accent);
         private readonly TextBlock unavailableEvents = Ui.Text("0", 28, Ui.Ink);
+        private readonly TextBlock warnings = Ui.Text("0", 28, Ui.Warning);
+        private readonly TextBlock errors = Ui.Text("0", 28, Ui.Ink);
+        private readonly TextBlock filterNote = Ui.Text("", 13, Ui.Muted);
         private readonly TextBlock feedback = Ui.Text("", foreground: Ui.Muted);
         private string lastTimeline;
         private readonly DiagnosticsState state;
         private readonly Func<string> export;
         private readonly Func<Task> retry;
         private readonly ViewDialogs dialogs;
+        private readonly Func<string, Task> copy;
+        private readonly Func<IssuePrefill> prefill;
         private readonly DispatcherTimer timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
         private readonly Button reconnect;
         private readonly Button pause;
         private bool paused, disposed;
 
-        internal DiagnosticsView(DiagnosticsState state, Func<string> export, Func<Task> retry, ViewDialogs dialogs = null)
+        internal DiagnosticsView(DiagnosticsState state, Func<string> export, Func<Task> retry, ViewDialogs dialogs = null,
+            Func<string, Task> copy = null, Func<IssuePrefill> prefill = null)
         {
             this.state = state;
             this.export = export;
             this.retry = retry;
             this.dialogs = dialogs ?? ViewDialogs.Default;
+            this.copy = copy ?? CopyToClipboard;
+            this.prefill = prefill;
             reconnect = Ui.Button(L.Get("Views.Diagnostics.Retry"), async () => await Retry());
             pause = Ui.Button(L.Get("Views.Diagnostics.Pause"), ToggleTimeline);
             AutomationProperties.SetName(output, L.Get("Views.Diagnostics.TimelineName"));
             summary.FontWeight = FontWeight.SemiBold;
             feedback.IsVisible = false;
-            var counters = new Grid { ColumnDefinitions = new ColumnDefinitions("*,*"), RowDefinitions = new RowDefinitions("Auto,Auto"), ColumnSpacing = 10, RowSpacing = 10 };
+            var counters = new Grid { ColumnDefinitions = new ColumnDefinitions("*,*"), RowDefinitions = new RowDefinitions("Auto,Auto,Auto"), ColumnSpacing = 10, RowSpacing = 10 };
             counters.Children.Add(Counter(L.Get("Views.Diagnostics.FullReads"), fullReads));
-            var dpiCard = Counter(L.Get("Views.Diagnostics.DpiEvents"), dpiEvents);
-            Grid.SetColumn(dpiCard, 1);
-            counters.Children.Add(dpiCard);
-            var batteryCard = Counter(L.Get("Views.Diagnostics.BatteryEvents"), batteryEvents);
-            Grid.SetRow(batteryCard, 1);
-            counters.Children.Add(batteryCard);
-            var unavailableCard = Counter(L.Get("Views.Diagnostics.Unavailable"), unavailableEvents);
-            Grid.SetColumn(unavailableCard, 1);
-            Grid.SetRow(unavailableCard, 1);
-            counters.Children.Add(unavailableCard);
+            counters.Children.Add(Cell(Counter(L.Get("Views.Diagnostics.DpiEvents"), dpiEvents), 0, 1));
+            counters.Children.Add(Cell(Counter(L.Get("Views.Diagnostics.BatteryEvents"), batteryEvents), 1, 0));
+            counters.Children.Add(Cell(Counter(L.Get("Views.Diagnostics.Unavailable"), unavailableEvents), 1, 1));
+            counters.Children.Add(Cell(Counter(L.Get("Views.Diagnostics.Warnings"), warnings), 2, 0));
+            counters.Children.Add(Cell(Counter(L.Get("Views.Diagnostics.Errors"), errors), 2, 1));
             Content = Ui.Scroll(Ui.Stack(
                 Ui.Text(L.Get("Views.Diagnostics.Title"), 28),
                 Ui.Row(Ui.Button(L.Get("Views.Diagnostics.Preview"), async () => await Export()), Ui.Button(L.Get("Views.Diagnostics.LocalData"), async () => await OpenLocalData()), Ui.Button(L.Get("Views.Diagnostics.Report"), async () => await Report())),
                 Ui.Text(L.Get("Views.Diagnostics.Privacy"), 13, Ui.Muted),
                 Ui.Card(Ui.Stack(Ui.Text(L.Get("Views.Diagnostics.Connection"), 13, Ui.Muted), summary,
                     Ui.Text(L.Get("Views.Diagnostics.ConnectionHelp"), foreground: Ui.Muted),
+                    lastFailure,
                     Ui.Row(reconnect), feedback)),
                 counters,
                 Ui.Text(L.Get("Views.Diagnostics.SessionHelp"), 13, Ui.Muted),
-                Ui.Card(Ui.Stack(Ui.Row(Ui.Text(L.Get("Views.Diagnostics.Timeline"), 20), pause), output))));
+                Ui.Card(Ui.Stack(Ui.Row(Ui.Text(L.Get("Views.Diagnostics.Timeline"), 20), pause), filterNote, output))));
             timer.Tick += RefreshTick;
             RefreshText();
+        }
+
+        private static Control Cell(Control child, int row, int column)
+        {
+            Grid.SetRow(child, row);
+            Grid.SetColumn(child, column);
+            return child;
         }
 
         private static Border Counter(string label, TextBlock value)
@@ -196,6 +395,14 @@ namespace DeviceCompanion
             return card;
         }
 
+        private IssuePrefill CurrentPrefill() => prefill == null ? null : prefill();
+
+        private Task CopyToClipboard(string json)
+        {
+            IClipboard clipboard = TopLevel.GetTopLevel(this)?.TryGetClipboard(ClipboardType.Default);
+            if (clipboard == null) return Task.FromException(new InvalidOperationException("Clipboard unavailable"));
+            return clipboard.SetTextAsync(json);
+        }
 
         private void RefreshTick(object sender, EventArgs e)
         {
@@ -232,7 +439,14 @@ namespace DeviceCompanion
             dpiEvents.Text = state.DpiEvents.ToString("N0", L.Culture);
             batteryEvents.Text = state.BatteryEvents.ToString("N0", L.Culture);
             unavailableEvents.Text = state.UnavailableEvents.ToString("N0", L.Culture);
-            string value = state.Display();
+            warnings.Text = state.Warnings.ToString("N0", L.Culture);
+            errors.Text = state.Errors.ToString("N0", L.Culture);
+            filterNote.Text = L.Get("Views.Diagnostics.VisibleFilter", state.Count.ToString("N0", L.Culture));
+            var problem = state.LastProblem;
+            lastFailure.Text = problem == null
+                ? L.Get("Views.Diagnostics.NoProblems")
+                : L.Get("Views.Diagnostics.LastFailure", problem.DisplayDetail, problem.Utc.ToLocalTime());
+            string value = state.DisplayProblems();
             if (lastTimeline != value)
             {
                 lastTimeline = value;
@@ -276,7 +490,12 @@ namespace DeviceCompanion
         private async Task Report()
         {
             if (TopLevel.GetTopLevel(this) is not Window owner) return;
-            await ExternalLinks.Open(owner, dialogs, AppInfo.IssueUrl(state.Display()));
+            string json = export();
+            bool copied = false;
+            try { await copy(json); copied = true; }
+            catch (Exception) { }
+            await ExternalLinks.Open(owner, dialogs, AppInfo.IssueUrl(CurrentPrefill(),
+                L.Get(copied ? "Views.Diagnostics.ClipboardNotice" : "Views.Diagnostics.ClipboardFailedNotice"), state.Display()));
         }
 
         private async Task Export()
@@ -318,7 +537,7 @@ namespace DeviceCompanion
                         dialog.Close();
                         if (await dialogs.Confirm(owner, L.Get("Views.Diagnostics.ReportTitle"),
                             L.Get("Views.Diagnostics.ReportBody"), L.Get("Views.Diagnostics.ReportOpen")))
-                            await ExternalLinks.Open(owner, dialogs, AppInfo.NewIssueUrl);
+                            await ExternalLinks.Open(owner, dialogs, AppInfo.IssueUrl(CurrentPrefill(), null, null));
                     }
                     catch (Exception error)
                     {

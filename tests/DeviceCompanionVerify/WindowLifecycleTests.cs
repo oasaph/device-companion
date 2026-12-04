@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-only
+﻿// SPDX-License-Identifier: AGPL-3.0-only
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -125,6 +125,7 @@ namespace DeviceCompanion
             public event Action<string> ProfileChanged { add { } remove { } }
             public string ActiveProfile => "*";
             public string LastError => "";
+            public string LastErrorReason => "";
             public bool IsEnabled { get; private set; }
             public bool HasPendingRelease => false;
             internal bool Disposed;

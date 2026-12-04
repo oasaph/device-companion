@@ -1,4 +1,4 @@
-# Use Device Companion
+﻿# Use Device Companion
 
 [Documentation](README.md) · [Get started](getting-started.md) · [Verification status](verification.md)
 
@@ -101,7 +101,7 @@ The app needs no account and does not upload application telemetry. Settings and
 
 The folder contains `settings.json`, `battery-history.json` and `backups/`. Backups include raw settings and device identity; review them before sharing. On first launch the app copies data from the predecessor folder `%LOCALAPPDATA%\HrebosCompanion`, then from the older `%LOCALAPPDATA%\Osiris`, without overwriting files the new folder already has; the originals remain, so nothing is lost if you roll back. On Linux, a sibling `HrebosCompanion` data directory is copied the same way. Windows data is not imported automatically on Linux.
 
-**Diagnostics → Preview / export support report** produces a local, redacted report of counters, platform/runtime facts and safe status events. It excludes device paths/serial identifiers, firmware text, profile/process names, raw packets, input activity and history samples. Preview before exporting; nothing is uploaded automatically. Exported machine-readable field names remain stable across UI languages.
+**Diagnostics** shows only warnings, errors and a startup summary; the exported report contains the complete session log at every severity, including retry/reconnect counts, transport failures, settings-write verification and the previous session's last events when that session ended unexpectedly. **Diagnostics → Preview / export support report** produces a local, redacted report of counters, platform/runtime facts and safe status events. It excludes device paths/serial identifiers, firmware text, profile/process names, raw packets, input activity and history samples. **Report a problem…** copies the complete JSON report to the clipboard, fills the issue form's version field, and prefills the timeline with the session log, truncated to the issue-form limit, headed by the platform and connection the form asks for; paste the report into the report field. Preview before exporting; nothing is uploaded automatically. Exported machine-readable field names remain stable across UI languages.
 
 ## Troubleshoot a connection
 

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-only
+﻿// SPDX-License-Identifier: AGPL-3.0-only
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -28,6 +28,8 @@ namespace DeviceCompanion
         private readonly Stopwatch clock;
         private readonly Func<long> elapsedMilliseconds;
         private readonly Action<object, int> waitForWork;
+        private IDiagnosticSink diagnostics;
+        private bool unavailableReported;
         private bool started;
         private bool stopping;
         private bool live = true;
@@ -61,15 +63,28 @@ namespace DeviceCompanion
         public MouseMonitor() : this(PeripheralRegistry.Default, null, null) { }
 
         internal MouseMonitor(PeripheralRegistry registry, Func<long> elapsedMilliseconds = null,
-            Action<object, int> waitForWork = null)
+            Action<object, int> waitForWork = null, IDiagnosticSink diagnostics = null)
         {
             this.registry = registry ?? throw new ArgumentNullException(nameof(registry));
             this.elapsedMilliseconds = elapsedMilliseconds;
             this.waitForWork = waitForWork;
+            this.diagnostics = diagnostics;
             if (elapsedMilliseconds == null) clock = Stopwatch.StartNew();
         }
 
+        // The shell attaches the sink before Start; driver faults then reach one place.
+        internal void AttachDiagnostics(IDiagnosticSink sink) { diagnostics = sink; }
+
         private long ElapsedMilliseconds => elapsedMilliseconds == null ? clock.ElapsedMilliseconds : elapsedMilliseconds();
+
+        // Session counters are optional: any sink accepts the events, only the state counts.
+        private DiagnosticsState Counters => diagnostics as DiagnosticsState;
+
+        private void Log(DiagnosticLevel level, string kind, string reason, string detail, string display)
+        {
+            IDiagnosticSink sink = diagnostics;
+            if (sink != null) sink.Write(level, kind, reason, detail, display);
+        }
 
         public void Start()
         {
@@ -89,13 +104,18 @@ namespace DeviceCompanion
         {
             if (reconciliationSeconds < 5 || reconciliationSeconds > 300)
                 throw new ArgumentOutOfRangeException("reconciliationSeconds", L.Get("Device.ReconcileRange"));
+            bool changed;
             lock (gate)
             {
                 if (stopping) throw new ObjectDisposedException("MouseMonitor");
+                changed = this.live != live;
                 this.live = live;
                 this.reconciliationSeconds = reconciliationSeconds;
                 Monitor.PulseAll(gate);
             }
+            if (!changed) return;
+            Log(DiagnosticLevel.Info, "monitor", live ? "resumed" : "paused", "live=" + (live ? "on" : "off"),
+                L.Get(live ? "Views.Diagnostics.MonitorResumed" : "Views.Diagnostics.MonitorPaused"));
         }
 
         public Task<MouseSnapshot> RefreshAsync()
@@ -165,6 +185,12 @@ namespace DeviceCompanion
         {
             try
             {
+                bool watching;
+                int watchedInterval;
+                lock (gate) { watching = live; watchedInterval = reconciliationSeconds; }
+                Log(DiagnosticLevel.Info, "monitor", "started",
+                    "live=" + (watching ? "on" : "off") + " interval=" + watchedInterval + "s models=" + registry.Models.Count,
+                    L.Get("Views.Diagnostics.MonitorStarted", watching ? "on" : "off", watchedInterval, registry.Models.Count));
                 PublishConnection(new ConnectionReading { State = MouseConnectionState.Unknown, ObservedAt = DateTime.UtcNow });
                 while (true)
                 {
@@ -235,6 +261,7 @@ namespace DeviceCompanion
         {
             MouseSnapshot result = null;
             Exception error = null;
+            long attemptStarted = ElapsedMilliseconds;
             inCommand = true;
             refreshDue = false;
             try
@@ -254,6 +281,11 @@ namespace DeviceCompanion
                     try
                     {
                         device = registry.Open();
+                        device.AttachDiagnostics(diagnostics);
+                        Counters?.NoteConnect(true);
+                        Log(DiagnosticLevel.Info, "device", "opened",
+                            "model=" + device.Model.Id + " transport=" + device.Transport,
+                            L.Get("Views.Diagnostics.DeviceOpened", device.Model.DisplayName, DiagnosticsState.TransportLabel(device.Transport.ToString())));
                         bluetoothModelId = null; bluetoothPhysicalId = null;
                         activeModel = device.Model;
                         device.StageChanged += OnStageChanged;
@@ -262,11 +294,15 @@ namespace DeviceCompanion
                     }
                     catch (ReceiverNotFoundException) when (registry.TryDiscoverBluetoothInput(out PeripheralDefinition foundModel, out PeripheralInputIdentity foundInput))
                     {
+                        Counters?.NoteConnect(false);
+                        Counters?.NoteRead(false, ElapsedMilliseconds - attemptStarted);
                         UseBluetooth(foundModel, foundInput);
                         return;
                     }
                 }
                 result = request == null ? device.ReadSnapshot() : request.Execute(device);
+                Counters?.NoteRead(true, ElapsedMilliseconds - attemptStarted);
+                unavailableReported = false;
                 // A receiver can stay enumerated while the mouse is switched to
                 // Bluetooth. Prefer Bluetooth input only after the control channel
                 // fails to report the mouse online.
@@ -295,8 +331,11 @@ namespace DeviceCompanion
             catch (Exception ex)
             {
                 error = ex;
+                if (device == null) Counters?.NoteConnect(false);
+                Counters?.NoteRead(false, ElapsedMilliseconds - attemptStarted);
                 if (device != null && device.IsConnected && ex is InvalidOperationException)
                 {
+                    ReportFailure(ex, false, device.Transport);
                     if (!IsStopping()) Raise(Unavailable, ex.Message);
                 }
                 else Disconnect(ex);
@@ -349,6 +388,8 @@ namespace DeviceCompanion
             connectionTransport = reading.Transport;
             connectionModelId = reading.ModelId;
             connectionPhysicalId = reading.PhysicalId;
+            Log(DiagnosticLevel.Info, "connection", "state", connectionState.ToString(),
+                DiagnosticsState.ConnectionLabel(connectionState.ToString()));
             if (!IsStopping()) Raise(ConnectionChanged, reading);
         }
 
@@ -359,6 +400,10 @@ namespace DeviceCompanion
             bluetoothPhysicalId = input.PhysicalId;
             activeModel = model;
             reconnectAt = ElapsedMilliseconds + 3000;
+            Counters?.NoteBluetoothFallback();
+            Counters?.NoteReconnect();
+            Log(DiagnosticLevel.Warning, "device", "bluetooth-fallback", "transport=Bluetooth model=" + model.Id,
+                L.Get("Views.Diagnostics.BluetoothFallback"));
             PublishConnection(new ConnectionReading {
                 State = MouseConnectionState.MouseOnline, ModelId = model.Id,
                 Transport = MouseTransport.Bluetooth, PhysicalId = bluetoothPhysicalId, ObservedAt = DateTime.UtcNow });
@@ -367,9 +412,12 @@ namespace DeviceCompanion
         private void Disconnect(Exception error)
         {
             bool bluetooth = device == null && bluetoothModelId != null;
+            bool connecting = device == null && !bluetooth;
             MouseTransport failedTransport = device == null ? (bluetooth ? MouseTransport.Bluetooth : MouseTransport.Unknown) : device.Transport;
             string failedModelId = device?.Model.Id ?? bluetoothModelId;
             string failedPhysicalId = device == null ? bluetoothPhysicalId : null;
+            ReportFailure(error, connecting, failedTransport);
+            Counters?.NoteReconnect();
             CloseDevice();
             refreshDue = false;
             reconnectAt = ElapsedMilliseconds + 3000;
@@ -382,9 +430,23 @@ namespace DeviceCompanion
             if (!IsStopping()) Raise(Unavailable, error.Message);
         }
 
+        // One failure row per attempt plus a single escalation per streak.
+        private void ReportFailure(Exception error, bool connecting, MouseTransport failedTransport)
+        {
+            Log(DiagnosticLevel.Warning, "device", connecting ? "connect-failed" : "read-failed",
+                DiagnosticFault.Detail(error) + " transport=" + failedTransport + " consecutive=" + (Counters == null ? 0 : Counters.ConsecutiveFailures),
+                L.Get("Views.Diagnostics.DeviceFailed", DiagnosticsState.TransportLabel(failedTransport.ToString())));
+            if (unavailableReported || Counters == null || Counters.ConsecutiveFailures < 3) return;
+            unavailableReported = true;
+            Log(DiagnosticLevel.Error, "monitor", "unavailable",
+                "consecutive=" + Counters.ConsecutiveFailures + " transport=" + failedTransport,
+                L.Get("Views.Diagnostics.DevicePersistent"));
+        }
+
         private void CloseDevice()
         {
             if (device == null) return;
+            Log(DiagnosticLevel.Info, "device", "closed", "model=" + device.Model.Id, L.Get("Views.Diagnostics.DeviceClosed"));
             device.StageChanged -= OnStageChanged;
             device.BatteryChanged -= OnBatteryChanged;
             device.ConnectionChanged -= OnConnectionChanged;
@@ -402,7 +464,10 @@ namespace DeviceCompanion
             {
                 if (IsStopping()) return;
                 try { subscriber(value); }
-                catch (Exception ex) { Trace.TraceError("Mouse monitor subscriber: {0}", ex); }
+                catch (Exception ex)
+                {
+                    Log(DiagnosticLevel.Warning, "monitor", "subscriber-fault", DiagnosticFault.Detail(ex), L.Get("Views.Diagnostics.SubscriberFault"));
+                }
             }
         }
     }

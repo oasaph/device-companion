@@ -1,4 +1,4 @@
-# Verification and evidence
+﻿# Verification and evidence
 
 [Documentation index](README.md) · [Capability ledger](CAPABILITIES.md) · [Historical UI review](UI-REVIEW.md)
 
@@ -197,7 +197,7 @@ History/session persistence and interruption, scroll transformations, support-re
 
 Native signed vertical/horizontal scroll delivery and the non-activating profile overlay were verified in an isolated window. A second launch reopened the existing app and exited, leaving one process. Login registration was initially inspected but left disabled; a later refinement enabled `bin\OsirisCompanion.exe --tray` and checked the registry and real Preferences screen. Actual Windows sign-out/sign-in and arbitrary application-specific scroll behavior were not exercised.
 
-The refinement split profiles into Buttons, Scrolling and Shift layer, added a styled history table/empty state, separated diagnostics counters/timeline, and checked default/minimum window layouts. The [UI review](UI-REVIEW.md) retains the subsequent Avalonia migration, tray-registration correction, exact contrast measurements, original screenshots' locations, artwork and tester-workspace checks. Those individual runs explicitly distinguish automated rendering from physical input delivery.
+The refinement split profiles into Buttons, Scrolling and Shift layer, added a styled history table/empty state, separated diagnostics counters/timeline, and checked default/minimum window layouts.
 
 ### SDK project organization
 
@@ -277,6 +277,41 @@ was inspected after capture.
   PowerShell 7 `Microsoft.PowerShell.Utility` module from `PSModulePath` and lost `Get-FileHash`. The
   Linux packaging scripts need GNU tar, which the host's default `tar` was not; they were run with
   GNU tar 1.35 explicitly.
+
+## Enriched post-mortem diagnostics (2026-12-04)
+
+[`Diagnostics.cs`](architecture.md) records a leveled, categorized session log (`info`/`warning`/`error`)
+that any peripheral driver feeds through `IDiagnosticSink`. Events carry an open category and an
+invariant reason mapped from the exception type, never an exception message. The in-memory timeline
+keeps the newest **500** entries and counts drops; `diagnostics/session.jsonl` mirrors the exported
+fields, rotates to `previous.jsonl` and leaves `.session-open` behind only on an unexpected end. The
+page shows warnings, errors and the startup summary; Preview/export and **Report a problem…** carry
+every level. The support report is schema 2 with retry/reconnect/settings-write counters, an
+environment inventory of relative file names and backup count, and the previous session's verdict.
+**Report a problem…** copies the JSON, fills the issue form's version field and heads the timeline
+with the platform and connection.
+
+| Check | Command | Result |
+| --- | --- | --- |
+| Regression suite and coverage gate | `./verify.ps1 -Coverage` | **252** results, 0 failed; **4574/4919** production lines (92.99%); gate passes |
+| Windows and Linux builds | `dotnet build src/DeviceCompanion/DeviceCompanion.csproj -p:DevicePlatform=Windows\|Linux -c Release` | 0 warnings, 0 errors |
+| Self-contained deploy | `./build.ps1` | win-x64 self-contained publish deployed to `bin/`; `bin\DeviceCompanion.exe` started with `DOTNET_ROOT` pointing at a nonexistent path and `DOTNET_MULTILEVEL_LOOKUP=0` |
+| Live page | `bin/DeviceCompanion.exe`, real receiver | startup row and no ordinary info rows; a wireless read failure produced `Warning Device … read-failed` plus the unavailable warning, and the last-failure line named the newest failure |
+| Live report | **Report a problem…** | `Schema == 2`, 20 events (18 info, 2 warning), `JournalFailures == 0`, JSON on the clipboard, timeline prefilled |
+| Issue form | live Brave address bar and form | `&version=1.0.0 · 0851732 · win-x64` filled; platform and connection head the timeline (the local build reports the default assembly version; release builds pass the tag) |
+| Dropdown prefill probe | `?platform=…&connection=…`, also before `template` | GitHub leaves both selects at `None`, so no dropdown parameters are sent |
+| Unclean session | forced process kill, restart | `.session-open` retained, `Warning Session` previous-unclean row, `PreviousSession.CleanExit == false`, previous 20 events in the report |
+| Clean session | **Preferences → Exit Device Companion**, restart | marker removed, `lifecycle exit` last journal row, no warning row, `PreviousSession.CleanExit == true` |
+
+### Limits of this run
+
+- The live checks ran on the developer desktop with the real receiver; the mouse was offline during
+  part of the session, and no hardware settings write was performed.
+- GitHub's issue-form prefill ignores dropdown fields, so platform and connection are offered as the
+  timeline head rather than preselected; free-text fields and the privacy checkbox stay with the
+  reporter.
+- MSI install/repair/upgrade remains verified by `tools/windows/verify-package.ps1` in CI, not
+  repeated on this desktop.
 
 ## Remaining validation gaps
 

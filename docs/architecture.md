@@ -1,4 +1,4 @@
-# Architecture
+﻿# Architecture
 
 Device Companion is one Avalonia desktop application with shared device logic and compile-selected Windows/Linux backends. It currently registers only the Hrebos Osiris IF-603. This page explains the implementation boundaries and the safeguards that a contribution must preserve; it does not establish hardware validation for a new platform or model.
 
@@ -145,6 +145,10 @@ The Windows low-level mapping hook is not device-specific: it applies to pointin
 [`AppPaths`](../src/DeviceCompanion/AppPaths.cs) resolves one persistent data root per process. Windows uses `%LOCALAPPDATA%/DeviceCompanion` and copy-only migration from `%LOCALAPPDATA%/HrebosCompanion`, then from the older `%LOCALAPPDATA%/Osiris`; the first source wins for duplicated files, existing destination files are never overwritten, and a marker commits only after every copy succeeds. Linux uses an absolute `XDG_DATA_HOME` root or `~/.local/share/DeviceCompanion` and copies a sibling `HrebosCompanion` directory the same way, without importing mounted Windows data automatically. Linux desktop autostart uses the config root; transient locks/sockets belong to private runtime storage, not persistent profile data.
 
 Battery history records observed samples and continuity boundaries, not inferred earlier readings. Model IDs keep history attributable to the selected model. Diagnostics/support reporting is a separate allowlisted presentation, not a raw-packet export. Device paths, physical IDs and capture content must not leak into that support report simply because they are available to the driver.
+
+[`Diagnostics.cs`](../src/DeviceCompanion/Diagnostics.cs) is a leveled, categorized session log in which any peripheral driver can emit `info`, `warning` or `error` under an open category (`kind`) and an open invariant reason slug. Category labels come from `Views.Diagnostics.Kind.<kind>` with a fallback, so a new driver adds events without touching the reporter. The in-memory timeline keeps the newest 500 entries and counts each drop; `warning` and `error` entries also update the last-failure summary. The Diagnostics page shows only warnings, errors and the single `startup` summary entry, while Preview/export and **Report a problem…** carry every level.
+
+[`DiagnosticsJournal.cs`](../src/DeviceCompanion/DiagnosticsJournal.cs) appends the same exported event fields (never display text, exception messages or paths) to `diagnostics/session.jsonl`, rotates the previous file on start and keeps a `.session-open` marker while the process runs. A marker left behind on the next start flags an unclean previous session in the report; the exit path removes it after a final flush. Export must keep the privacy rule for every new field: no device paths, identifiers, firmware text, process/profile names, input activity or raw content; file inventories list relative names only.
 
 Localization resources and invariant device/schema values remain separate. [`L.cs`](../src/DeviceCompanion/Localization/L.cs) initializes culture before work begins; non-GUI entry points do so without starting Avalonia. See [localization contribution guidance](development.md#contribute-localized-messages) for the files and tests required by a language change.
 

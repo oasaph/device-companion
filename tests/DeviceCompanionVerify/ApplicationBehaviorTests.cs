@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-only
+﻿// SPDX-License-Identifier: AGPL-3.0-only
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -72,6 +72,7 @@ namespace DeviceCompanion
                             Check(life.MainWindow?.IsVisible == true && boundary.Tray && boundary.Migrated && boundary.Activated, "Successful startup shows selected window and hooks activation");
                             Check(boundary.Preserved == (mode == "recover"), "Only accepted corrupt settings are preserved");
                             Check(boundary.Settings.Enabled == (mode == "valid"), "Recovery starts safe defaults, valid settings retained");
+                            Check(boundary.Diagnostics.Snapshot().Any(item => item.Kind == "startup" && item.Level == "info"), "Startup summary is not recorded for the exported report");
                         }
                         else
                         {
@@ -162,8 +163,10 @@ namespace DeviceCompanion
             internal override void InitializeData() { if (mode == "initialize-fails") throw new IOException("fixture data denied"); }
             internal override CompanionSettings Load() => mode == "valid" || mode == "window-fails" ? new CompanionSettings { Enabled = true, Language = "en" } : throw new InvalidDataException("fixture corrupted settings");
             internal override void PreserveInvalidSettings() { if (mode == "preserve-fails") throw new IOException("fixture cannot preserve"); Preserved = true; }
+            internal readonly DiagnosticsState Diagnostics = new DiagnosticsState();
             internal override void MigrateStartup() => Migrated = true;
-            internal override Window CreateWindow(CompanionSettings settings, bool tray)
+            internal override DiagnosticsState CreateDiagnostics() => Diagnostics;
+            internal override Window CreateWindow(CompanionSettings settings, bool tray, DiagnosticsState diagnostics)
             { if (mode == "window-fails") throw new IOException("fixture window failed"); Settings = settings; Tray = tray; return new Window(); }
             internal override void RegisterActivation(Window window) => Activated = true;
         }

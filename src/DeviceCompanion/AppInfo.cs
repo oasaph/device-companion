@@ -1,9 +1,69 @@
-// SPDX-License-Identifier: AGPL-3.0-only
+﻿// SPDX-License-Identifier: AGPL-3.0-only
 using System;
+using System.Collections.Generic;
 using System.Reflection;
+using System.Runtime.InteropServices;
 
 namespace DeviceCompanion
 {
+    // Values the issue form marks required that the app already knows. The form
+    // accepts `input` prefill by query parameter but ignores dropdowns (checked
+    // against the live template), so platform and connection head the timeline
+    // instead of being sent as parameters GitHub would discard.
+    internal sealed class IssuePrefill
+    {
+        internal const string Windows = "Windows x64";
+        internal const string Linux = "Linux x64";
+        internal const string UsbCable = "USB cable";
+        internal const string WirelessReceiver = "Wireless receiver";
+        internal const string Bluetooth = "Bluetooth (input observation only)";
+        internal const string NoDevice = "No device connected";
+
+        internal string Version { get; private set; } = "";
+        internal string Platform { get; private set; } = "";
+        internal string Connection { get; private set; } = "";
+
+        internal static IssuePrefill Create(MouseTransport transport) => new IssuePrefill
+        {
+            Version = String.Join(" · ", NonEmpty(AppInfo.Version, AppInfo.Commit, AppInfo.Runtime)),
+            Platform = PlatformName(),
+            Connection = transport switch
+            {
+                MouseTransport.UsbCable => UsbCable,
+                MouseTransport.WirelessReceiver => WirelessReceiver,
+                MouseTransport.Bluetooth => Bluetooth,
+                _ => NoDevice
+            }
+        };
+
+        // Parameter ids match .github/ISSUE_TEMPLATE/bug_report.yml field ids; only the
+        // `input` field is honoured by GitHub's form prefill.
+        internal string Parameters() =>
+            String.IsNullOrEmpty(Version) ? String.Empty : "&version=" + Uri.EscapeDataString(Version);
+
+        // Shown at the head of the prefilled timeline so the reporter can pick the values.
+        internal string Facts()
+        {
+            var parts = new List<string>(2);
+            if (!String.IsNullOrEmpty(Platform)) parts.Add("Platform: " + Platform);
+            if (!String.IsNullOrEmpty(Connection)) parts.Add("Connection: " + Connection);
+            return String.Join(" · ", parts);
+        }
+
+        private static IEnumerable<string> NonEmpty(params string[] values)
+        {
+            foreach (string value in values)
+                if (!String.IsNullOrEmpty(value)) yield return value;
+        }
+
+        private static string PlatformName()
+        {
+            if (RuntimeInformation.ProcessArchitecture != Architecture.X64) return "";
+            if (OperatingSystem.IsWindows()) return Windows;
+            return OperatingSystem.IsLinux() ? Linux : "";
+        }
+    }
+
     // Assembly/runtime identity and the external addresses the shell exposes.
     internal static class AppInfo
     {
@@ -14,26 +74,34 @@ namespace DeviceCompanion
         internal const int TimelineUrlLimit = 6000;
         internal static readonly string Version;
         internal static readonly string Commit;
-        internal static readonly string Runtime = System.Runtime.InteropServices.RuntimeInformation.RuntimeIdentifier;
+        internal static readonly string Runtime = RuntimeInformation.RuntimeIdentifier;
 
         // Field ids from .github/ISSUE_TEMPLATE/bug_report.yml are the query parameter names.
-        internal static string IssueUrl(string timeline)
+        // The prefill parameters are paid for out of the same timeline budget, and the
+        // prefix survives truncation: only the timeline tail is dropped.
+        internal static string IssueUrl(IssuePrefill prefill, string prefix, string timeline)
         {
-            if (string.IsNullOrEmpty(timeline)) return NewIssueUrl;
-            string encoded = Uri.EscapeDataString(timeline);
-            if (encoded.Length > TimelineUrlLimit)
+            string fields = prefill == null ? string.Empty : prefill.Parameters();
+            if (String.IsNullOrEmpty(timeline)) return NewIssueUrl + fields;
+            string facts = prefill == null ? string.Empty : prefill.Facts();
+            string headText = String.IsNullOrEmpty(facts) ? prefix
+                : String.IsNullOrEmpty(prefix) ? facts : facts + "\n\n" + prefix;
+            string head = String.IsNullOrEmpty(headText) ? String.Empty : headText + "\n\n";
+            int budget = TimelineUrlLimit - Uri.EscapeDataString(fields).Length;
+            if (budget < 0) budget = 0;
+            if (Uri.EscapeDataString(head + timeline).Length > budget)
             {
-                string note = L.Get("Views.Diagnostics.TimelineTrimmed") + "\n\n";
+                string note = L.Get("Views.Diagnostics.TimelineTrimmed") + "\n";
                 int low = 0, high = timeline.Length;
                 while (low < high)
                 {
                     int mid = (low + high + 1) / 2;
-                    if (Uri.EscapeDataString(note + timeline.Substring(timeline.Length - mid)).Length <= TimelineUrlLimit) low = mid;
+                    if (Uri.EscapeDataString(head + note + timeline.Substring(timeline.Length - mid)).Length <= budget) low = mid;
                     else high = mid - 1;
                 }
-                encoded = Uri.EscapeDataString(note + timeline.Substring(timeline.Length - low));
+                timeline = note + timeline.Substring(timeline.Length - low);
             }
-            return NewIssueUrl + "&timeline=" + encoded;
+            return NewIssueUrl + fields + "&timeline=" + Uri.EscapeDataString(head + timeline);
         }
 
         static AppInfo()

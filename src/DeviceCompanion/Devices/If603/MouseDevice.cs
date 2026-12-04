@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-only
+﻿// SPDX-License-Identifier: AGPL-3.0-only
 using System;
 using System.Diagnostics;
 using System.Globalization;
@@ -16,6 +16,7 @@ namespace DeviceCompanion
         private readonly IHidReportTransport hid;
         private readonly Func<MouseSnapshot, string> saveBackup;
         private readonly Func<long> monotonicMilliseconds;
+        private IDiagnosticSink diagnostics;
         public PeripheralDefinition Model => If603Definition.Instance;
         DeviceConnectionState IPeripheralDriver.Connection => Connection;
         BatteryState IPeripheralDriver.Battery => Battery;
@@ -31,6 +32,7 @@ namespace DeviceCompanion
         public MouseConnectionState ConnectionState { get { lock (gate) { return Connection.State; } } }
         public MouseTransport Transport { get { return transport; } }
         public bool IsConnected { get { lock (gate) { return !disposed; } } }
+        void IPeripheralDriver.AttachDiagnostics(IDiagnosticSink sink) { diagnostics = sink; }
 
         // No request is sent. A quiet receiver is a normal idle timeout, not a
         // failed transaction. The owner must serialize this with commands.
@@ -229,7 +231,7 @@ namespace DeviceCompanion
                 if (expected?.Model == null || !ReferenceEquals(expected.Model, Model) || expected.SessionIdentity == null)
                     throw new InvalidOperationException(L.Get("Device.UnknownSnapshotModel"));
                 if (hid.RequiresContinuousSessionForWrites && !ReferenceEquals(expected.SessionIdentity, hid.SessionIdentity))
-                    throw new InvalidOperationException(L.Get("Hid.SessionChanged"));
+                { Refuse("session-changed"); throw new InvalidOperationException(L.Get("Hid.SessionChanged")); }
                 try
                 {
                 if (expected == null) throw new ArgumentNullException("expected");
@@ -240,47 +242,48 @@ namespace DeviceCompanion
                 string expectedFirmware = expected.Firmware;
                 if (!String.Equals(devicePath, expected.DevicePath, StringComparison.OrdinalIgnoreCase) ||
                     String.IsNullOrEmpty(expected.PhysicalId) || !String.Equals(hid.Endpoint.PhysicalId, expected.PhysicalId, StringComparison.Ordinal))
-                    throw new InvalidOperationException(L.Get("Device.DifferentDevice"));
+                { Refuse("different-device"); throw new InvalidOperationException(L.Get("Device.DifferentDevice")); }
                 MouseSnapshot cableBaseline = transport == MouseTransport.UsbCable ? ReadWiredSnapshot() : null;
                 if (transport == MouseTransport.WirelessReceiver && !QueryOnline())
-                    throw new InvalidOperationException(L.Get("Device.NotOnline"));
+                { Refuse("not-online"); throw new InvalidOperationException(L.Get("Device.NotOnline")); }
                 long generation = Connection.Generation;
                 if (Object.ReferenceEquals(expected.ConnectionIdentity, Connection) && expected.ConnectionGeneration != generation)
-                    throw new InvalidOperationException(L.Get("Device.ConnectionChangedSnapshot"));
+                { Refuse("connection-changed"); throw new InvalidOperationException(L.Get("Device.ConnectionChangedSnapshot")); }
                 byte[] rawFirmware = cableBaseline == null ? null : cableBaseline.RawFirmware;
                 string firmware = cableBaseline == null ? ReadFirmware(out rawFirmware) : cableBaseline.Firmware;
                 RequireOnlineGeneration(generation);
                 if (!Protocol.SupportsSettingsWrites(transport, firmware) ||
                     !String.Equals(firmware, expectedFirmware, StringComparison.Ordinal))
-                    throw new InvalidOperationException(L.Get("Device.WriteFirmware"));
+                { Refuse("firmware"); throw new InvalidOperationException(L.Get("Device.WriteFirmware")); }
                 MouseSnapshot fresh = cableBaseline ?? ReadSettings();
                 RequireOnlineGeneration(generation);
                 fresh.Firmware = firmware;
                 fresh.RawFirmware = rawFirmware;
                 if (!BytesEqual(expectedRaw, fresh.RawSettings, 0))
-                    throw new InvalidOperationException(L.Get("Device.SettingsChanged"));
+                { Refuse("settings-changed"); throw new InvalidOperationException(L.Get("Device.SettingsChanged")); }
                 byte[] write = Protocol.BuildSettingsWrite(fresh.RawSettings, requestedDpi, activeStage, pollingCode, transport);
                 if (BytesEqual(write, fresh.RawSettings, 8))
                 {
                     MouseSnapshot unchanged = ReadSnapshotCore();
                     RequireOnlineGeneration(generation);
-                    if (unchanged == null) throw new InvalidOperationException(L.Get("Device.ReadbackConnection"));
+                    if (unchanged == null) { Refuse("readback-connection"); throw new InvalidOperationException(L.Get("Device.ReadbackConnection")); }
                     return unchanged;
                 }
-                string backup = saveBackup(fresh);
+                string backup = SaveBackupLogging(fresh);
                 // Reject queued DPI/connection changes. Wireless additionally checks
                 // ED; cable re-reads settings on the same validated direct handle.
                 DrainBeforeWrite(generation, fresh.NotificationRevision);
                 if (transport == MouseTransport.WirelessReceiver)
                 {
                     if (!QueryOnline())
-                        throw new InvalidOperationException(L.Get("Device.NoLongerOnline"));
+                    { Refuse("no-longer-online"); throw new InvalidOperationException(L.Get("Device.NoLongerOnline")); }
                 }
                 else if (!BytesEqual(fresh.RawSettings, ReadSettings().RawSettings, 0))
-                    throw new InvalidOperationException(L.Get("Device.CableSettingsChanged"));
+                { Refuse("cable-changed"); throw new InvalidOperationException(L.Get("Device.CableSettingsChanged")); }
                 DrainBeforeWrite(generation, fresh.NotificationRevision);
                 // No replay and no rollback: even a failed write/ack can have changed
                 // hardware. A complete readback is the only confirmation of success.
+                long writeStarted = monotonicMilliseconds();
                 try
                 {
                     Exchange(write);
@@ -293,12 +296,44 @@ namespace DeviceCompanion
                 }
                 catch (Exception ex)
                 {
+                    // The reason separates an unacknowledged write from a mismatched readback.
+                    string reason = ex is TimeoutException ? "timeout" : "readback-mismatch";
+                    Log(DiagnosticLevel.Warning, "settings", reason, DiagnosticFault.Detail(ex),
+                        L.Get("Views.Diagnostics.WriteFailed", Math.Max(0, monotonicMilliseconds() - writeStarted)));
                     throw new IOException(L.Get("Device.WriteUnverified", backup), ex);
                 }
                 }
                 catch (InvalidOperationException) { throw; }
                 catch { Dispose(); throw; }
             }
+        }
+
+        // Refusals are facts about the write flow, not UI text: the slug is the reason.
+        private void Refuse(string reason)
+        {
+            Log(DiagnosticLevel.Warning, "settings", reason, "guard=" + reason + " transport=" + transport,
+                L.Get("Views.Diagnostics.WriteGuard", reason));
+        }
+
+        private string SaveBackupLogging(MouseSnapshot snapshot)
+        {
+            try
+            {
+                string path = saveBackup(snapshot);
+                Log(DiagnosticLevel.Info, "settings", "backup-saved", "backup saved", L.Get("Views.Diagnostics.BackupSaved"));
+                return path;
+            }
+            catch (Exception error) when (error is IOException || error is UnauthorizedAccessException)
+            {
+                Log(DiagnosticLevel.Warning, "settings", "backup-failed", DiagnosticFault.Detail(error), L.Get("Views.Diagnostics.BackupFailed"));
+                throw;
+            }
+        }
+
+        private void Log(DiagnosticLevel level, string kind, string reason, string detail, string display)
+        {
+            IDiagnosticSink sink = diagnostics;
+            if (sink != null) sink.Write(level, kind, reason, detail, display);
         }
 
         private void RequireOnlineGeneration(long generation)

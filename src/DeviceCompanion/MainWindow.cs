@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-only
+﻿// SPDX-License-Identifier: AGPL-3.0-only
 using System;
 using System.IO;
 using System.Linq;
@@ -18,7 +18,7 @@ namespace DeviceCompanion
         private CompanionSettings settings;
         private readonly MouseMonitor monitor;
         private readonly BatteryHistoryStore history;
-        private readonly DiagnosticsState diagnostics = new DiagnosticsState();
+        private readonly DiagnosticsState diagnostics;
         private readonly IInputMappingController input;
         private readonly InputTester tester;
 #if DEVICE_WINDOWS
@@ -73,14 +73,21 @@ namespace DeviceCompanion
         private bool trayCharging;
         private DateTime lastRead;
         private string lastInputError, lastHistoryError;
+        private MouseObservationStatus lastObservationStatus = MouseObservationStatus.Stopped;
 
         public MainWindow(CompanionSettings initial, bool startInTray)
             : this(initial, startInTray, new MouseMonitor(), new BatteryHistoryStore(), new InputTester(),
                 PlatformServices.Current.CreateMappingController(), PlatformServices.Current.CloseToTray, null) { }
 
+        internal MainWindow(CompanionSettings initial, bool startInTray, DiagnosticsState diagnostics)
+            : this(initial, startInTray, new MouseMonitor(), new BatteryHistoryStore(), new InputTester(),
+                PlatformServices.Current.CreateMappingController(), PlatformServices.Current.CloseToTray, null,
+                null, null, null, diagnostics) { }
+
         internal MainWindow(CompanionSettings initial, bool startInTray, MouseMonitor monitor,
             BatteryHistoryStore history, InputTester tester, IInputMappingController input, bool closeToTray, Action shutdown,
-            string settingsPath = null, IStartupRegistration startupRegistration = null, ViewDialogs dialogs = null)
+            string settingsPath = null, IStartupRegistration startupRegistration = null, ViewDialogs dialogs = null,
+            DiagnosticsState diagnosticsState = null)
         {
             settings = initial;
             Ui.ApplyTheme(settings.Theme);
@@ -89,6 +96,7 @@ namespace DeviceCompanion
             this.settingsPath = settingsPath;
             this.startupRegistration = startupRegistration ?? PlatformServices.Current.Startup;
             this.dialogs = dialogs ?? new ViewDialogs();
+            this.diagnostics = diagnosticsState ?? new DiagnosticsState();
             tray = closeToTray ? new TrayIcon() : null;
             pauseMenu = closeToTray ? new NativeMenuItem() : null;
             profileMenu = closeToTray ? new NativeMenuItem { IsEnabled = false } : null;
@@ -97,8 +105,10 @@ namespace DeviceCompanion
             using (var stream = typeof(MainWindow).Assembly.GetManifestResourceStream("DeviceCompanion.Icon")) Icon = new WindowIcon(stream);
             live.IsChecked = settings.LiveUpdates; interval.Value = settings.ReconciliationSeconds;
             mappings.IsChecked = settings.Enabled; feedback.IsChecked = settings.ProfileFeedback; threshold.Value = settings.LowBatteryThreshold;
-            profiles = new ProfileEditor(settings.Profiles); historyView = new BatteryHistoryView(history);
-            diagnosticsView = new DiagnosticsView(diagnostics, () => diagnostics.CreateSupportJson(settings, current ? snapshot : null, battery, displayedStage, current, transport), () => Refresh(false));
+            profiles = new ProfileEditor(settings.Profiles); historyView = new BatteryHistoryView(history, null, this.dialogs, this.diagnostics);
+            diagnosticsView = new DiagnosticsView(this.diagnostics, () => this.diagnostics.CreateSupportJson(settings, current ? snapshot : null, battery,
+                displayedStage, current, transport, startInTray, closeToTray, ReportEnvironment.Create(AppPaths.DataDirectory)), () => Refresh(false),
+                null, null, () => IssuePrefill.Create(transport));
             refresh = Ui.Button(L.Get("Shell.Refresh"), async () => await Refresh(false));
             reload = Ui.Button(L.Get("Shell.Reload"), async () => { if (!hardwareDirty || await this.dialogs.Confirm(this, L.Get("Shell.DiscardTitle"), L.Get("Shell.DiscardBody"), L.Get("Shell.DiscardReload"))) await Refresh(true); });
             apply = Ui.Button(L.Get("Shell.Apply"), async () => await ApplyHardware()); Ui.Primary(apply);
@@ -120,22 +130,41 @@ namespace DeviceCompanion
             monitor.StageChanged += value => Post(() => AcceptStage(value));
             monitor.BatteryChanged += value => Post(() => AcceptBattery(value));
             monitor.ConnectionChanged += value => Post(() => AcceptConnection(value));
-            monitor.Unavailable += error => Post(() => { diagnostics.UnavailableEvents++; details.Text = L.Get("Shell.RetryLive", error); UpdateActions(); });
-            tester.TestingChanged += active => { testing = active; ConfigureInput(); diagnostics.Record("tester", active ? "Device input observation started" : "Device input observation stopped", L.Get(PlatformServices.Current.SupportsMappings ? active ? "Shell.TestStarted" : "Shell.TestStopped" : active ? "Desktop.TestStarted" : "Desktop.TestStopped")); };
+            monitor.Unavailable += error => Post(() => { diagnostics.NoteUnavailable(); diagnostics.Write(DiagnosticLevel.Warning, "device", "unavailable", "unavailable", L.Get("Shell.RetryLive", error)); details.Text = L.Get("Shell.RetryLive", error); UpdateActions(); });
+            tester.TestingChanged += active => { testing = active; ConfigureInput(); diagnostics.Write(DiagnosticLevel.Info, "tester", active ? "started" : "stopped", active ? "observation started" : "observation stopped", L.Get(PlatformServices.Current.SupportsMappings ? active ? "Shell.TestStarted" : "Shell.TestStopped" : active ? "Desktop.TestStarted" : "Desktop.TestStopped")); };
 #if DEVICE_WINDOWS
-            if (input != null) input.ProfileChanged += value => { if (profileMenu != null) profileMenu.Header = L.Get("Shell.Profile", ProfileName(value)); diagnostics.Record("profile", "Active mapping profile changed", L.Get("Shell.ProfileChanged")); if (started && settings.ProfileFeedback && settings.Enabled && !testing) profileToast.ShowProfile(value, true); };
+            if (input != null) input.ProfileChanged += value => { if (profileMenu != null) profileMenu.Header = L.Get("Shell.Profile", ProfileName(value)); diagnostics.Write(DiagnosticLevel.Info, "profile", "changed", "active profile changed", L.Get("Shell.ProfileChanged")); if (started && settings.ProfileFeedback && settings.Enabled && !testing) profileToast.ShowProfile(value, true); };
 #endif
             SetupTray(); ConfigureInput(); UpdateActions();
             timer.Tick += delegate {
                 if (input != null)
                 {
                     profileStatus.Text = L.Get(string.IsNullOrEmpty(input.LastError) ? "Shell.ProfileStatus" : "Shell.ProfileStatusError", L.Get(testing ? "Shell.MappingsTesting" : input.IsEnabled ? "Shell.MappingsEnabled" : "Shell.MappingsPaused"), ProfileName(input.ActiveProfile), input.LastError);
-                    if (lastInputError != input.LastError) { lastInputError = input.LastError; if (!string.IsNullOrEmpty(lastInputError)) diagnostics.Record("input", "Input mapping warning; inspect Overview", L.Get("Shell.InputWarning")); }
+                    if (lastInputError != input.LastError) { lastInputError = input.LastError; if (!string.IsNullOrEmpty(lastInputError)) diagnostics.Write(DiagnosticLevel.Warning, "input", input.LastErrorReason, "input warning", L.Get("Views.Diagnostics.InputProblem", L.Get("Shell.InputWarning"))); }
                 }
-                if (lastHistoryError != history.LastError) { lastHistoryError = history.LastError; if (!string.IsNullOrEmpty(lastHistoryError)) diagnostics.Record("history", "History persistence needs attention", L.Get("Shell.HistoryWarning")); }
+                if (lastHistoryError != history.LastError) { lastHistoryError = history.LastError; if (!string.IsNullOrEmpty(lastHistoryError)) diagnostics.Write(DiagnosticLevel.Warning, "history", string.IsNullOrEmpty(history.LastErrorReason) ? "failure" : history.LastErrorReason, "history warning", L.Get("Views.Diagnostics.HistoryProblem", L.Get("Shell.HistoryWarning"))); }
+                MouseObservationStatus observation = tester.ObservationStatus;
+                if (lastObservationStatus != observation)
+                {
+                    lastObservationStatus = observation;
+                    if (observation != MouseObservationStatus.Stopped && observation != MouseObservationStatus.Ready)
+                        diagnostics.Write(DiagnosticLevel.Warning, "tester", "source-" + observation, "source=" + observation,
+                            L.Get("Views.Diagnostics.TesterSource", L.Get("InputPlatform." + observation)));
+                }
                 UpdateFreshness();
             };
-            Opened += async delegate { if (started) return; started = true; timer.Start(); diagnostics.Record("lifecycle", "Application started", L.Get("Shell.ApplicationStarted")); monitor.Configure(settings.LiveUpdates, settings.ReconciliationSeconds); monitor.Start(); if (startInTray && closeToTray) HideWindow(); if (!settings.LiveUpdates) await Refresh(true); };
+            Opened += async delegate
+            {
+                if (started) return;
+                started = true;
+                timer.Start();
+                diagnostics.Write(DiagnosticLevel.Info, "lifecycle", "window-shown", "window shown", L.Get("Shell.ApplicationStarted"));
+                monitor.Configure(settings.LiveUpdates, settings.ReconciliationSeconds);
+                monitor.AttachDiagnostics(diagnostics);
+                monitor.Start();
+                if (startInTray && closeToTray) HideWindow();
+                if (!settings.LiveUpdates) await Refresh(true);
+            };
             Closing += async (_, e) => { if (closing) return; e.Cancel = true; if (!closeToTray) exiting = true; if (exiting) await Exit(); else HideWindow(); };
             PropertyChanged += (_, e) =>
             {
