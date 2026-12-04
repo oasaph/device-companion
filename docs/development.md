@@ -324,8 +324,9 @@ Every release attaches `DeviceCompanion-<version>-win-x64.msi` with its `.sha256
 a normal pull request to `main` and a new tag; never move or reuse a tag. The MSI accepts
 `major.minor.build` with major/minor at most 255 and build at most 65535.
 
-WinGet submissions are dispatched, never automatic, because the maintainer has to answer the
-repository's validation bot and the CLA is a personal legal act:
+WinGet submission runs when a release is published; the same workflow re-runs one version on
+demand, and the maintainer still answers the repository's validation bot and signs the CLA
+personally:
 
 ```bash
 gh workflow run winget-submit.yml -f version=<version>
