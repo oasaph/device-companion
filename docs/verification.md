@@ -280,7 +280,7 @@ was inspected after capture.
 
 ## Enriched post-mortem diagnostics (2026-12-04)
 
-[`Diagnostics.cs`](architecture.md) records a leveled, categorized session log (`info`/`warning`/`error`)
+[`Diagnostics.cs`](../src/DeviceCompanion/Diagnostics.cs) records a leveled, categorized session log (`info`/`warning`/`error`)
 that any peripheral driver feeds through `IDiagnosticSink`. Events carry an open category and an
 invariant reason mapped from the exception type, never an exception message. The in-memory timeline
 keeps the newest **500** entries and counts drops; `diagnostics/session.jsonl` mirrors the exported
