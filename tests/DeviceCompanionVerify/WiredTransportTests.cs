@@ -25,7 +25,7 @@ namespace DeviceCompanion
         {
             PeripheralRegistry registry = PeripheralRegistry.Default;
             Check(registry.Models.Count == 1 && registry.Models[0].Id == "hrebos.osiris-if603" &&
-                registry.Models[0].DisplayName == "IF-603", "Only the supported model is registered");
+                registry.Models[0].DisplayName == "HREBOS Osiris IF-603", "Only the supported model is registered");
             PeripheralDefinition model = registry.Models[0];
             Check(model.Manufacturer == "Hrebos" && model.Settings.DpiMinimum == 200 && model.Settings.DpiMaximum == 8000 &&
                 model.Settings.DpiStep == 100 && model.Settings.StageCount == 6 &&

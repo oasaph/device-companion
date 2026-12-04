@@ -29,7 +29,9 @@ namespace DeviceCompanion
         private readonly Func<long> elapsedMilliseconds;
         private readonly Action<object, int> waitForWork;
         private IDiagnosticSink diagnostics;
+        private DeviceAdmission admission;
         private bool unavailableReported;
+        private bool failureLogged;
         private bool started;
         private bool stopping;
         private bool live = true;
@@ -74,6 +76,21 @@ namespace DeviceCompanion
 
         // The shell attaches the sink before Start; driver faults then reach one place.
         internal void AttachDiagnostics(IDiagnosticSink sink) { diagnostics = sink; }
+
+        // A null admission keeps allow-all behavior for direct monitor tests.
+        internal void SetAdmission(DeviceAdmission value)
+        {
+            admission = value;
+            if (value != null) value.Changed += Wake;
+        }
+
+        private void Wake()
+        {
+            // An explicit accept retries now instead of waiting out the
+            // discovery backoff the gate scheduled.
+            reconnectAt = 0;
+            lock (gate) { Monitor.PulseAll(gate); }
+        }
 
         private long ElapsedMilliseconds => elapsedMilliseconds == null ? clock.ElapsedMilliseconds : elapsedMilliseconds();
 
@@ -278,6 +295,24 @@ namespace DeviceCompanion
                         return;
                     }
                     bluetoothFallback = false;
+                    // Identify without opening: a recognized but unadded device
+                    // must never cost a HID handle or a read-failure row.
+                    PeripheralDefinition discovered = null;
+                    try { discovered = registry.Discover().Model; }
+                    catch (ReceiverNotFoundException) { }
+                    if (discovered == null && registry.TryDiscoverBluetoothInput(out PeripheralDefinition inputModel, out _))
+                        discovered = inputModel;
+                    if (discovered == null)
+                    {
+                        reconnectAt = ElapsedMilliseconds + 3000;
+                        return;
+                    }
+                    if (admission != null && !admission.IsAccepted(discovered.Id))
+                    {
+                        admission.Detect(new DeviceCandidate(discovered.Id, discovered.DisplayName, discovered.Manufacturer));
+                        reconnectAt = ElapsedMilliseconds + 3000;
+                        return;
+                    }
                     try
                     {
                         device = registry.Open();
@@ -302,6 +337,12 @@ namespace DeviceCompanion
                 }
                 result = request == null ? device.ReadSnapshot() : request.Execute(device);
                 Counters?.NoteRead(true, ElapsedMilliseconds - attemptStarted);
+                if (failureLogged)
+                {
+                    failureLogged = false;
+                    Log(DiagnosticLevel.Info, "device", "recovered", "transport=" + device.Transport,
+                        L.Get("Views.Diagnostics.DeviceRecovered"));
+                }
                 unavailableReported = false;
                 // A receiver can stay enumerated while the mouse is switched to
                 // Bluetooth. Prefer Bluetooth input only after the control channel
@@ -430,12 +471,17 @@ namespace DeviceCompanion
             if (!IsStopping()) Raise(Unavailable, error.Message);
         }
 
-        // One failure row per attempt plus a single escalation per streak.
+        // One warning per failure streak plus a single escalation, so a retrying
+        // transport cannot flood the timeline with identical rows.
         private void ReportFailure(Exception error, bool connecting, MouseTransport failedTransport)
         {
-            Log(DiagnosticLevel.Warning, "device", connecting ? "connect-failed" : "read-failed",
-                DiagnosticFault.Detail(error) + " transport=" + failedTransport + " consecutive=" + (Counters == null ? 0 : Counters.ConsecutiveFailures),
-                L.Get("Views.Diagnostics.DeviceFailed", DiagnosticsState.TransportLabel(failedTransport.ToString())));
+            if (!failureLogged)
+            {
+                failureLogged = true;
+                Log(DiagnosticLevel.Warning, "device", connecting ? "connect-failed" : "read-failed",
+                    DiagnosticFault.Detail(error) + " transport=" + failedTransport + " consecutive=" + (Counters == null ? 0 : Counters.ConsecutiveFailures),
+                    L.Get("Views.Diagnostics.DeviceFailed", DiagnosticsState.TransportLabel(failedTransport.ToString())));
+            }
             if (unavailableReported || Counters == null || Counters.ConsecutiveFailures < 3) return;
             unavailableReported = true;
             Log(DiagnosticLevel.Error, "monitor", "unavailable",

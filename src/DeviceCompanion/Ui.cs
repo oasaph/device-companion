@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-only
+﻿// SPDX-License-Identifier: AGPL-3.0-only
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
@@ -123,6 +123,61 @@ namespace DeviceCompanion
             return new Border { Background = Surface, BorderBrush = Stroke, BorderThickness = new Thickness(1),
                 CornerRadius = new CornerRadius(12), Padding = new Thickness(20), Child = content };
         }
+        internal static Border Rule() => new Border { Height = 1, Background = Stroke };
+        internal static TextBlock Eyebrow(string text)
+        {
+            var label = Text(text, 11, Muted);
+            label.FontWeight = FontWeight.SemiBold;
+            return label;
+        }
+        internal static TextBlock Heading(string text)
+        {
+            var heading = Text(text, 16);
+            heading.FontWeight = FontWeight.SemiBold;
+            return heading;
+        }
+        internal static Control CardHeader(string title, string hint = null)
+        {
+            var stack = new StackPanel { Spacing = 4 };
+            stack.Children.Add(Heading(title));
+            if (!string.IsNullOrEmpty(hint)) stack.Children.Add(Text(hint, 13, Muted));
+            return stack;
+        }
+        // A reading in the shared device-card language: label, value, optional context.
+        internal static Control Stat(TextBlock value, string label, string caption = null, double size = 28)
+        {
+            value.FontSize = size;
+            var stack = new StackPanel { Spacing = 2 };
+            stack.Children.Add(Eyebrow(label));
+            stack.Children.Add(value);
+            if (!string.IsNullOrEmpty(caption)) stack.Children.Add(Text(caption, 12, Muted));
+            return stack;
+        }
+        internal static Control Disclosure(string title, Control content, bool expanded = false) => Disclosure(title, null, content, expanded);
+        // One text-link toggle replaces the themed Expander bars; content stays in the page flow.
+        internal static Control Disclosure(string title, string hint, Control content, bool expanded = false)
+        {
+            var heading = Text(title, 14, Ink);
+            heading.FontWeight = FontWeight.SemiBold;
+            var chevron = Text(expanded ? "▾" : "▸", 14, Accent);
+            var column = new StackPanel { Spacing = 2 };
+            column.Children.Add(heading);
+            if (!string.IsNullOrEmpty(hint)) column.Children.Add(Text(hint, 12, Muted));
+            var row = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto"), ColumnSpacing = 8 };
+            row.Children.Add(column);
+            chevron.VerticalAlignment = VerticalAlignment.Center;
+            Grid.SetColumn(chevron, 1);
+            row.Children.Add(chevron);
+            var toggle = new Button { Content = row, HorizontalAlignment = HorizontalAlignment.Stretch, VerticalAlignment = VerticalAlignment.Center };
+            toggle.Classes.Add("link");
+            AutomationProperties.SetName(toggle, title);
+            var panel = new Border { Child = content, IsVisible = expanded, Margin = new Thickness(0, 10, 0, 0) };
+            toggle.Click += delegate { panel.IsVisible = !panel.IsVisible; chevron.Text = panel.IsVisible ? "▾" : "▸"; };
+            var stack = new StackPanel();
+            stack.Children.Add(toggle);
+            stack.Children.Add(panel);
+            return stack;
+        }
         internal static Button Button(string text, Action action)
         {
             var button = new Button { Content = new TextBlock { Text = text, TextWrapping = TextWrapping.Wrap }, MinHeight = 40, Padding = new Thickness(16, 8) };
@@ -134,7 +189,11 @@ namespace DeviceCompanion
         {
             AutomationProperties.SetName(input, label);
             input.MinHeight = 36;
-            return Stack(Text(label, 14, Muted), input);
+            // A capped star column keeps forms readable on wide pages without centring them.
+            var host = new Grid();
+            host.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Star) { MaxWidth = 460 });
+            host.Children.Add(input);
+            return Stack(Text(label, 14, Muted), host);
         }
         internal static ScrollViewer Scroll(Control content)
         {
@@ -173,6 +232,23 @@ namespace DeviceCompanion
             AddNavigationState(window, s => s.OfType<Button>().Class("navigation").Class("selected").Class(":pointerover"), NavigationSelectedHover, Brushes.White);
             AddNavigationState(window, s => s.OfType<Button>().Class("navigation").Class(":pressed"), Accent, Brushes.White);
             AddNavigationState(window, s => s.OfType<Button>().Class("navigation").Class(":disabled"), Brushes.Transparent, SidebarMuted);
+            // Device chips reuse the navigation template hooks, so selection
+            // survives pointer states without a second style system.
+            window.Styles.Add(new Style(s => s.OfType<Button>().Class("chip")) { Setters = {
+                new Setter(TemplatedControl.PaddingProperty, new Thickness(12, 8)) } });
+            AddNavigationState(window, s => s.OfType<Button>().Class("chip"), Surface, Ink);
+            AddNavigationState(window, s => s.OfType<Button>().Class("chip").Class(":pointerover"), ButtonHover, Ink);
+            AddNavigationState(window, s => s.OfType<Button>().Class("chip").Class("selected"), Accent, Brushes.White);
+            AddNavigationState(window, s => s.OfType<Button>().Class("chip").Class("selected").Class(":pointerover"), AccentHover, Brushes.White);
+            // Text-only controls: they must read as a link, not as another box.
+            window.Styles.Add(new Style(s => s.OfType<Button>().Class("link")) { Setters = {
+                new Setter(TemplatedControl.PaddingProperty, new Thickness(0)),
+                new Setter(TemplatedControl.BorderThicknessProperty, new Thickness(0)),
+                new Setter(Layoutable.MinHeightProperty, 0.0),
+                new Setter(TemplatedControl.FontWeightProperty, FontWeight.SemiBold) } });
+            AddNavigationState(window, s => s.OfType<Button>().Class("link"), Brushes.Transparent, Accent);
+            AddNavigationState(window, s => s.OfType<Button>().Class("link").Class(":pointerover"), AccentSoft, Accent);
+            AddNavigationState(window, s => s.OfType<Button>().Class("link").Class(":pressed"), AccentSoft, Accent);
         }
         private static void RefreshWindows()
         {
@@ -198,17 +274,17 @@ namespace DeviceCompanion
                 new Setter(ContentPresenter.ForegroundProperty, foreground),
                 new Setter(ContentPresenter.BorderBrushProperty, Brushes.Transparent) } });
         }
-        internal static async Task<bool> Confirm(Window owner, string title, string message, string accept = null)
+        internal static async Task<bool> Confirm(Window owner, string title, string message, string accept = null, string cancel = null)
         {
             var dialog = new Window { Title = title, Width = 500, MaxWidth = Math.Max(300, owner.Bounds.Width - 40),
                 SizeToContent = SizeToContent.Height, MaxHeight = Math.Max(320, owner.Bounds.Height - 40),
                 WindowStartupLocation = WindowStartupLocation.CenterOwner, CanResize = true, ShowInTaskbar = false };
             Style(dialog);
-            var cancel = Button(L.Get("Shell.Cancel"), () => dialog.Close(false)); cancel.IsCancel = true;
+            var dismiss = Button(cancel ?? L.Get("Shell.Cancel"), () => dialog.Close(false)); dismiss.IsCancel = true;
             var confirm = Button(accept ?? L.Get("Shell.Confirm"), () => dialog.Close(true)); Primary(confirm);
             dialog.Content = Scroll(new StackPanel { Margin = new Thickness(24), Spacing = 20, Children = {
-                Text(title, 22), Text(message), Row(cancel, confirm) } });
-            dialog.Opened += delegate { cancel.Focus(); };
+                Text(title, 22), Text(message), Row(dismiss, confirm) } });
+            dialog.Opened += delegate { dismiss.Focus(); };
             return await dialog.ShowDialog<bool>(owner);
         }
         internal static async Task Message(Window owner, string title, string message)

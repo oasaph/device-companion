@@ -57,6 +57,7 @@ namespace DeviceCompanion
             };
             AutomationProperties.SetAutomationId(theme, "preferences-theme");
             var themeStatus = Ui.Text("", 13, Ui.Muted);
+            themeStatus.IsVisible = false;
             bool restoringTheme = false;
             theme.SelectionChanged += async delegate {
                 if (restoringTheme || theme.SelectedIndex < 0) return;
@@ -65,6 +66,7 @@ namespace DeviceCompanion
                     settings.Theme = persisted.Theme;
                     Ui.ApplyTheme(settings.Theme);
                     themeStatus.Text = L.Get("Shell.ThemeSaved");
+                    themeStatus.IsVisible = true;
                 }
                 catch (Exception e) {
                     restoringTheme = true;
@@ -74,13 +76,24 @@ namespace DeviceCompanion
                     await dialogs.Message(this, L.Get("Shell.ThemeError"), e.Message);
                 }
             };
-            return Page(L.Get("Shell.Preferences"), null,
-                Ui.Card(Ui.Stack(Ui.Field(L.Get("Shell.Theme"), theme), themeStatus,
-                    Ui.Field(L.Get("Shell.Language"), language), languageStatus)),
-                Ui.Card(Ui.Stack(Ui.Text(L.Get("Shell.LiveReadings"), 18), live, Ui.Row(Ui.Field(L.Get("Shell.RefreshInterval"), interval), Ui.Button(L.Get("Shell.SaveInterval"), async () => await SaveLive())), Ui.Text(L.Get(PlatformServices.Current.CloseToTray ? "Shell.PauseOtherTools" : "Desktop.LinuxOtherTools"), 13, Ui.Muted))),
-                Ui.Card(Ui.Stack(Ui.Text(L.Get("Shell.BatteryAlerts"), 18), Ui.Field(L.Get("Shell.BatteryThreshold"), threshold), Ui.Button(L.Get("Shell.SaveThreshold"), async () => await SaveAlert()))),
-                Ui.Card(Ui.Stack(Ui.Text(L.Get("Shell.Startup"), 18), startup, startupStatus)),
-                new Expander { Header = L.Get("Shell.Privacy"), Content = Ui.Card(Ui.Text(L.Get("Shell.PrivacyBody"))) },
+            startupStatus.FontSize = 13;
+            var appearance = Ui.Card(Ui.Stack(
+                Ui.CardHeader(L.Get("Shell.Appearance")),
+                Ui.Field(L.Get("Shell.Theme"), theme), themeStatus,
+                Ui.Rule(),
+                Ui.Field(L.Get("Shell.Language"), language), languageStatus));
+            var liveCard = Ui.Card(Ui.Stack(
+                Ui.CardHeader(L.Get("Shell.LiveReadings")),
+                live,
+                Ui.Row(Ui.Field(L.Get("Shell.RefreshInterval"), interval), Ui.Button(L.Get("Shell.SaveInterval"), async () => await SaveLive())),
+                Ui.Text(L.Get(PlatformServices.Current.CloseToTray ? "Shell.PauseOtherTools" : "Desktop.LinuxOtherTools"), 13, Ui.Muted)));
+            var alerts = Ui.Card(Ui.Stack(
+                Ui.CardHeader(L.Get("Shell.BatteryAlerts")),
+                Ui.Field(L.Get("Shell.BatteryThreshold"), threshold),
+                Ui.Button(L.Get("Shell.SaveThreshold"), async () => await SaveAlert())));
+            var startupCard = Ui.Card(Ui.Stack(Ui.CardHeader(L.Get("Shell.Startup")), startup, startupStatus));
+            return Page(appearance, liveCard, alerts, startupCard,
+                Ui.Disclosure(L.Get("Shell.Privacy"), Ui.Text(L.Get("Shell.PrivacyBody"), 13, Ui.Muted)),
                 Ui.Button(L.Get("Shell.ExitApp", AppIdentity.Name), async () => { exiting = true; await Exit(); }));
         }
         private async Task SaveAlert()
@@ -90,7 +103,7 @@ namespace DeviceCompanion
         }
         private async Task SaveLive()
         {
-            try { var persisted = CompanionPreferences.SaveLive(live.IsChecked == true, (int)(interval.Value ?? settings.ReconciliationSeconds), settingsPath); settings.ReconciliationSeconds = persisted.ReconciliationSeconds; settings.LiveUpdates = persisted.LiveUpdates; monitor.Configure(settings.LiveUpdates, settings.ReconciliationSeconds); if (!settings.LiveUpdates) { history.MarkGap("Live updates paused"); current = false; stale = true; PresentConnection(); status.Text = L.Get("Shell.LivePausedStatus"); } UpdateActions(); }
+            try { var persisted = CompanionPreferences.SaveLive(live.IsChecked == true, (int)(interval.Value ?? settings.ReconciliationSeconds), settingsPath); settings.ReconciliationSeconds = persisted.ReconciliationSeconds; settings.LiveUpdates = persisted.LiveUpdates; monitor.Configure(settings.LiveUpdates, settings.ReconciliationSeconds); headset.Configure(settings.LiveUpdates, settings.ReconciliationSeconds); if (!settings.LiveUpdates) { history.MarkGap("Live updates paused"); current = false; stale = true; PresentConnection(); status.Text = L.Get("Shell.LivePausedStatus"); } UpdateActions(); }
             catch (Exception e) { savingLive = true; live.IsChecked = settings.LiveUpdates; interval.Value = settings.ReconciliationSeconds; savingLive = false; diagnostics.Write(DiagnosticLevel.Warning, "settings", "save-failed", DiagnosticFault.Detail(e) + " field=live", L.Get("Views.Diagnostics.SettingsSaveFailed", "live")); await dialogs.Message(this, L.Get("Shell.LiveError"), e.Message); }
         }
     }

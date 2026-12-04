@@ -30,6 +30,7 @@ namespace DeviceCompanion
             var tester = new InputTester(source, () => 0);
             var mapping = new Mapping();
             var settings = new CompanionSettings { Enabled = true, LiveUpdates = true };
+            settings.AddedDevices.Add(If603Definition.Instance.Id);
             settings.Profiles.Add(new AppProfile { Executable = "preserve.exe", SideBack = MouseAction.Copy });
             MainWindow window = null;
             bool stopped = false;

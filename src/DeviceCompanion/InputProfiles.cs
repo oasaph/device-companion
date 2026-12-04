@@ -61,6 +61,8 @@ namespace DeviceCompanion
         [DataMember] public string Language = "system";
         [DataMember] public string Theme = "system";
         [DataMember] public List<AppProfile> Profiles = new List<AppProfile> { new AppProfile() };
+        [DataMember] public List<string> AddedDevices = new List<string>();
+        [DataMember] public List<string> DeclinedDevices = new List<string>();
 
         public static string SettingsPath
         {
@@ -81,6 +83,8 @@ namespace DeviceCompanion
             Language = "system";
             Theme = "system";
             Profiles = new List<AppProfile> { new AppProfile() };
+            AddedDevices = new List<string>();
+            DeclinedDevices = new List<string>();
         }
 
         public static CompanionSettings Load() => Load(SettingsPath);
@@ -155,6 +159,7 @@ namespace DeviceCompanion
             if (Profiles == null || Profiles.Count == 0)
                 throw new InvalidDataException(L.Get("Core.FallbackRequired"));
             HashSet<string> names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            ValidateDeviceDecisions();
             foreach (AppProfile profile in Profiles)
             {
                 if (profile == null || !ProfileMapping.IsExecutableName(profile.Executable))
@@ -177,6 +182,22 @@ namespace DeviceCompanion
         private static bool IsSupportedLanguage(string language) => language == "system" || language == "en" || language == "pt-BR";
 
         private static bool IsSupportedTheme(string theme) => theme == "system" || theme == "light" || theme == "dark";
+
+        // An id can never be both added and declined, and duplicates are a
+        // hand-edited file, not a state the UI can produce.
+        private void ValidateDeviceDecisions()
+        {
+            if (AddedDevices == null || DeclinedDevices == null)
+                throw new InvalidDataException(L.Get("Core.DeviceDecisionInvalid"));
+            HashSet<string> added = new HashSet<string>(StringComparer.Ordinal);
+            foreach (string id in AddedDevices)
+                if (String.IsNullOrWhiteSpace(id) || !added.Add(id))
+                    throw new InvalidDataException(L.Get("Core.DeviceDecisionInvalid"));
+            HashSet<string> declined = new HashSet<string>(StringComparer.Ordinal);
+            foreach (string id in DeclinedDevices)
+                if (String.IsNullOrWhiteSpace(id) || !declined.Add(id) || added.Contains(id))
+                    throw new InvalidDataException(L.Get("Core.DeviceDecisionInvalid"));
+        }
 
         private static bool ValidAction(MouseAction action)
         {

@@ -35,6 +35,7 @@
   "Core.HistorySessionInvalid": "Invalid charge session.",
   "Core.HistoryMultipleActive": "Multiple active charge sessions.",
   "Core.HistoryGapInvalid": "Invalid observation gap.",
+  "Core.DeviceDecisionInvalid": "Device access list is invalid.",
   "Core.ExecutableUnavailable": "Cannot locate the DeviceCompanion.exe application. Run the installed executable before changing Windows startup settings.",
   "Core.StartupMismatch": "Windows startup registration did not match the requested state.",
   "Core.ProfileTitle": "Mouse profile",

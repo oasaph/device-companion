@@ -41,7 +41,7 @@ namespace DeviceCompanion
         private static void Check(bool value, string message) { if (!value) throw new Exception(message); }
         private static IEnumerable<T> Controls<T>(Control root) where T : Control => root.GetLogicalDescendants().OfType<T>();
         private static T Named<T>(Control root, string name) where T : Control => Controls<T>(root).Single(c => AutomationProperties.GetName(c) == name);
-        private static Button Button(Control root, string key) => Named<Button>(root, L.Get(key));
+        private static Button Button(Control root, string key) => Controls<Button>(root).First(button => AutomationProperties.GetName(button) == L.Get(key));
         private static void Click(Button button) { Check(button.IsEnabled, "Action unexpectedly disabled: " + AutomationProperties.GetName(button)); button.RaiseEvent(new RoutedEventArgs(Avalonia.Controls.Button.ClickEvent)); Dispatcher.UIThread.RunJobs(); }
         private static bool HasText(Control root, string value) => Controls<TextBlock>(root).Any(t => t.Text == value);
         private static void Navigate(Window window, int page)
@@ -192,7 +192,7 @@ namespace DeviceCompanion
             internal bool Accept = true;
             internal TaskCompletionSource<bool> Pending;
             internal readonly List<string> Messages = new();
-            internal override Task<bool> Confirm(Window owner, string title, string message, string accept = null) => Pending?.Task ?? Task.FromResult(Accept);
+            internal override Task<bool> Confirm(Window owner, string title, string message, string accept = null, string cancel = null) => Pending?.Task ?? Task.FromResult(Accept);
             internal override Task Message(Window owner, string title, string message) { Messages.Add(title); return Task.CompletedTask; }
         }
         private sealed class StartupBoundary : IStartupRegistration
@@ -215,6 +215,7 @@ namespace DeviceCompanion
             {
                 Directory.CreateDirectory(root);
                 var settings = new CompanionSettings { LiveUpdates = true };
+                settings.AddedDevices.Add("shell-fixture");
                 settings.Profiles.Add(new AppProfile { Executable = "fixture.exe", SideBack = MouseAction.Copy }); settings.Save(Path);
                 var model = new Definition(); Device = new Driver(model); model.Device = Device;
                 monitor = new MouseMonitor(new PeripheralRegistry(new Backend(Device), model));
@@ -240,6 +241,7 @@ namespace DeviceCompanion
             {
                 Directory.CreateDirectory(root);
                 var settings = new CompanionSettings { LiveUpdates = true };
+                settings.AddedDevices.Add(If603Definition.Instance.Id);
                 settings.Save(System.IO.Path.Combine(root, "settings.json"));
                 monitor = new MouseMonitor(new PeripheralRegistry(new BluetoothBackend(), If603Definition.Instance));
                 Window = new MainWindow(settings, false, monitor, new BatteryHistoryStore(root), new InputTester(new Source(), () => 0), null,

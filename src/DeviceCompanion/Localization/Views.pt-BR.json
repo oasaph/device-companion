@@ -179,6 +179,7 @@
   "Views.History.Reason.Shutdown": "Encerramento do aplicativo",
   "Views.History.Reason.Closed": "Aplicativo fechado",
   "Views.History.Reason.Paused": "Atualizações ao vivo pausadas",
+  "Views.History.Reason.HeadsetDisconnected": "Headset desconectado",
   "Views.Palette.Unavailable": "Indisponível",
   "Views.Palette.Blue": "Azul",
   "Views.Palette.Green": "Verde",
@@ -297,5 +298,12 @@
   "Views.Diagnostics.Kind.settings": "Configurações",
   "Views.Diagnostics.Kind.signin": "Início com o sistema",
   "Views.Diagnostics.Kind.notification": "Notificação",
-  "Views.Diagnostics.Kind.Other": "Evento"
+  "Views.Diagnostics.Kind.Other": "Evento",
+  "Views.Diagnostics.Kind.headset": "Headset",
+  "Views.Diagnostics.HeadsetOpened": "Headset {0} conectado; as leituras de bateria começam agora.",
+  "Views.Diagnostics.HeadsetClosed": "Headset {0} desconectado.",
+  "Views.Diagnostics.HeadsetReadFailed": "Falha na leitura do headset ({0}); reconectando.",
+  "Views.Diagnostics.HeadsetBattery": "Bateria do headset: {0}%. {1}.",
+  "Views.Diagnostics.HeadsetSettings": "Configurações do headset aplicadas: passagem do microfone {0}%, desligamento automático {1} min (0 = nunca).",
+  "Views.Diagnostics.DeviceRecovered": "Leitura do dispositivo recuperada."
 }

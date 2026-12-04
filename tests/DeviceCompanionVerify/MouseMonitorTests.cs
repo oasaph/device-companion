@@ -335,8 +335,10 @@ namespace DeviceCompanion
             Wait(recovered, "recovered read");
             f.Stop();
             DiagnosticEvent[] events = state.Snapshot();
-            Check(events.Count(item => item.Level == "warning" && item.Kind == "device" && item.Reason == "read-failed") == 3,
-                "every failed attempt is not one device warning with the mapped reason");
+            Check(events.Count(item => item.Level == "warning" && item.Kind == "device" && item.Reason == "read-failed") == 1,
+                "repeated failed attempts collapse into one device warning per streak");
+            Check(events.Count(item => item.Level == "info" && item.Kind == "device" && item.Reason == "recovered") == 1,
+                "the first successful read records one recovery row");
             Check(events.Count(item => item.Level == "error" && item.Kind == "monitor" && item.Reason == "unavailable") == 1,
                 "persistent failures are not escalated exactly once");
             Check(state.ReadFailures == 3 && state.ReadAttempts == 4 && state.ConsecutiveFailures == 0,

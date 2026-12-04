@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 using System;
 using System.IO;
+using System.Linq;
 using System.Text;
 
 namespace DeviceCompanion
@@ -46,6 +47,7 @@ namespace DeviceCompanion
         private static void ModelSwitchStartsSeparateSession(string directory)
         {
             var clock = new TestClock();
+            const string otherModel = "test.other-model";
             using (var store = new BatteryHistoryStore(directory, clock.Now))
             {
                 store.Observe(clock.Reading(20, true));
@@ -53,20 +55,33 @@ namespace DeviceCompanion
                 store.Observe(clock.Reading(22, true));
                 clock.Advance(60);
                 var other = clock.Reading(80, true);
-                other.ModelId = "test.other-model";
+                other.ModelId = otherModel;
                 store.Observe(other);
+                clock.Advance(60);
+                store.Observe(clock.Reading(23, true));
                 var snapshot = store.Snapshot();
-                Check(snapshot.Sessions.Count == 2, "model switch creates separate charge session");
+                Check(snapshot.Sessions.Count == 2, "each model owns its own charge session");
+                Check(snapshot.Gaps.All(gap => gap.ModelId == null), "interleaved models are not an observation boundary");
                 Check(snapshot.Sessions[0].ModelId == If603Definition.Instance.Id &&
-                    snapshot.Sessions[0].State == "Incomplete" && snapshot.Sessions[0].ObservedSeconds == 60,
-                    "legacy model session closes without inventing duration");
-                Check(snapshot.Sessions[1].ModelId == other.ModelId && snapshot.Sessions[1].ObservedSeconds == 0 &&
-                    !snapshot.Sessions[1].StartAt.HasValue, "new model starts with unknown charge start");
-                Check(snapshot.Samples[2].ModelId == other.ModelId && snapshot.Gaps[0].Reason == "Peripheral model changed",
-                    "sample model and observation boundary retained");
+                    snapshot.Sessions[0].State == "Active" && snapshot.Sessions[0].ObservedSeconds == 180,
+                    "mouse session keeps accumulating across headset observations");
+                Check(snapshot.Sessions[1].ModelId == otherModel && snapshot.Sessions[1].State == "Active" &&
+                    snapshot.Sessions[1].ObservedSeconds == 0 && !snapshot.Sessions[1].StartAt.HasValue,
+                    "headset starts its own session with an unknown charge start");
+                Check(snapshot.Samples.Count(sample => sample.ModelId == otherModel) == 1, "headset sample is recorded separately");
+                store.MarkGap("Mouse connection: MouseOffline / UsbCable", If603Definition.Instance.Id);
+                BatteryHistorySnapshot scoped = store.Snapshot();
+                Check(scoped.Sessions[0].State == "Incomplete" && scoped.Sessions[1].State == "Active",
+                    "a mouse gap closes only the mouse session");
+                Check(scoped.Gaps.Count(gap => gap.ModelId == If603Definition.Instance.Id) == 1 &&
+                    scoped.Gaps.All(gap => gap.ModelId != otherModel), "the gap carries the scoped model id");
             }
             using (var loaded = new BatteryHistoryStore(directory, clock.Now))
-                Check(loaded.Snapshot().Sessions[1].ModelId == "test.other-model", "model identity survives storage round trip");
+            {
+                var snapshot = loaded.Snapshot();
+                Check(snapshot.Sessions.Any(session => session.ModelId == otherModel), "model identity survives storage round trip");
+                Check(snapshot.Gaps.Any(gap => gap.ModelId == If603Definition.Instance.Id), "gap model identity survives storage round trip");
+            }
         }
 
         private static void ChargeFinish(string directory)

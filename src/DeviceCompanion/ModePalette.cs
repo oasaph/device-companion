@@ -16,47 +16,55 @@ namespace DeviceCompanion
         };
         internal static readonly string[] Names = { L.Get("Views.Palette.Unavailable"), L.Get("Views.Palette.Blue"), L.Get("Views.Palette.Green"), L.Get("Views.Palette.Purple"), L.Get("Views.Palette.Amber"), L.Get("Views.Palette.Rose"), L.Get("Views.Palette.Indigo") };
 
-        internal static WindowIcon CreateIcon(int stage, int batteryPercent, bool charging)
+        // One gauge slot per connected device: the tray must surface a low headset while
+        // the mouse is healthy. A negative percent means connected but not yet read.
+        internal readonly record struct BatteryGauge(int Percent, bool Charging);
+
+        internal static WindowIcon CreateIcon(int stage, BatteryGauge? mouse, BatteryGauge? headset)
         {
-            using var bitmap = RenderIcon(stage, batteryPercent, charging);
+            using var bitmap = RenderIcon(stage, mouse, headset);
             using var stream = new MemoryStream();
             bitmap.Save(stream, PngBitmapEncoderOptions.Default); stream.Position = 0;
             return new WindowIcon(stream);
         }
-        internal static RenderTargetBitmap RenderIcon(int stage, int batteryPercent, bool charging)
+        internal static RenderTargetBitmap RenderIcon(int stage, BatteryGauge? mouse, BatteryGauge? headset)
         {
-            var visual = new StageIcon(stage, batteryPercent, charging);
+            var visual = new StageIcon(stage, mouse, headset);
             visual.Measure(new Size(32, 32)); visual.Arrange(new Rect(0, 0, 32, 32));
             var bitmap = new RenderTargetBitmap(new PixelSize(32, 32), new Vector(96, 96));
             try { bitmap.Render(visual); return bitmap; }
             catch { bitmap.Dispose(); throw; }
         }
 
-        private sealed class StageIcon(int stage, int batteryPercent, bool charging) : Control
+        private sealed class StageIcon(int stage, BatteryGauge? mouse, BatteryGauge? headset) : Control
         {
             private static readonly Color Dark = Color.FromRgb(29, 36, 45);
             private static readonly Color Charge = Color.FromRgb(70, 235, 195);
+            private static readonly Color Track = Color.FromRgb(103, 119, 136);
+            private static readonly Color Unknown = Color.FromRgb(173, 185, 197);
+            private static readonly Color Healthy = Color.FromRgb(240, 247, 255);
+            private static readonly Color Low = Color.FromRgb(255, 103, 66);
             public override void Render(DrawingContext context)
             {
                 // Stage and battery are independent readings: a known stage must survive a
                 // missing battery value, and an absent device must not look like an error.
-                bool stageKnown = stage != 0, batteryKnown = batteryPercent >= 0;
-                int percent = Math.Clamp(batteryPercent, 0, 100);
+                bool stageKnown = stage != 0;
                 var dark = new SolidColorBrush(Dark);
                 var edge = new Pen(dark, 4.5);
-                var arc = new Pen(new SolidColorBrush(charging ? Charge : percent <= 20 ? Color.FromRgb(255, 103, 66) : Color.FromRgb(240, 247, 255)), 2.75);
-                var ring = new Rect(2.5, 2.5, 27, 27);
-                if (batteryKnown)
+                var track = new Pen(new SolidColorBrush(Track), 2.75);
+                if (mouse.HasValue && headset.HasValue)
                 {
-                    context.DrawEllipse(null, edge, ring);
-                    context.DrawEllipse(null, new Pen(new SolidColorBrush(Color.FromRgb(103, 119, 136)), 2.75), ring);
-                    if (percent == 100) context.DrawEllipse(null, arc, ring);
-                    else if (percent > 0) DrawArc(context, arc, -90, percent * 3.6);
+                    // Two devices share one gauge: the left half is the mouse and the right
+                    // half the headset, both filling from twelve o'clock so equal levels
+                    // stay symmetric and neither device hides the other.
+                    DrawGauge(context, edge, track, mouse.Value, -90, 180, SweepDirection.CounterClockwise);
+                    DrawGauge(context, edge, track, headset.Value, -90, 180, SweepDirection.Clockwise);
                 }
                 else
                 {
-                    var unknown = new Pen(new SolidColorBrush(Color.FromRgb(173, 185, 197)), 2.75);
-                    for (int angle = -90; angle < 270; angle += 30) { DrawArc(context, edge, angle, 18); DrawArc(context, unknown, angle, 18); }
+                    var only = mouse ?? headset;
+                    if (only.HasValue) DrawGauge(context, edge, track, only.Value, -90, 360, SweepDirection.Clockwise);
+                    else DrawDashes(context, edge, new Pen(new SolidColorBrush(Unknown), 2.75), -90, 360, SweepDirection.Clockwise);
                 }
                 // A stage badge stays legible when Windows scales the icon to 16px; the
                 // product silhouette it replaced dissolved into noise at that size.
@@ -69,7 +77,42 @@ namespace DeviceCompanion
                     context.DrawText(text, new Point(16 - text.Width / 2, 16.6 - text.Height / 2));
                 }
                 else DrawIdleMark(context, new Pen(Brushes.White, 1.3));
-                if (charging) DrawCharge(context, dark, new SolidColorBrush(Charge));
+                if ((mouse?.Charging ?? false) || (headset?.Charging ?? false)) DrawCharge(context, dark, new SolidColorBrush(Charge));
+            }
+
+            private static void DrawGauge(DrawingContext context, Pen edge, Pen track, BatteryGauge gauge,
+                double start, double sweep, SweepDirection direction)
+            {
+                DrawSpan(context, edge, start, sweep, direction);
+                DrawSpan(context, track, start, sweep, direction);
+                if (gauge.Percent < 0)
+                {
+                    DrawDashes(context, edge, new Pen(new SolidColorBrush(Unknown), 2.75), start, sweep, direction);
+                    return;
+                }
+                int percent = Math.Clamp(gauge.Percent, 0, 100);
+                if (percent == 0) return;
+                var arc = new Pen(new SolidColorBrush(gauge.Charging ? Charge : percent <= 20 ? Low : Healthy), 2.75);
+                DrawSpan(context, arc, start, sweep * percent / 100.0, direction);
+            }
+
+            private static void DrawSpan(DrawingContext context, Pen pen, double start, double sweep, SweepDirection direction)
+            {
+                if (sweep >= 360) context.DrawEllipse(null, pen, new Point(16, 16), 13.5, 13.5);
+                else if (sweep > 0) DrawArc(context, pen, start, sweep, direction);
+            }
+
+            // Same 18-on/12-off rhythm the single-device unknown ring always used.
+            private static void DrawDashes(DrawingContext context, Pen edge, Pen dash, double start, double sweep, SweepDirection direction)
+            {
+                double sign = direction == SweepDirection.Clockwise ? 1 : -1;
+                for (double offset = 0; offset < sweep - 0.01; offset += 30)
+                {
+                    double angle = start + sign * offset;
+                    double length = Math.Min(18, sweep - offset);
+                    DrawArc(context, edge, angle, length, direction);
+                    DrawArc(context, dash, angle, length, direction);
+                }
             }
 
             // No device yet: the product mark rather than a question mark, which reads as a fault.
@@ -99,14 +142,16 @@ namespace DeviceCompanion
                 context.DrawGeometry(charge, new Pen(dark, 0.9), bolt);
             }
 
-            private static void DrawArc(DrawingContext context, Pen pen, double start, double sweep)
+            private static void DrawArc(DrawingContext context, Pen pen, double start, double sweep, SweepDirection direction)
             {
+                if (sweep <= 0) return;
                 Point At(double degrees) => new Point(16 + 13.5 * Math.Cos(degrees * Math.PI / 180), 16 + 13.5 * Math.Sin(degrees * Math.PI / 180));
                 var geometry = new StreamGeometry();
                 using (var path = geometry.Open())
                 {
                     path.BeginFigure(At(start), false);
-                    path.ArcTo(At(start + sweep), new Size(13.5, 13.5), 0, sweep > 180, SweepDirection.Clockwise);
+                    path.ArcTo(At(start + (direction == SweepDirection.Clockwise ? sweep : -sweep)),
+                        new Size(13.5, 13.5), 0, sweep > 180, direction);
                     path.EndFigure(false);
                 }
                 context.DrawGeometry(null, pen, geometry);

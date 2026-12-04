@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-only
+﻿// SPDX-License-Identifier: AGPL-3.0-only
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
@@ -17,16 +17,72 @@ namespace DeviceCompanion
         {
             List<HidEndpoint> endpoints = new List<HidEndpoint>();
             Visit((path, physical, bus, vendor, product, iface, probe) => {
-                if (iface != 2 || bus != HidBus.Usb) return;
+                if (bus != HidBus.Usb) return;
                 Native.Attributes attributes = Attributes(probe);
-                HidEndpoint endpoint = new HidEndpoint(path, physical, bus, attributes.VendorId, attributes.ProductId,
-                    attributes.Version, iface, 0xff01, 0x10, 0, 64, 64, 0);
                 if (attributes.VendorId != vendor || attributes.ProductId != product)
                     throw new IOException(L.Get("Device.IdentityChanged"));
+                HidEndpoint endpoint;
+                if (IsMouseDongle(vendor, product, iface))
+                    endpoint = new HidEndpoint(path, physical, bus, attributes.VendorId, attributes.ProductId,
+                        attributes.Version, iface, 0xff01, 0x10, 0, 64, 64, 0);
+                else if (!TryDescribeNumbered(probe, path, physical, bus, attributes, iface, out endpoint))
+                    return;
                 WindowsHidReportTransport.ValidateDevice(probe, endpoint, native);
                 endpoints.Add(endpoint);
             });
             return endpoints;
+        }
+        private static bool IsMouseDongle(ushort vendor, ushort product, int iface) =>
+            iface == 2 && (vendor == 0xa8a4 || vendor == 0xa8a5) && product == 0x2255;
+
+        // Logitech receivers expose HID++ through numbered reports. The
+        // collection usage and frame sizes come from the device itself so a
+        // second receiver model only needs its own matcher above.
+        private bool TryDescribeNumbered(SafeFileHandle probe, string path, string physical, HidBus bus,
+            Native.Attributes attributes, int iface, out HidEndpoint endpoint)
+        {
+            endpoint = null;
+            if (attributes.VendorId != 0x046d || attributes.ProductId != 0x0ac4) return false;
+            if (!native.HidD_GetPreparsedData(probe, out IntPtr preparsed)) throw native.Error(L.Get("Device.InspectCapabilities"));
+            try
+            {
+                if (native.HidP_GetCaps(preparsed, out Native.Capabilities caps) != 0x00110000)
+                    throw new IOException(L.Get("Device.DecodeCapabilities"));
+                if ((caps.UsagePage != 0x000c || caps.Usage != 0x0001) &&
+                    (caps.UsagePage != 0xff43 || caps.Usage != 0x0202)) return false;
+                if (caps.InputBytes < 2 || caps.OutputBytes < 2) return false;
+                if (!HasNumberedReports(preparsed, caps)) return false;
+                endpoint = new HidEndpoint(path, physical, bus, attributes.VendorId, attributes.ProductId,
+                    attributes.Version, iface, caps.UsagePage, caps.Usage, HeadsetDefinition.QueryReportId,
+                    caps.InputBytes - 1, caps.OutputBytes - 1, caps.FeatureBytes);
+                return true;
+            }
+            finally { native.HidD_FreePreparsedData(preparsed); }
+        }
+        private bool HasNumberedReports(IntPtr preparsed, Native.Capabilities caps) =>
+            HasReportId(preparsed, 0, caps.InputButtonCaps, caps.InputValueCaps) ||
+            HasReportId(preparsed, 1, caps.OutputButtonCaps, caps.OutputValueCaps);
+        private bool HasReportId(IntPtr preparsed, int reportType, ushort buttons, ushort values)
+        {
+            int count = Math.Max((int)buttons, (int)values);
+            if (count == 0) return false;
+            IntPtr buffer = Marshal.AllocHGlobal(checked(count * 72));
+            try
+            {
+                for (int kind = 0; kind < 2; kind++)
+                {
+                    ushort expected = kind == 0 ? buttons : values;
+                    if (expected == 0) continue;
+                    ushort actual = expected;
+                    int status = kind == 0 ? native.HidP_GetButtonCaps(reportType, buffer, ref actual, preparsed) :
+                        native.HidP_GetValueCaps(reportType, buffer, ref actual, preparsed);
+                    if (status != 0x00110000 || actual != expected) throw new IOException(L.Get("Device.DecodeCapabilities"));
+                    for (int i = 0; i < actual; i++)
+                        if (Marshal.ReadByte(buffer, i * 72 + 2) != 0) return true;
+                }
+                return false;
+            }
+            finally { Marshal.FreeHGlobal(buffer); }
         }
         public IHidReportTransport Open(HidEndpoint endpoint) => new WindowsHidReportTransport(endpoint, native, this);
         internal void RevalidateMetadata(HidEndpoint endpoint)
@@ -118,13 +174,27 @@ namespace DeviceCompanion
         private void Visit(Action<string, string, HidBus, ushort, ushort, int, SafeFileHandle> visitor, string exactPath = null)
         {
             EnumerateMetadata((path, physical, bus, vendor, product, iface, bluetooth) => {
-                if (bluetooth || bus != HidBus.Usb || iface != 2 ||
-                    (vendor != 0xa8a4 && vendor != 0xa8a5) || product != 0x2255) return;
-                using SafeFileHandle probe = native.CreateFile(path, 0, 3, 0);
-                if (probe.IsInvalid) throw native.Error(L.Get("Device.InspectTransport"));
+                if (bluetooth || bus != HidBus.Usb) return;
+                if (!IsMouseDongle(vendor, product, iface) && !(vendor == 0x046d && product == 0x0ac4)) return;
+                using SafeFileHandle probe = OpenProbe(path);
+                if (probe == null) return;
                 visitor(path, physical, bus, vendor, product, iface, probe);
             }, exactPath);
         }
+        // A collection another handle already owns exclusively (this app's own
+        // mouse transport is one) cannot be inspected or opened until that owner
+        // releases it. Letting it abort the whole enumeration would hide every
+        // other device for as long as the owner lives.
+        private SafeFileHandle OpenProbe(string path)
+        {
+            SafeFileHandle probe = native.CreateFile(path, 0, 3, 0);
+            if (!probe.IsInvalid) return probe;
+            int error = native.LastError;
+            probe.Dispose();
+            if (error == SharingViolation) return null;
+            throw new Win32Exception(error, L.Get("Device.InspectTransport"));
+        }
+        private const int SharingViolation = 32;
         private void VisitInput(Action<string, string, HidBus, ushort, ushort, int, bool, SafeFileHandle> visitor,
             string exactPath, bool bluetoothOnly)
         {

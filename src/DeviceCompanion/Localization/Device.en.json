@@ -1,4 +1,4 @@
-{
+﻿{
   "Device.AmbiguousModel": "More than one supported model matches the connected devices. Disconnect the others; no device was selected.",
   "Device.NoSupportedPeripheral": "No supported peripheral was found. Connect a supported USB cable or wireless receiver.",
   "Device.UnknownSnapshotModel": "The snapshot does not identify a supported model. Refresh before applying settings.",
@@ -64,5 +64,9 @@
   "Device.ValidateReportIds": "Cannot validate HID report IDs.",
   "Device.NumberedReports": "Numbered HID reports are unsupported; this transport requires report ID zero.",
   "Device.ReconcileRange": "Use 5–300 seconds.",
-  "Device.StartMonitor": "Start the monitor before requesting device operations."
+  "Device.StartMonitor": "Start the monitor before requesting device operations.",
+  "Headset.NoResponse": "The headset did not answer the battery query.",
+  "Headset.NotDetected": "No supported headset receiver was found.",
+  "Headset.Offline": "The headset is powered off or out of range.",
+  "Headset.NotConnected": "Connect the headset before changing its settings."
 }

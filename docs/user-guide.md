@@ -6,7 +6,7 @@ Instructions use English control names; the app also includes Brazilian Portugue
 
 ## Read device status
 
-**Overview** shows battery percentage, charging state, active DPI stage and configured polling rate. Polling rate is a setting—not a measured USB report frequency. The selected stage has an **Active** label as well as a color.
+**Overview** shows one card per connected device. The mouse card shows battery percentage, charging state, active DPI stage and configured polling rate; polling rate is a setting—not a measured USB report frequency, and the selected stage has an **Active** label as well as a color. The headset card shows the Logitech G535 battery and charging state when its receiver is connected, and the two devices update independently. A supported device is listed only after you add it: the first time one is seen the app asks, and **Not now** keeps it hidden until you use the **Device access** card in **Settings**. The headset's **Mic passthrough** (0–100) and **Auto-off** (Never or 1–30 minutes) with **Apply to headset** live in **Settings** when the headset is selected. These settings are write-only on the G535: no query returns their current value, so the controls start at suggested defaults (0 and 30 minutes) and the panel says so instead of pretending to show the device state. Mic passthrough is only audible while an application is using the microphone; with every app idle the headset stays silent even at 100.
 
 Physical DPI changes update the display from device notifications over cable and receiver. Receiver battery/charging events also update immediately; cable battery readings use periodic queries. Full readings refresh every **30 seconds** by default. Change the interval from **5–300 seconds** in **Preferences**.
 
@@ -36,7 +36,7 @@ The IF-603 editor exposes:
 
 Stage-change write/readback/restoration has been verified on Windows over receiver and cable. Not every value or persistence across power cycles has been tested. Linux write support remains physically unverified.
 
-1. Open **Mouse settings** and load current readings.
+1. Open **Settings** with the mouse selected (its Overview card or the chip above the page), then load current readings.
 2. Edit the values locally. On Linux, keep **Live updates** enabled so the editor retains the same device session.
 3. Acknowledge the experimental hardware-write risk for this session.
 4. Select **Apply to mouse** and review the connection and requested values.

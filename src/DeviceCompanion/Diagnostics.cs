@@ -330,6 +330,11 @@ namespace DeviceCompanion
         private readonly TextBlock errors = Ui.Text("0", 28, Ui.Ink);
         private readonly TextBlock filterNote = Ui.Text("", 13, Ui.Muted);
         private readonly TextBlock feedback = Ui.Text("", foreground: Ui.Muted);
+        private readonly TextBlock mouseDevice = Ui.Text("", 14);
+        private readonly TextBlock headsetDevice = Ui.Text("", 14);
+        private readonly TextBlock mouseDeviceLabel = Ui.Eyebrow(L.Get("Shell.DeviceTypeMouse"));
+        private readonly TextBlock headsetDeviceLabel = Ui.Eyebrow(L.Get("Shell.DeviceTypeHeadset"));
+        private Border deviceSummaryCard;
         private string lastTimeline;
         private readonly DiagnosticsState state;
         private readonly Func<string> export;
@@ -356,43 +361,48 @@ namespace DeviceCompanion
             AutomationProperties.SetName(output, L.Get("Views.Diagnostics.TimelineName"));
             summary.FontWeight = FontWeight.SemiBold;
             feedback.IsVisible = false;
-            var counters = new Grid { ColumnDefinitions = new ColumnDefinitions("*,*"), RowDefinitions = new RowDefinitions("Auto,Auto,Auto"), ColumnSpacing = 10, RowSpacing = 10 };
+            var counters = new WrapPanel();
             counters.Children.Add(Counter(L.Get("Views.Diagnostics.FullReads"), fullReads));
-            counters.Children.Add(Cell(Counter(L.Get("Views.Diagnostics.DpiEvents"), dpiEvents), 0, 1));
-            counters.Children.Add(Cell(Counter(L.Get("Views.Diagnostics.BatteryEvents"), batteryEvents), 1, 0));
-            counters.Children.Add(Cell(Counter(L.Get("Views.Diagnostics.Unavailable"), unavailableEvents), 1, 1));
-            counters.Children.Add(Cell(Counter(L.Get("Views.Diagnostics.Warnings"), warnings), 2, 0));
-            counters.Children.Add(Cell(Counter(L.Get("Views.Diagnostics.Errors"), errors), 2, 1));
+            counters.Children.Add(Counter(L.Get("Views.Diagnostics.DpiEvents"), dpiEvents));
+            counters.Children.Add(Counter(L.Get("Views.Diagnostics.BatteryEvents"), batteryEvents));
+            counters.Children.Add(Counter(L.Get("Views.Diagnostics.Unavailable"), unavailableEvents));
+            counters.Children.Add(Counter(L.Get("Views.Diagnostics.Warnings"), warnings));
+            counters.Children.Add(Counter(L.Get("Views.Diagnostics.Errors"), errors));
+            deviceSummaryCard = Ui.Card(Ui.Stack(
+                Ui.CardHeader(L.Get("Shell.DevicesCard")),
+                mouseDeviceLabel, mouseDevice,
+                headsetDeviceLabel, headsetDevice));
+            deviceSummaryCard.IsVisible = false;
             Content = Ui.Scroll(Ui.Stack(
-                Ui.Text(L.Get("Views.Diagnostics.Title"), 28),
                 Ui.Row(Ui.Button(L.Get("Views.Diagnostics.Preview"), async () => await Export()), Ui.Button(L.Get("Views.Diagnostics.LocalData"), async () => await OpenLocalData()), Ui.Button(L.Get("Views.Diagnostics.Report"), async () => await Report())),
                 Ui.Text(L.Get("Views.Diagnostics.Privacy"), 13, Ui.Muted),
-                Ui.Card(Ui.Stack(Ui.Text(L.Get("Views.Diagnostics.Connection"), 13, Ui.Muted), summary,
-                    Ui.Text(L.Get("Views.Diagnostics.ConnectionHelp"), foreground: Ui.Muted),
+                Ui.Card(Ui.Stack(Ui.CardHeader(L.Get("Views.Diagnostics.Connection")), summary,
+                    Ui.Text(L.Get("Views.Diagnostics.ConnectionHelp"), 13, Ui.Muted),
                     lastFailure,
                     Ui.Row(reconnect), feedback)),
-                counters,
+                deviceSummaryCard,
+                Ui.Card(counters),
                 Ui.Text(L.Get("Views.Diagnostics.SessionHelp"), 13, Ui.Muted),
-                Ui.Card(Ui.Stack(Ui.Row(Ui.Text(L.Get("Views.Diagnostics.Timeline"), 20), pause), filterNote, output))));
+                Ui.Card(Ui.Stack(TimelineHeader(), filterNote, output))));
             timer.Tick += RefreshTick;
             RefreshText();
         }
 
-        private static Control Cell(Control child, int row, int column)
+        private Control TimelineHeader()
         {
-            Grid.SetRow(child, row);
-            Grid.SetColumn(child, column);
-            return child;
+            var row = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto") };
+            row.Children.Add(Ui.Heading(L.Get("Views.Diagnostics.Timeline")));
+            Grid.SetColumn(pause, 1);
+            row.Children.Add(pause);
+            return row;
         }
 
-        private static Border Counter(string label, TextBlock value)
+        private static Control Counter(string label, TextBlock value)
         {
             value.FontWeight = FontWeight.SemiBold;
-            var content = Ui.Stack(value, Ui.Text(label, 13, Ui.Muted));
-            content.Spacing = 2;
-            var card = Ui.Card(content);
-            card.Padding = new Thickness(14, 10);
-            return card;
+            Control block = Ui.Stat(value, label, size: 24);
+            block.Margin = new Thickness(0, 0, 36, 12);
+            return block;
         }
 
         private IssuePrefill CurrentPrefill() => prefill == null ? null : prefill();
@@ -402,6 +412,15 @@ namespace DeviceCompanion
             IClipboard clipboard = TopLevel.GetTopLevel(this)?.TryGetClipboard(ClipboardType.Default);
             if (clipboard == null) return Task.FromException(new InvalidOperationException("Clipboard unavailable"));
             return clipboard.SetTextAsync(json);
+        }
+
+        internal void SetDevices(string mouse, string headset)
+        {
+            mouseDevice.Text = mouse;
+            headsetDevice.Text = headset;
+            mouseDevice.IsVisible = mouseDeviceLabel.IsVisible = mouse.Length != 0;
+            headsetDevice.IsVisible = headsetDeviceLabel.IsVisible = headset.Length != 0;
+            deviceSummaryCard.IsVisible = mouse.Length != 0 || headset.Length != 0;
         }
 
         private void RefreshTick(object sender, EventArgs e)

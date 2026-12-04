@@ -19,7 +19,7 @@ namespace DeviceCompanion
         });
         private If603Definition() { }
         public override string Id => "hrebos.osiris-if603"; // Persisted device key; changing it would orphan battery history.
-        public override string DisplayName => "IF-603";
+        public override string DisplayName => "HREBOS Osiris IF-603";
         public override string Manufacturer => "Hrebos"; // Device vendor identity; not the project name.
         public override PeripheralCapabilities Capabilities => PeripheralCapabilities.Battery | PeripheralCapabilities.Dpi |
             PeripheralCapabilities.Polling | PeripheralCapabilities.Settings | PeripheralCapabilities.InputTester;
