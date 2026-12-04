@@ -13,13 +13,13 @@ namespace DeviceCompanion
     // Offline/unknown refreshes complete successfully with null, without a snapshot.
     // Consume snapshots through the event ONLY; task results are not another UI
     // update (a still newer notification may have arrived before an await resumes).
-    public sealed class MouseMonitor
+    public sealed class PointerMonitor
     {
         private sealed class Request
         {
-            internal Func<IPeripheralDriver, MouseSnapshot> Execute;
+            internal Func<IPeripheralDriver, PointerSnapshot> Execute;
             internal bool ReselectTransport;
-            internal readonly TaskCompletionSource<MouseSnapshot> Completion = new TaskCompletionSource<MouseSnapshot>(TaskCreationOptions.RunContinuationsAsynchronously);
+            internal readonly TaskCompletionSource<PointerSnapshot> Completion = new TaskCompletionSource<PointerSnapshot>(TaskCreationOptions.RunContinuationsAsynchronously);
         }
 
         private readonly object gate = new object();
@@ -46,8 +46,8 @@ namespace DeviceCompanion
         private long lastSnapshotAt;
         private bool refreshDue;
         private bool hasConnectionReading;
-        private MouseConnectionState connectionState;
-        private MouseTransport connectionTransport;
+        private PointerConnectionState connectionState;
+        private PointerTransport connectionTransport;
         private string connectionModelId;
         private string connectionPhysicalId;
         // Worker-only Bluetooth input fallback. The BLE mode exposes no vendor
@@ -56,15 +56,15 @@ namespace DeviceCompanion
         private string bluetoothPhysicalId;
         private bool bluetoothFallback;
 
-        public event Action<MouseSnapshot> SnapshotReceived;
+        public event Action<PointerSnapshot> SnapshotReceived;
         public event Action<int> StageChanged;
         public event Action<BatteryReading> BatteryChanged;
         public event Action<ConnectionReading> ConnectionChanged;
         public event Action<string> Unavailable;
 
-        public MouseMonitor() : this(PeripheralRegistry.Default, null, null) { }
+        public PointerMonitor() : this(PeripheralRegistry.Default, null, null) { }
 
-        internal MouseMonitor(PeripheralRegistry registry, Func<long> elapsedMilliseconds = null,
+        internal PointerMonitor(PeripheralRegistry registry, Func<long> elapsedMilliseconds = null,
             Action<object, int> waitForWork = null, IDiagnosticSink diagnostics = null)
         {
             this.registry = registry ?? throw new ArgumentNullException(nameof(registry));
@@ -107,12 +107,12 @@ namespace DeviceCompanion
         {
             lock (gate)
             {
-                if (stopping) throw new ObjectDisposedException("MouseMonitor");
+                if (stopping) throw new ObjectDisposedException("PointerMonitor");
                 if (started) return;
                 started = true;
                 Thread worker = new Thread(Work);
                 worker.IsBackground = true;
-                worker.Name = "Device Companion HID monitor";
+                worker.Name = "Device Companion pointer monitor";
                 worker.Start();
             }
         }
@@ -124,7 +124,7 @@ namespace DeviceCompanion
             bool changed;
             lock (gate)
             {
-                if (stopping) throw new ObjectDisposedException("MouseMonitor");
+                if (stopping) throw new ObjectDisposedException("PointerMonitor");
                 changed = this.live != live;
                 this.live = live;
                 this.reconciliationSeconds = reconciliationSeconds;
@@ -135,18 +135,18 @@ namespace DeviceCompanion
                 L.Get(live ? "Views.Diagnostics.MonitorResumed" : "Views.Diagnostics.MonitorPaused"));
         }
 
-        public Task<MouseSnapshot> RefreshAsync()
+        public Task<PointerSnapshot> RefreshAsync()
         {
             return Enqueue(delegate(IPeripheralDriver current) { return current.ReadSnapshot(); }, true);
         }
 
-        public Task<MouseSnapshot> ApplyAsync(MouseSnapshot expected, int[] dpi, int stage, int polling)
+        public Task<PointerSnapshot> ApplyAsync(PointerSnapshot expected, int[] dpi, int stage, int polling)
         {
             if (expected == null) throw new ArgumentNullException("expected");
             registry.ValidateRequested(expected, dpi, stage, polling);
             // Freeze caller-owned arrays before crossing threads. The raw snapshot
             // is never rebuilt from a displayed stage or an inferred checksum.
-            MouseSnapshot frozen = new MouseSnapshot
+            PointerSnapshot frozen = new PointerSnapshot
             {
                 Model = expected.Model,
                 DevicePath = expected.DevicePath, Firmware = expected.Firmware,
@@ -159,12 +159,12 @@ namespace DeviceCompanion
             return Enqueue(delegate(IPeripheralDriver current) { return current.Apply(frozen, requestedDpi, stage, polling); });
         }
 
-        private Task<MouseSnapshot> Enqueue(Func<IPeripheralDriver, MouseSnapshot> operation, bool reselectTransport = false)
+        private Task<PointerSnapshot> Enqueue(Func<IPeripheralDriver, PointerSnapshot> operation, bool reselectTransport = false)
         {
             Request request = new Request { Execute = operation, ReselectTransport = reselectTransport };
             lock (gate)
             {
-                if (stopping) throw new ObjectDisposedException("MouseMonitor");
+                if (stopping) throw new ObjectDisposedException("PointerMonitor");
                 if (!started) throw new InvalidOperationException(L.Get("Device.StartMonitor"));
                 requests.Enqueue(request);
                 Monitor.PulseAll(gate);
@@ -208,7 +208,7 @@ namespace DeviceCompanion
                 Log(DiagnosticLevel.Info, "monitor", "started",
                     "live=" + (watching ? "on" : "off") + " interval=" + watchedInterval + "s models=" + registry.Models.Count,
                     L.Get("Views.Diagnostics.MonitorStarted", watching ? "on" : "off", watchedInterval, registry.Models.Count));
-                PublishConnection(new ConnectionReading { State = MouseConnectionState.Unknown, ObservedAt = DateTime.UtcNow });
+                PublishConnection(new ConnectionReading { State = PointerConnectionState.Unknown, ObservedAt = DateTime.UtcNow });
                 while (true)
                 {
                     Request request = null;
@@ -276,7 +276,7 @@ namespace DeviceCompanion
 
         private void Execute(Request request)
         {
-            MouseSnapshot result = null;
+            PointerSnapshot result = null;
             Exception error = null;
             long attemptStarted = ElapsedMilliseconds;
             inCommand = true;
@@ -347,7 +347,7 @@ namespace DeviceCompanion
                 // A receiver can stay enumerated while the mouse is switched to
                 // Bluetooth. Prefer Bluetooth input only after the control channel
                 // fails to report the mouse online.
-                if (result == null && device.Connection.State != MouseConnectionState.MouseOnline &&
+                if (result == null && device.Connection.State != PointerConnectionState.PointerOnline &&
                     registry.TryDiscoverBluetoothInput(out PeripheralDefinition bluetoothModel, out PeripheralInputIdentity bluetoothInput))
                 {
                     CloseDevice();
@@ -366,7 +366,7 @@ namespace DeviceCompanion
                 }
                 // A wake seen during a discarded read is reconciled on the next
                 // worker iteration, never recursively inside an event callback.
-                if (result == null && device.Connection.State == MouseConnectionState.MouseOnline)
+                if (result == null && device.Connection.State == PointerConnectionState.PointerOnline)
                     refreshDue = true;
             }
             catch (Exception ex)
@@ -414,7 +414,7 @@ namespace DeviceCompanion
 
         private void OnConnectionChanged(ConnectionReading reading)
         {
-            refreshDue = reading.State == MouseConnectionState.MouseOnline;
+            refreshDue = reading.State == PointerConnectionState.PointerOnline;
             // Do not defer these through inCommand: an offline/online pair is a
             // real history gap even if both arrive while a query is pending.
             PublishConnection(reading);
@@ -446,15 +446,15 @@ namespace DeviceCompanion
             Log(DiagnosticLevel.Warning, "device", "bluetooth-fallback", "transport=Bluetooth model=" + model.Id,
                 L.Get("Views.Diagnostics.BluetoothFallback"));
             PublishConnection(new ConnectionReading {
-                State = MouseConnectionState.MouseOnline, ModelId = model.Id,
-                Transport = MouseTransport.Bluetooth, PhysicalId = bluetoothPhysicalId, ObservedAt = DateTime.UtcNow });
+                State = PointerConnectionState.PointerOnline, ModelId = model.Id,
+                Transport = PointerTransport.Bluetooth, PhysicalId = bluetoothPhysicalId, ObservedAt = DateTime.UtcNow });
         }
 
         private void Disconnect(Exception error)
         {
             bool bluetooth = device == null && bluetoothModelId != null;
             bool connecting = device == null && !bluetooth;
-            MouseTransport failedTransport = device == null ? (bluetooth ? MouseTransport.Bluetooth : MouseTransport.Unknown) : device.Transport;
+            PointerTransport failedTransport = device == null ? (bluetooth ? PointerTransport.Bluetooth : PointerTransport.Unknown) : device.Transport;
             string failedModelId = device?.Model.Id ?? bluetoothModelId;
             string failedPhysicalId = device == null ? bluetoothPhysicalId : null;
             ReportFailure(error, connecting, failedTransport);
@@ -465,15 +465,15 @@ namespace DeviceCompanion
             bluetoothModelId = null; bluetoothPhysicalId = null; bluetoothFallback = false;
             if (bluetooth) activeModel = null;
             PublishConnection(new ConnectionReading {
-                State = failedTransport == MouseTransport.UsbCable || failedTransport == MouseTransport.Bluetooth ? MouseConnectionState.MouseOffline :
-                    error is ReceiverNotFoundException ? MouseConnectionState.ReceiverMissing : MouseConnectionState.ReceiverUnavailable,
+                State = failedTransport == PointerTransport.UsbCable || failedTransport == PointerTransport.Bluetooth ? PointerConnectionState.PointerOffline :
+                    error is ReceiverNotFoundException ? PointerConnectionState.ReceiverMissing : PointerConnectionState.ReceiverUnavailable,
                 ModelId = failedModelId, Transport = failedTransport, PhysicalId = failedPhysicalId, ObservedAt = DateTime.UtcNow });
             if (!IsStopping()) Raise(Unavailable, error.Message);
         }
 
         // One warning per failure streak plus a single escalation, so a retrying
         // transport cannot flood the timeline with identical rows.
-        private void ReportFailure(Exception error, bool connecting, MouseTransport failedTransport)
+        private void ReportFailure(Exception error, bool connecting, PointerTransport failedTransport)
         {
             if (!failureLogged)
             {

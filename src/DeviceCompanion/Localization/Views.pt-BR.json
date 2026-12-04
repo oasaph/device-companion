@@ -273,8 +273,8 @@
   "Views.Diagnostics.DataReady": "Diretório de dados locais pronto.",
   "Views.Diagnostics.RecoverySaved": "Configurações inválidas preservadas para recuperação.",
   "Views.Diagnostics.SettingsInvalid": "Não foi possível ler as configurações ({0}).",
-  "Views.Connection.MouseOnline": "Mouse conectado",
-  "Views.Connection.MouseOffline": "Mouse desconectado ou offline",
+  "Views.Connection.PointerOnline": "Mouse conectado",
+  "Views.Connection.PointerOffline": "Mouse desconectado ou offline",
   "Views.Connection.ReceiverMissing": "Conexão do mouse não encontrada",
   "Views.Connection.ReceiverUnavailable": "Conexão indisponível",
   "Views.Connection.Unknown": "Conexão ainda desconhecida",
@@ -305,5 +305,12 @@
   "Views.Diagnostics.HeadsetReadFailed": "Falha na leitura do headset ({0}); reconectando.",
   "Views.Diagnostics.HeadsetBattery": "Bateria do headset: {0}%. {1}.",
   "Views.Diagnostics.HeadsetSettings": "Configurações do headset aplicadas: passagem do microfone {0}%, desligamento automático {1} min (0 = nunca).",
-  "Views.Diagnostics.DeviceRecovered": "Leitura do dispositivo recuperada."
+  "Views.Diagnostics.DeviceRecovered": "Leitura do dispositivo recuperada.",
+  "Views.History.DeviceConnection": "Conexão do dispositivo: {0} / {1}",
+  "Views.Diagnostics.PluginStarted": "Sessão de descritor iniciada: {0}.",
+  "Views.Diagnostics.PluginTimeout": "O descritor não respondeu à consulta.",
+  "Views.Diagnostics.PluginAmbiguous": "Mais de um perfil de dispositivo corresponde a {0}; ele permanece fechado.",
+  "Views.Diagnostics.PluginShadowed": "{0} já é tratado por um perfil embutido.",
+  "Views.Diagnostics.PluginReadFailed": "Falha na leitura do descritor: {0}.",
+  "Views.Diagnostics.PluginRecovered": "Leitura do descritor recuperada: {0}."
 }

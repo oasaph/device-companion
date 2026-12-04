@@ -39,7 +39,7 @@ namespace DeviceCompanion
                 Check(!output.Text.Contains("Started display"), "info rows are shown on the page");
                 Click(view, "Views.Diagnostics.Pause");
                 state.ReadSucceeded(); state.Stage(); state.Battery(true); state.NoteUnavailable();
-                state.SetConnection(MouseConnectionState.MouseOffline);
+                state.SetConnection(PointerConnectionState.PointerOffline);
                 state.Write(DiagnosticLevel.Warning, "history", "save", "safe", "new display event");
                 Click(view, "Views.Diagnostics.Retry");
                 Check(!Field<Button>(view, "reconnect").IsEnabled && Field<TextBlock>(view, "feedback").Text == L.Get("Views.Diagnostics.Reading"), "retry not marked busy");
@@ -50,7 +50,7 @@ namespace DeviceCompanion
                 Check(output.Text.Contains("new display event") && Field<TextBlock>(view, "fullReads").Text == "1" &&
                     Field<TextBlock>(view, "dpiEvents").Text == "1" && Field<TextBlock>(view, "batteryEvents").Text == "1" &&
                     Field<TextBlock>(view, "unavailableEvents").Text == "1", "resume did not update timeline and all counters");
-                Check(Field<TextBlock>(view, "summary").Text == DiagnosticsState.ConnectionLabel("MouseOffline"), "connection summary stale");
+                Check(Field<TextBlock>(view, "summary").Text == DiagnosticsState.ConnectionLabel("PointerOffline"), "connection summary stale");
                 retry = () => Task.FromException(new IOException("retry-test-error"));
                 Click(view, "Views.Diagnostics.Retry");
                 Check(Field<Button>(view, "reconnect").IsEnabled && Field<TextBlock>(view, "feedback").Text.Contains("retry-test-error"), "failed retry did not restore control/show error");
@@ -93,7 +93,7 @@ namespace DeviceCompanion
             for (int i = 0; i < 400; i++)
                 state.Write(DiagnosticLevel.Info, "test", "event", "detail", row + i.ToString(CultureInfo.InvariantCulture));
             using var view = new DiagnosticsView(state, () => "{}", () => Task.CompletedTask, dialogs, _ => Task.CompletedTask,
-                () => IssuePrefill.Create(MouseTransport.Bluetooth));
+                () => IssuePrefill.Create(PointerTransport.Bluetooth));
             var window = new Window { Content = view };
             try
             {
@@ -102,7 +102,7 @@ namespace DeviceCompanion
                 string body = dialogs.Messages.Single().Body;
                 string uri = body.Substring(body.IndexOf("https://", StringComparison.Ordinal));
                 Check(uri.Length <= 6300, "prefill exceeded the issue-form URL budget");
-                IssuePrefill expected = IssuePrefill.Create(MouseTransport.Bluetooth);
+                IssuePrefill expected = IssuePrefill.Create(PointerTransport.Bluetooth);
                 Check(uri.Contains("&version=" + Uri.EscapeDataString(expected.Version), StringComparison.Ordinal),
                     "version prefill lost its budget to the timeline");
                 string timeline = Uri.UnescapeDataString(uri.Substring(uri.IndexOf("&timeline=", StringComparison.Ordinal) + "&timeline=".Length));
@@ -120,7 +120,7 @@ namespace DeviceCompanion
             var state = new DiagnosticsState();
             var settings = new CompanionSettings();
             settings.Profiles.Add(new AppProfile { Executable = "secret-profile.exe" });
-            var snapshot = new MouseSnapshot { Firmware = "secret-firmware", DevicePath = "secret-path", PhysicalId = "secret-parent", Dpi = new[] { 800, 1200 }, Transport = MouseTransport.UsbCable };
+            var snapshot = new PointerSnapshot { Firmware = "secret-firmware", DevicePath = "secret-path", PhysicalId = "secret-parent", Dpi = new[] { 800, 1200 }, Transport = PointerTransport.UsbCable };
             state.Write(DiagnosticLevel.Info, "profile", "changed", "Profile configuration changed", "secret-localized-display");
             state.Stage();
             var dialogs = new Dialogs();
@@ -194,7 +194,7 @@ namespace DeviceCompanion
             int copies = 0;
             using var view = new DiagnosticsView(state, () => "{\"Schema\":2,\"Timeline\":[]}", () => Task.CompletedTask, dialogs,
                 json => { copies++; copied = json; return Task.CompletedTask; },
-                () => IssuePrefill.Create(MouseTransport.WirelessReceiver));
+                () => IssuePrefill.Create(PointerTransport.WirelessReceiver));
             var window = new Window { Content = view };
             try
             {
@@ -207,7 +207,7 @@ namespace DeviceCompanion
                 string marker = "&timeline=";
                 int start = opened.IndexOf(marker, StringComparison.Ordinal);
                 string timeline = start < 0 ? string.Empty : Uri.UnescapeDataString(opened.Substring(start + marker.Length));
-                IssuePrefill expected = IssuePrefill.Create(MouseTransport.WirelessReceiver);
+                IssuePrefill expected = IssuePrefill.Create(PointerTransport.WirelessReceiver);
                 string hostPlatform = OperatingSystem.IsWindows() ? IssuePrefill.Windows
                     : OperatingSystem.IsLinux() ? IssuePrefill.Linux : "";
                 Check(!string.IsNullOrEmpty(expected.Version) && expected.Platform == hostPlatform && expected.Connection == IssuePrefill.WirelessReceiver,

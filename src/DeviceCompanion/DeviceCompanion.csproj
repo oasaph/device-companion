@@ -23,6 +23,7 @@
     <PackageReference Include="Avalonia.Desktop" Version="12.2.1" />
     <PackageReference Include="Avalonia.Themes.Fluent" Version="12.2.1" />
     <EmbeddedResource Include="../../assets/device-companion.ico" LogicalName="DeviceCompanion.Icon" />
+    <EmbeddedResource Include="../../devices/*.json" LogicalName="DeviceCompanion.Devices.%(Filename)%(Extension)" />
     <EmbeddedResource Include="Localization/*.json" LogicalName="DeviceCompanion.Localization.%(Filename)%(Extension)">
       <WithCulture>false</WithCulture>
     </EmbeddedResource>

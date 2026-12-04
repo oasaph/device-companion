@@ -45,6 +45,7 @@ namespace DeviceCompanion
         [DataMember] public DateTime EndedUtc;
         [DataMember] public bool CleanExit;
         [DataMember] public List<DiagnosticEvent> Timeline;
+        [DataMember] public List<SupportDevice> Devices;
     }
 
     // Relative file names only; never content, paths or identifiers.
@@ -73,6 +74,16 @@ namespace DeviceCompanion
                 error is System.Security.SecurityException || error is ArgumentException || error is NotSupportedException) { }
             return result;
         }
+    }
+
+    [DataContract] internal sealed class SupportDevice
+    {
+        [DataMember] public string Id;
+        [DataMember] public string Category;
+        [DataMember] public bool Connected;
+        [DataMember] public int BatteryPercent;
+        [DataMember] public bool Charging;
+        [DataMember] public string Transport;
     }
 
     [DataContract] internal sealed class SupportReport
@@ -109,7 +120,8 @@ namespace DeviceCompanion
         [DataMember] public int BackupCount;
         [DataMember] public PreviousSessionReport PreviousSession;
         [DataMember] public List<DiagnosticEvent> Timeline;
-        [DataMember] public string Exclusions="No device paths/identifiers, firmware string, process names, application profiles, keyboard/mouse activity, raw packets, history samples, exception messages or backup contents. Files are listed by name only. No upload is performed.";
+        [DataMember] public List<SupportDevice> Devices;
+        [DataMember] public string Exclusions="No device paths/identifiers, firmware string, process names, application profiles, keyboard/mouse activity, raw packets, history samples, exception messages or backup contents. Files are listed by name only. No upload is performed. Descriptor file contents are excluded.";
     }
 
     internal sealed class DiagnosticsState : IDiagnosticSink
@@ -212,7 +224,7 @@ namespace DeviceCompanion
         // A graceful exit removes the session marker so the next start is not flagged.
         internal void MarkCleanExit() { journal?.MarkCleanExit(); }
 
-        internal void SetConnection(MouseConnectionState state)
+        internal void SetConnection(PointerConnectionState state)
         {
             string value = state.ToString();
             lock (gate)
@@ -247,8 +259,8 @@ namespace DeviceCompanion
 
         internal static string ConnectionLabel(string connection) => connection switch
         {
-            "MouseOnline" => L.Get("Views.Connection.MouseOnline"),
-            "MouseOffline" => L.Get("Views.Connection.MouseOffline"),
+            "PointerOnline" => L.Get("Views.Connection.PointerOnline"),
+            "PointerOffline" => L.Get("Views.Connection.PointerOffline"),
             "ReceiverMissing" => L.Get("Views.Connection.ReceiverMissing"),
             "ReceiverUnavailable" => L.Get("Views.Connection.ReceiverUnavailable"),
             "Unknown" => L.Get("Views.Connection.Unknown"),
@@ -273,9 +285,9 @@ namespace DeviceCompanion
         private static string EventKind(string kind) =>
             !string.IsNullOrEmpty(kind) && L.TryGet("Views.Diagnostics.Kind." + kind, out string value) ? value : L.Get("Views.Diagnostics.Kind.Other");
 
-        internal string CreateSupportJson(CompanionSettings settings, MouseSnapshot snapshot, BatteryReading battery, int activeStage,
-            bool telemetryCurrent = false, MouseTransport transport = MouseTransport.Unknown, bool autostart = false, bool closeToTray = false,
-            ReportEnvironment environment = null)
+        internal string CreateSupportJson(CompanionSettings settings, PointerSnapshot snapshot, BatteryReading battery, int activeStage,
+            bool telemetryCurrent = false, PointerTransport transport = PointerTransport.Unknown, bool autostart = false, bool closeToTray = false,
+            ReportEnvironment environment = null, IReadOnlyList<SupportDevice> devices = null)
         {
             DiagnosticEvent[] items;
             long reads, dpi, batteryEvents, unavailable, warningCount, errorCount, connects, connectFailures, reads2, readFailures, reconnects, fallbacks, writes, writeFailures, journalErrors, latency;
@@ -312,7 +324,8 @@ namespace DeviceCompanion
                 Autostart = autostart, CloseToTray = closeToTray,
                 TimelineCapacity = Capacity, TimelineDropped = droppedCount, JournalFailures = journalErrors,
                 Files = environment?.Files ?? Array.Empty<string>(), BackupCount = environment?.BackupCount ?? 0,
-                PreviousSession = journal?.PreviousSession, Timeline = new List<DiagnosticEvent>(items) };
+                PreviousSession = journal?.PreviousSession, Timeline = new List<DiagnosticEvent>(items),
+                Devices = devices == null ? new List<SupportDevice>() : new List<SupportDevice>(devices) };
             using(var stream=new MemoryStream()){new DataContractJsonSerializer(typeof(SupportReport)).WriteObject(stream,report);return Encoding.UTF8.GetString(stream.ToArray());}
         }
     }
@@ -330,10 +343,7 @@ namespace DeviceCompanion
         private readonly TextBlock errors = Ui.Text("0", 28, Ui.Ink);
         private readonly TextBlock filterNote = Ui.Text("", 13, Ui.Muted);
         private readonly TextBlock feedback = Ui.Text("", foreground: Ui.Muted);
-        private readonly TextBlock mouseDevice = Ui.Text("", 14);
-        private readonly TextBlock headsetDevice = Ui.Text("", 14);
-        private readonly TextBlock mouseDeviceLabel = Ui.Eyebrow(L.Get("Shell.DeviceTypeMouse"));
-        private readonly TextBlock headsetDeviceLabel = Ui.Eyebrow(L.Get("Shell.DeviceTypeHeadset"));
+        private readonly StackPanel deviceRows = new StackPanel { Spacing = 4 };
         private Border deviceSummaryCard;
         private string lastTimeline;
         private readonly DiagnosticsState state;
@@ -370,8 +380,7 @@ namespace DeviceCompanion
             counters.Children.Add(Counter(L.Get("Views.Diagnostics.Errors"), errors));
             deviceSummaryCard = Ui.Card(Ui.Stack(
                 Ui.CardHeader(L.Get("Shell.DevicesCard")),
-                mouseDeviceLabel, mouseDevice,
-                headsetDeviceLabel, headsetDevice));
+                deviceRows));
             deviceSummaryCard.IsVisible = false;
             Content = Ui.Scroll(Ui.Stack(
                 Ui.Row(Ui.Button(L.Get("Views.Diagnostics.Preview"), async () => await Export()), Ui.Button(L.Get("Views.Diagnostics.LocalData"), async () => await OpenLocalData()), Ui.Button(L.Get("Views.Diagnostics.Report"), async () => await Report())),
@@ -414,13 +423,17 @@ namespace DeviceCompanion
             return clipboard.SetTextAsync(json);
         }
 
-        internal void SetDevices(string mouse, string headset)
+        internal void SetDevices(IEnumerable<(string Category, string Line)> devices)
         {
-            mouseDevice.Text = mouse;
-            headsetDevice.Text = headset;
-            mouseDevice.IsVisible = mouseDeviceLabel.IsVisible = mouse.Length != 0;
-            headsetDevice.IsVisible = headsetDeviceLabel.IsVisible = headset.Length != 0;
-            deviceSummaryCard.IsVisible = mouse.Length != 0 || headset.Length != 0;
+            deviceRows.Children.Clear();
+            bool any = false;
+            foreach (var device in devices)
+            {
+                any = true;
+                deviceRows.Children.Add(Ui.Eyebrow(device.Category));
+                deviceRows.Children.Add(Ui.Text(device.Line, 14));
+            }
+            deviceSummaryCard.IsVisible = any;
         }
 
         private void RefreshTick(object sender, EventArgs e)

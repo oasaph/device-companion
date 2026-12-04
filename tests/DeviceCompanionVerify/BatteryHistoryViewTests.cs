@@ -24,7 +24,7 @@ namespace DeviceCompanion
             TestCases.Run("history-view.exact-reading-inspection", Chart);
         }
         private static void Observe(BatteryHistoryStore store, DateTime at, int percent, bool charging = false, string model = null) =>
-            store.Observe(new BatteryReading { ObservedAt = at, Percent = percent, Charging = charging, ModelId = model ?? If603Definition.Instance.Id });
+            store.Observe(new BatteryReading { ObservedAt = at, Percent = percent, Charging = charging, ModelId = model ?? DeviceConfigCatalog.If603.Id });
         internal static void CaptureVisualEvidence()
         {
             string output = Environment.GetEnvironmentVariable("DEVICE_CHART_SCREENSHOTS");
@@ -106,7 +106,7 @@ namespace DeviceCompanion
                     view.SetModel("absent-model");
                     Check(!sessions.IsVisible && Field<TextBlock>(view, "emptySessions").IsVisible, "empty model did not clear sessions");
                     Check(Field<TextBlock>(view, "chartSummary").Text == L.Get("Views.History.NoReadings"), "empty model retained readings");
-                    view.Dispose(); view.SetModel(If603Definition.Instance.Id);
+                    view.Dispose(); view.SetModel(DeviceConfigCatalog.If603.Id);
                     Check(Field<TextBlock>(view, "chartSummary").Text == L.Get("Views.History.NoReadings"), "disposed view accepted model change");
                 }
                 finally { window.Close(); }
@@ -119,7 +119,7 @@ namespace DeviceCompanion
             DateTime now = DateTime.UtcNow.AddMinutes(-1);
             using var store = new BatteryHistoryStore(root, () => now);
             var dialogs = new Dialogs();
-            using var view = new BatteryHistoryView(store, If603Definition.Instance.Id, dialogs);
+            using var view = new BatteryHistoryView(store, DeviceConfigCatalog.If603.Id, dialogs);
             var window = new Window { Content = view };
             try
             {
@@ -191,12 +191,12 @@ namespace DeviceCompanion
                     Check(row.GetLogicalDescendants().OfType<TextBlock>().Any(text => text.Text ==
                         L.Get("Views.History.State." + (state == "unexpected" ? "Unknown" : state))), "session state label incorrect");
                 }
-                foreach (string reason in new[] { "Mouse connection: MouseOffline / WirelessReceiver", "Mouse connection: no separator", "custom reason" })
+                foreach (string reason in new[] { "Mouse connection: PointerOffline / WirelessReceiver", "Mouse connection: no separator", "custom reason" })
                 {
                     var row = list.ItemTemplate.Build(new BatteryChargeSession { FirstObservedAt = DateTime.UtcNow,
                         LastObservedAt = DateTime.UtcNow, State = "Incomplete", Reason = reason });
                     string expected = reason.Contains(" / ") ? L.Get("Views.History.ConnectionReason",
-                        DiagnosticsState.ConnectionLabel("MouseOffline"), DiagnosticsState.TransportLabel("WirelessReceiver")) : reason;
+                        DiagnosticsState.ConnectionLabel("PointerOffline"), DiagnosticsState.TransportLabel("WirelessReceiver")) : reason;
                     Check(row.GetLogicalDescendants().OfType<TextBlock>().Any(text => text.Text ==
                         L.Get("Views.History.SessionStateReason", L.Get("Views.History.State.Incomplete"), expected)), "connection/custom reason presentation incorrect");
                 }

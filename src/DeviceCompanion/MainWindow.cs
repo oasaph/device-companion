@@ -1,5 +1,6 @@
 ﻿// SPDX-License-Identifier: AGPL-3.0-only
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
@@ -16,8 +17,16 @@ namespace DeviceCompanion
     public sealed partial class MainWindow : Window
     {
         private CompanionSettings settings;
-        private readonly MouseMonitor monitor;
-        private readonly IHeadsetMonitor headset;
+        private readonly PeripheralHost host;
+        private readonly IReadOnlyList<PeripheralView> views;
+        private readonly Dictionary<string, PeripheralView> viewsByProfile = new Dictionary<string, PeripheralView>(StringComparer.Ordinal);
+        private readonly Dictionary<IPeripheralSession, PeripheralView> viewsBySession = new Dictionary<IPeripheralSession, PeripheralView>();
+        private readonly HashSet<string> seen = new HashSet<string>(StringComparer.Ordinal);
+        private readonly Dictionary<string, DateTime> lastObserved = new Dictionary<string, DateTime>(StringComparer.Ordinal);
+        private readonly Dictionary<string, bool> lastConnected = new Dictionary<string, bool>(StringComparer.Ordinal);
+        private readonly HashSet<string> lowNotified = new HashSet<string>(StringComparer.Ordinal);
+        private readonly HashSet<string> recorded = new HashSet<string>(StringComparer.Ordinal);
+        private string selectedSessionId = "";
         private readonly DeviceAdmission admission;
         private readonly BatteryHistoryStore history;
         private readonly DiagnosticsState diagnostics;
@@ -30,7 +39,7 @@ namespace DeviceCompanion
         private readonly ProfileEditor profiles;
         private readonly BatteryHistoryView historyView;
         private readonly DiagnosticsView diagnosticsView;
-        private readonly bool closeToTray;
+        private readonly bool closeToTray, startInTray;
         private readonly Action shutdown;
         private readonly string settingsPath;
         private readonly IStartupRegistration startupRegistration;
@@ -50,79 +59,66 @@ namespace DeviceCompanion
         private TextBlock pageTitle;
         private StackPanel pageHeaderHost;
         private Control topBarHost;
-        private readonly TextBlock status = Ui.Text(L.Get("Shell.Connecting"), 13, Ui.Muted), freshness = Ui.Text(L.Get("Shell.WaitingRead"), 13, Ui.Muted);
-        private readonly TextBlock batteryValue = Ui.Text("—", 28), dpiValue = Ui.Text("—", 28), rateValue = Ui.Text("—", 28);
-        private readonly TextBlock headsetModel = Ui.Text(HeadsetDefinition.Instance.DisplayName, 18), headsetValue = Ui.Text("—", 28),
-            headsetStatus = Ui.Text(L.Get("Shell.HeadsetNotConnected"), 13, Ui.Muted);
-        private readonly Slider micPassthrough = new Slider { Minimum = 0, Maximum = 100, Value = 0, TickFrequency = 5, IsSnapToTickEnabled = true, Width = 220 };
-        private readonly TextBlock micPassthroughValue = Ui.Text("0", 12, Ui.Muted);
-        private readonly ComboBox autoOff = new ComboBox { MinWidth = 140 };
-        private readonly Button applyHeadset;
-        private readonly TextBlock headsetApplyStatus = Ui.Text("", 12, Ui.Muted);
-        private bool headsetConnected;
-        private readonly TextBlock details = Ui.Text(""), profileStatus = Ui.Text(""), hardwareStatus = Ui.Text(L.Get("Shell.ReadingSettings")), profileFeedback = Ui.Text(L.Get("Shell.ProfilesLoaded"));
-        private readonly TextBlock lowBattery = Ui.Text("", 14, Ui.Warning);
+        private readonly Button refresh;
+        private readonly TextBlock profileStatus = Ui.Text(""), profileFeedback = Ui.Text(L.Get("Shell.ProfilesLoaded"));
         private readonly CheckBox live = new CheckBox { Content = Ui.Text(L.Get("Shell.LiveUpdates")) };
-        private readonly NumericUpDown interval = Number(5, 300, 5, 30);
-        private readonly NumericUpDown threshold = Number(1, 100, 1, 20);
-        private PeripheralDefinition editorModel = PeripheralRegistry.Default.Models[0];
-        private NumericUpDown[] dpi = Array.Empty<NumericUpDown>();
-        private readonly NumericUpDown stage = Number(1, 1, 1, 1);
-        private readonly ComboBox rate = new ComboBox { MinWidth = 150 };
-        private readonly CheckBox experimental = new CheckBox { Content = Ui.Text(L.Get("Shell.AcceptRisk")) };
+        private readonly NumericUpDown interval = Ui.Number(5, 300, 5, 30);
+        private readonly NumericUpDown threshold = Ui.Number(1, 100, 1, 20);
         private readonly CheckBox mappings = new CheckBox { Content = Ui.Text(L.Get("Shell.EnableMappings")) }, feedback = new CheckBox { Content = Ui.Text(L.Get("Shell.ProfileOverlay")) };
-        private readonly Button refresh, reload, apply, saveProfiles, toggleMappings;
-        private TextBlock[] stageLabels = Array.Empty<TextBlock>();
-        private Border[] stageCards = Array.Empty<Border>();
-        private readonly WrapPanel dpiFields = new WrapPanel(), stageTiles = new WrapPanel();
-        private readonly TextBlock dpiRange = Ui.Text("", 13, Ui.Muted);
-        private readonly TextBlock modelName = Ui.Text("", 28, Ui.Ink);
-        private Control batteryMetric, dpiMetric, pollingMetric, stagesCard, customizeButton;
+        private readonly Button saveProfiles, toggleMappings;
+        private WrapPanel deviceSwitcher;
+        private StackPanel deviceCards, settingsPanels;
+        private Control noDevices, settingsEmpty, historyEmpty, deviceAccessCard, addPointerCard;
+        private StackPanel deviceAccessRows;
         private readonly Control[] pages;
-        private MouseSnapshot snapshot, editorSnapshot;
-        private BatteryReading battery = new BatteryReading { Percent = -1 };
-        private MouseConnectionState connection = MouseConnectionState.Unknown;
-        private MouseTransport transport = MouseTransport.Unknown;
-        private string connectionModelId;
-        private string connectionPhysicalId;
-        private bool current, stale = true, hardwareDirty, profileDirty, filling, savingLive, busy, confirming, writing, reloadEditor;
-        private bool exiting, closing, testing, started, lowNotified;
-        private int displayedStage;
-        private (int Stage, ModePalette.BatteryGauge? Mouse, ModePalette.BatteryGauge? Headset)? trayState;
-        private DateTime lastRead;
+        private bool profileDirty, savingLive, busy, confirming, exiting, closing, testing, started;
+        private (int Stage, ModePalette.BatteryGauge? First, ModePalette.BatteryGauge? Second)? trayState;
+        private string traySeenSignature = "";
         private string lastInputError, lastHistoryError;
         private MouseObservationStatus lastObservationStatus = MouseObservationStatus.Stopped;
+        private readonly Queue<DeviceCandidate> addQueue = new Queue<DeviceCandidate>();
+        private bool addPromptOpen, addToastShown;
 
         public MainWindow(CompanionSettings initial, bool startInTray)
-            : this(initial, startInTray, new MouseMonitor(), new BatteryHistoryStore(), new InputTester(),
+            : this(initial, startInTray, null, new BatteryHistoryStore(), new InputTester(),
                 PlatformServices.Current.CreateMappingController(), PlatformServices.Current.CloseToTray, null) { }
 
         internal MainWindow(CompanionSettings initial, bool startInTray, DiagnosticsState diagnostics)
-            : this(initial, startInTray, new MouseMonitor(), new BatteryHistoryStore(), new InputTester(),
+            : this(initial, startInTray, null, new BatteryHistoryStore(), new InputTester(),
                 PlatformServices.Current.CreateMappingController(), PlatformServices.Current.CloseToTray, null,
                 null, null, null, diagnostics) { }
 
-        internal MainWindow(CompanionSettings initial, bool startInTray, MouseMonitor monitor,
+        internal MainWindow(CompanionSettings initial, bool startInTray, PeripheralHost host,
             BatteryHistoryStore history, InputTester tester, IInputMappingController input, bool closeToTray, Action shutdown,
             string settingsPath = null, IStartupRegistration startupRegistration = null, ViewDialogs dialogs = null,
-            DiagnosticsState diagnosticsState = null, IHeadsetMonitor headsetMonitor = null)
+            DiagnosticsState diagnosticsState = null)
         {
             settings = initial;
             Ui.ApplyTheme(settings.Theme);
-            this.monitor = monitor; this.history = history; this.tester = tester; this.input = input;
-            this.closeToTray = closeToTray; this.shutdown = shutdown;
+            this.history = history; this.tester = tester; this.input = input;
+            this.closeToTray = closeToTray; this.startInTray = startInTray; this.shutdown = shutdown;
             this.settingsPath = settingsPath;
             this.startupRegistration = startupRegistration ?? PlatformServices.Current.Startup;
             this.dialogs = dialogs ?? new ViewDialogs();
             this.diagnostics = diagnosticsState ?? new DiagnosticsState();
             admission = new DeviceAdmission(settings.AddedDevices, settings.DeclinedDevices);
-            SeedSeenDevices();
-            headset = headsetMonitor ?? new HeadsetMonitor(PlatformServices.Current.Hid, this.diagnostics);
-            headset.SetAdmission(admission);
-            monitor.SetAdmission(admission);
+            this.host = host ?? CreateDefaultHost();
+            if (host != null) this.host.SetAdmission(admission);
+            ReportPluginIssues();
             admission.CandidateDetected += candidate => Post(() => OnDeviceCandidate(candidate));
-            headset.ReadingReceived += reading => Post(() => ApplyHeadset(reading));
-            headset.ConnectionChanged += reading => Post(() => ApplyHeadsetConnection(reading));
+
+            foreach (IPeripheralProfile profile in this.host.Profiles)
+            {
+                IPeripheralSession session = this.host.Sessions.First(item => String.Equals(item.Profile.Id, profile.Id, StringComparison.Ordinal));
+                PeripheralView view = CreateView(session);
+                viewsByProfile[profile.Id] = view;
+                viewsBySession[session] = view;
+            }
+            views = this.host.Profiles.Select(profile => viewsByProfile[profile.Id]).ToArray();
+            foreach (IPeripheralSession session in this.host.Sessions) WireSession(session);
+            SeedSeenDevices();
+            NormalizeDeviceSelection();
+
             tray = closeToTray ? new TrayIcon() : null;
             pauseMenu = closeToTray ? new NativeMenuItem() : null;
             profileMenu = closeToTray ? new NativeMenuItem { IsEnabled = false } : null;
@@ -131,49 +127,27 @@ namespace DeviceCompanion
             using (var stream = typeof(MainWindow).Assembly.GetManifestResourceStream("DeviceCompanion.Icon")) Icon = new WindowIcon(stream);
             live.IsChecked = settings.LiveUpdates; interval.Value = settings.ReconciliationSeconds;
             mappings.IsChecked = settings.Enabled; feedback.IsChecked = settings.ProfileFeedback; threshold.Value = settings.LowBatteryThreshold;
-            profiles = new ProfileEditor(settings.Profiles); historyView = new BatteryHistoryView(history, null, this.dialogs, this.diagnostics);
+            profiles = new ProfileEditor(settings.Profiles);
+            historyView = new BatteryHistoryView(history, Selected?.Profile.Id, this.dialogs, this.diagnostics);
             historyView.ShowModelLabel = false;
-            diagnosticsView = new DiagnosticsView(this.diagnostics, () => this.diagnostics.CreateSupportJson(settings, current ? snapshot : null, battery,
-                displayedStage, current, transport, startInTray, closeToTray, ReportEnvironment.Create(AppPaths.DataDirectory)), () => Refresh(false),
-                null, null, () => IssuePrefill.Create(transport));
-            autoOff.ItemsSource = AutoOffChoices();
-            autoOff.SelectedIndex = HeadsetSettings.AutoOffMinutes.Length - 1;
-            micPassthrough.ValueChanged += delegate
-            {
-                micPassthroughValue.Text = ((int)micPassthrough.Value).ToString(L.Culture);
-                MarkHeadsetDirty();
-            };
-            autoOff.SelectionChanged += delegate { MarkHeadsetDirty(); };
-            applyHeadset = Ui.Button(L.Get("Shell.ApplyHeadset"), async () => await ApplyHeadsetSettings());
-            applyHeadset.IsEnabled = false; micPassthrough.IsEnabled = false; autoOff.IsEnabled = false;
-            headsetApplyStatus.Text = L.Get("Shell.HeadsetDisconnected");
+            diagnosticsView = new DiagnosticsView(this.diagnostics, CreateSupportJson, () => Refresh(false),
+                null, null, () => IssuePrefill.Create(PrimaryPointer?.Transport ?? PointerTransport.Unknown, DeviceSummary()));
             refresh = Ui.Button(L.Get("Shell.Refresh"), async () => await Refresh(false));
-            reload = Ui.Button(L.Get("Shell.Reload"), async () => { if (!hardwareDirty || await this.dialogs.Confirm(this, L.Get("Shell.DiscardTitle"), L.Get("Shell.DiscardBody"), L.Get("Shell.DiscardReload"))) await Refresh(true); });
-            apply = Ui.Button(L.Get("Shell.Apply"), async () => await ApplyHardware()); Ui.Primary(apply);
             saveProfiles = Ui.Button(L.Get("Shell.SaveProfiles"), async () => await SaveMappings()); Ui.Primary(saveProfiles);
-            toggleMappings = Ui.Button("", async () => { if (!PlatformServices.Current.SupportsMappings) return; try { settings.Enabled = !settings.Enabled; ConfigureInput(); if (!profileDirty) { mappings.IsChecked = settings.Enabled; MarkProfilesDirty(); } } catch (Exception e) { await this.dialogs.Message(this, L.Get("Shell.MappingsError"), e.Message); } });
-            pages = new Control[] { Overview(), SettingsPage(), Mappings(), new Grid { Children = { historyView, HistoryEmptyCard() } }, tester, diagnosticsView, Preferences(), About() };
+            toggleMappings = Ui.Button("", async () => { if (!PlatformServices.Current.SupportsMappings) return; try { settings.Enabled = !settings.Enabled; ConfigureInput(); if (!profileDirty) { mappings.IsChecked = settings.Enabled; MarkProfilesDirty(); } } catch (Exception error) { await this.dialogs.Message(this, L.Get("Shell.MappingsError"), error.Message); } });
+            pages = new Control[] { Overview(), SettingsPage(), Mappings(), new Grid { Children = { historyView, HistoryEmptyCard() } }, InputTesterPage(), diagnosticsView, Preferences(), About() };
             BuildShell();
-            ConfigureHardwareFields(editorModel);
-            AutomationProperties.SetName(experimental, L.Get("Shell.AcceptRisk"));
             AutomationProperties.SetName(live, L.Get("Shell.LiveUpdates"));
             AutomationProperties.SetName(mappings, L.Get("Shell.EnableMappings"));
             AutomationProperties.SetName(feedback, L.Get("Shell.ProfileOverlay"));
-            stage.ValueChanged += delegate { HardwareEdited(); }; rate.SelectionChanged += delegate { HardwareEdited(); };
-            experimental.IsCheckedChanged += delegate { UpdateActions(); };
             mappings.IsCheckedChanged += delegate { MarkProfilesDirty(); }; feedback.IsCheckedChanged += delegate { MarkProfilesDirty(); };
             threshold.ValueChanged += delegate { MarkProfilesDirty(); }; profiles.Changed += delegate { MarkProfilesDirty(); };
             live.IsCheckedChanged += async delegate { if (!savingLive) await SaveLive(); };
-            monitor.SnapshotReceived += value => Post(() => AcceptSnapshot(value));
-            monitor.StageChanged += value => Post(() => AcceptStage(value));
-            monitor.BatteryChanged += value => Post(() => AcceptBattery(value));
-            monitor.ConnectionChanged += value => Post(() => AcceptConnection(value));
-            monitor.Unavailable += error => Post(() => { diagnostics.NoteUnavailable(); details.Text = L.Get("Shell.RetryLive", error); UpdateActions(); UpdateDeviceChrome(); });
             tester.TestingChanged += active => { testing = active; ConfigureInput(); diagnostics.Write(DiagnosticLevel.Info, "tester", active ? "started" : "stopped", active ? "observation started" : "observation stopped", L.Get(PlatformServices.Current.SupportsMappings ? active ? "Shell.TestStarted" : "Shell.TestStopped" : active ? "Desktop.TestStarted" : "Desktop.TestStopped")); };
 #if DEVICE_WINDOWS
             if (input != null) input.ProfileChanged += value => { if (profileMenu != null) profileMenu.Header = L.Get("Shell.Profile", ProfileName(value)); diagnostics.Write(DiagnosticLevel.Info, "profile", "changed", "active profile changed", L.Get("Shell.ProfileChanged")); if (started && settings.ProfileFeedback && settings.Enabled && !testing) profileToast.ShowProfile(value, true); };
 #endif
-            SetupTray(); ConfigureInput(); UpdateActions();
+            SetupTray(); ConfigureInput(); UpdateDeviceChrome();
             timer.Tick += delegate {
                 if (input != null)
                 {
@@ -189,7 +163,7 @@ namespace DeviceCompanion
                         diagnostics.Write(DiagnosticLevel.Warning, "tester", "source-" + observation, "source=" + observation,
                             L.Get("Views.Diagnostics.TesterSource", L.Get("InputPlatform." + observation)));
                 }
-                UpdateFreshness();
+                SelectedPointer?.UpdateFreshness();
             };
             Opened += async delegate
             {
@@ -197,15 +171,12 @@ namespace DeviceCompanion
                 started = true;
                 timer.Start();
                 diagnostics.Write(DiagnosticLevel.Info, "lifecycle", "window-shown", "window shown", L.Get("Shell.ApplicationStarted"));
-                monitor.Configure(settings.LiveUpdates, settings.ReconciliationSeconds);
-                monitor.AttachDiagnostics(diagnostics);
-                headset.Configure(settings.LiveUpdates, settings.ReconciliationSeconds);
-                headset.AttachDiagnostics(diagnostics);
+                this.host.Configure(settings.LiveUpdates, settings.ReconciliationSeconds);
+                this.host.AttachDiagnostics(diagnostics);
                 // Hide first: a tray launch must already be hidden when the
                 // first candidate is recognized, so it takes the toast path.
                 if (startInTray && closeToTray) HideWindow();
-                monitor.Start();
-                headset.Start();
+                this.host.Start();
                 if (!settings.LiveUpdates) await Refresh(true);
             };
             Closing += async (_, e) => { if (closing) return; e.Cancel = true; if (!closeToTray) exiting = true; if (exiting) await Exit(); else HideWindow(); };
@@ -216,87 +187,303 @@ namespace DeviceCompanion
                 else if (IsVisible && pageIndex == 4) tester.EnsureObserving();
             };
         }
-        private void ApplyHeadset(HeadsetReading reading)
+
+        internal PeripheralHost Host => host;
+        internal IReadOnlyList<PeripheralView> Views => views;
+        internal PeripheralView Selected => viewsByProfile.TryGetValue(selectedSessionId, out PeripheralView view) ? view : null;
+        internal PointerView SelectedPointer => Selected is PointerView pointer ? pointer : null;
+        internal PointerView PrimaryPointer => views.OfType<PointerView>().FirstOrDefault(item => Seen(item.Session));
+        internal string SelectedSessionId => selectedSessionId;
+        internal StackPanel DeviceCards => deviceCards;
+        internal StackPanel SettingsPanels => settingsPanels;
+        internal WrapPanel DeviceSwitcher => deviceSwitcher;
+        // Read-only summary for headless tray assertions.
+        internal (int Stage, int? FirstPercent, int? SecondPercent)? TraySummary =>
+            trayState.HasValue ? (trayState.Value.Stage, trayState.Value.First?.Percent, trayState.Value.Second?.Percent) : null;
+
+        private PeripheralHost CreateDefaultHost()
         {
-            headsetReading = reading;
-            if (reading.Percent >= 0)
-                history.Observe(new BatteryReading
+            var (plugins, issues) = PeripheralPluginLoader.Load(AppPaths.PluginDirectory);
+            return new PeripheralHost(PlatformServices.Current.Hid, diagnostics, admission, plugins, issues);
+        }
+
+        // A rejected file keeps its base name and reason code; the friendly text
+        // never leaks raw JSON into the timeline.
+        private void ReportPluginIssues()
+        {
+            foreach (PluginIssue issue in host.PluginIssues)
+            {
+                string display = issue.ReasonCode == "file-too-large" ? L.Get("Shell.PluginErrorTooLarge")
+                    : issue.ReasonCode == "too-many-files" ? L.Get("Shell.PluginErrorTooMany")
+                    : L.Get("Shell.PluginInvalid");
+                diagnostics.Write(DiagnosticLevel.Warning, "plugin", issue.ReasonCode, "file=" + issue.FileName, display);
+            }
+        }
+
+        private PeripheralView CreateView(IPeripheralSession session)
+        {
+            if (session.Pointer != null)
+                return new PointerView(session, tester, diagnostics, () => settings, dialogs, this,
+                    () => OpenSettings(session.Profile.Id), UpdateDeviceChrome, () => exiting, Exit, SelectView);
+            if (session.Audio != null)
+                return new AudioView(session, () => OpenSettings(session.Profile.Id), SelectView);
+            return new DescriptorView(session, () => OpenSettings(session.Profile.Id), _ => OpenDevicesFolder(), SelectView);
+        }
+
+        private void WireSession(IPeripheralSession session)
+        {
+            session.Changed += () => Post(() => OnSessionChanged(session));
+            viewsBySession.TryGetValue(session, out PeripheralView view);
+            if (session.Pointer != null && view is PointerView pointer)
+            {
+                session.Pointer.SnapshotReceived += value => Post(() =>
                 {
-                    ModelId = reading.ModelId, Percent = reading.Percent, Charging = reading.Charging,
-                    ObservedAt = reading.ObservedAt, IsNotification = false
+                    pointer.AcceptSnapshot(value);
+                    if (Selected == pointer) tester.SetDevice(value.PhysicalId);
                 });
-            headsetModel.Text = HeadsetDefinition.Instance.DisplayName;
-            headsetValue.Text = reading.Percent < 0 ? "—" : L.Get("Shell.Percent", reading.Percent);
-            headsetStatus.Text = L.Get(reading.Charging ? "Shell.HeadsetCharging" : "Shell.HeadsetOnBattery");
-            headsetSettingsValue.Text = headsetValue.Text;
-            headsetSettingsStatus.Text = headsetStatus.Text;
-            UpdateTray(displayedStage);
-            UpdateDeviceChrome();
+                session.Pointer.StageChanged += value => Post(() => pointer.AcceptStage(value));
+                session.Pointer.BatteryChanged += value => Post(() => pointer.AcceptBattery(value));
+                session.Pointer.ConnectionChanged += value => Post(() => pointer.AcceptConnection(value));
+                session.Pointer.Unavailable += error => Post(() => pointer.AcceptUnavailable(error));
+            }
+            if (session.Audio != null && view is AudioView audio)
+            {
+                session.Audio.ReadingReceived += value => Post(() => { audio.AcceptReading(value); UpdateDeviceChrome(); });
+                session.Audio.ConnectionChanged += value => Post(() => { audio.AcceptConnection(value); NormalizeDeviceSelection(); UpdateDeviceChrome(); });
+            }
         }
-        private void ApplyHeadsetConnection(HeadsetConnection reading)
+
+        private void OnSessionChanged(IPeripheralSession session)
         {
-            headsetConnected = reading.Connected;
-            bool firstSeen = reading.Connected && !headsetSeen;
-            if (reading.Connected) headsetSeen = true;
-            if (firstSeen) BuildTrayMenu();
-            micPassthrough.IsEnabled = headsetConnected;
-            autoOff.IsEnabled = headsetConnected;
-            applyHeadset.IsEnabled = headsetConnected;
-            headsetApplyStatus.Text = L.Get(headsetConnected ? "Shell.HeadsetApplied" : "Shell.HeadsetDisconnected");
-            if (headsetConnected) headsetApplyStatus.Text = "";
-            if (!reading.Connected)
+            PeripheralSessionState state = session.State;
+            string id = session.Profile.Id;
+            bool added = settings.AddedDevices != null && settings.AddedDevices.Contains(id);
+            if (state.EverConnected && added) seen.Add(id);
+            if (lastConnected.TryGetValue(id, out bool wasConnected) && wasConnected != state.Connected)
+                history.MarkGap(L.Get("Views.History.DeviceConnection", DiagnosticsState.TransportLabel(state.Transport),
+                    state.Connected ? "online" : "offline"), id);
+            lastConnected[id] = state.Connected;
+            if (state.BatteryPercent >= 0 && (!lastObserved.TryGetValue(id, out DateTime observed) || state.ObservedAt > observed))
             {
-                history.MarkGap("Headset disconnected", HeadsetDefinition.Instance.Id);
-                headsetModel.Text = HeadsetDefinition.Instance.DisplayName;
-                headsetValue.Text = "—";
-                headsetStatus.Text = L.Get("Shell.HeadsetNotConnected");
-                headsetSettingsValue.Text = "—";
-                headsetSettingsStatus.Text = L.Get("Shell.HeadsetNotConnected");
+                lastObserved[id] = state.ObservedAt;
+                recorded.Add(id);
+                history.Observe(new BatteryReading { ModelId = id, Percent = state.BatteryPercent, Charging = state.Charging, ObservedAt = state.ObservedAt, IsNotification = false });
             }
-            else
-            {
-                headsetStatus.Text = L.Get("Shell.HeadsetConnected");
-                headsetSettingsStatus.Text = L.Get("Shell.HeadsetConnected");
-            }
+            TrackLowBattery(session);
+            if (viewsBySession.TryGetValue(session, out PeripheralView view) && view is PointerView pointer && pointer.Connected)
+                tester.SetDevice(Selected == pointer ? pointer.Snapshot?.PhysicalId : null);
             NormalizeDeviceSelection();
-            UpdateTray(displayedStage);
             UpdateDeviceChrome();
         }
-        private void MarkHeadsetDirty()
+
+        private void TrackLowBattery(IPeripheralSession session)
         {
-            if (headsetConnected) headsetApplyStatus.Text = "";
-        }
-        private static string[] AutoOffChoices()
-        {
-            var choices = new string[HeadsetSettings.AutoOffMinutes.Length];
-            for (int i = 0; i < choices.Length; i++)
+            PeripheralSessionState state = session.State;
+            if ((session.Profile.Capabilities & PeripheralCapabilities.Battery) == 0) return;
+            string id = session.Profile.Id;
+            if (state.BatteryPercent >= 0 && state.BatteryPercent <= settings.LowBatteryThreshold && !state.Charging)
             {
-                int minutes = HeadsetSettings.AutoOffMinutes[i];
-                choices[i] = minutes == 0 ? L.Get("Shell.HeadsetAutoOffNever") : L.Get("Shell.HeadsetMinutes", minutes);
+                if (!lowNotified.Add(id)) return;
+                try { batteryNotification.ShowNotification(L.Get("Shell.BatteryLowTitle", session.Profile.DisplayName), L.Get("Shell.BatteryLowBody", state.BatteryPercent)); }
+                catch (Exception error) { diagnostics.Write(DiagnosticLevel.Warning, "notification", "failed", DiagnosticFault.Detail(error), L.Get("Views.Diagnostics.NotificationFailed", DiagnosticFault.Reason(error))); }
             }
-            return choices;
+            else if (state.Charging || state.BatteryPercent > settings.LowBatteryThreshold + 5) lowNotified.Remove(id);
         }
-        private async Task ApplyHeadsetSettings()
+
+        // A device surfaces only after it was added and has connected in this
+        // session or left history behind; recognition alone is never enough.
+        private void SeedSeenDevices()
         {
-            applyHeadset.IsEnabled = false;
-            headsetApplyStatus.Text = L.Get("Shell.HeadsetApplying");
-            try
-            {
-                int minutes = HeadsetSettings.AutoOffMinutes[Math.Max(0, autoOff.SelectedIndex)];
-                await headset.ApplyAsync((int)micPassthrough.Value, minutes);
-                headsetApplyStatus.Text = L.Get("Shell.HeadsetApplied");
-            }
-            catch (Exception error) { headsetApplyStatus.Text = L.Get("Shell.HeadsetApplyFailed", error.Message); }
-            finally { applyHeadset.IsEnabled = headsetConnected; }
+            BatteryHistorySnapshot stored = history.Snapshot();
+            foreach (BatteryHistorySample sample in stored.Samples) recorded.Add(sample.ModelId);
+            foreach (var item in stored.Sessions) recorded.Add(item.ModelId);
+            foreach (IPeripheralSession session in host.Sessions)
+                if (settings.AddedDevices != null && settings.AddedDevices.Contains(session.Profile.Id) && recorded.Contains(session.Profile.Id))
+                    seen.Add(session.Profile.Id);
         }
-        private static NumericUpDown Number(decimal min, decimal max, decimal step, decimal value) => new NumericUpDown { Minimum = min, Maximum = max, Increment = step, Value = value, MinWidth = 110, FormatString = "0", NumberFormat = L.Culture.NumberFormat };
+
+        internal bool Seen(IPeripheralSession session) => seen.Contains(session.Profile.Id);
+        private bool AnySeen => seen.Count != 0;
+        private bool HasSeenPointer => views.OfType<PointerView>().Any(item => Seen(item.Session));
+
+        internal void SelectView(PeripheralView view)
+        {
+            if (view == null || !Seen(view.Session)) return;
+            SelectSession(view.Profile.Id);
+        }
+
+        private void SelectSession(string id)
+        {
+            if (!viewsByProfile.TryGetValue(id, out PeripheralView view) || !Seen(view.Session)) return;
+            selectedSessionId = id;
+            foreach (PeripheralView item in views) item.Selected = ReferenceEquals(item, view);
+            historyView.SetModel(id);
+            tester.SetDevice(view is PointerView pointer ? pointer.Snapshot?.PhysicalId : null);
+            UpdateDeviceChrome();
+        }
+
+        private void OpenSettings(string id)
+        {
+            SelectSession(id);
+            SelectPage(1);
+        }
+
+        // Prefer the connected device when the current one drops, then the
+        // first seen profile in host order; a seen selection is otherwise left alone.
+        private void NormalizeDeviceSelection()
+        {
+            PeripheralView current = Selected;
+            if (current != null && Seen(current.Session))
+            {
+                if (current.Session.State.Connected) return;
+                PeripheralView connected = views.FirstOrDefault(item => Seen(item.Session) && item.Session.State.Connected);
+                if (connected != null) SelectSession(connected.Profile.Id);
+                return;
+            }
+            PeripheralView first = views.FirstOrDefault(item => Seen(item.Session));
+            if (first != null) SelectSession(first.Profile.Id);
+        }
+
+        private void UpdateDeviceChrome()
+        {
+            if (deviceSwitcher == null) return;
+            bool any = AnySeen;
+            deviceSwitcher.IsVisible = any && (pageIndex == 1 || pageIndex == 3);
+            foreach (PeripheralView view in views)
+            {
+                bool isSeen = Seen(view.Session);
+                view.Chip.IsVisible = isSeen;
+                view.Card.IsVisible = isSeen;
+                view.Selected = view.Profile.Id == selectedSessionId;
+                view.SettingsPanel.IsVisible = isSeen && view.Selected;
+                view.Update();
+            }
+            if (noDevices != null)
+            {
+                noDevices.IsVisible = !any;
+                settingsEmpty.IsVisible = !any;
+                historyView.IsVisible = any;
+                historyEmpty.IsVisible = !any;
+            }
+            if (addPointerCard != null)
+            {
+                bool pointer = HasSeenPointer;
+                addPointerCard.IsVisible = !pointer;
+                if (!pointer) tester.IsEnabled = false;
+            }
+            if (diagnosticsView != null)
+                diagnosticsView.SetDevices(views.Where(item => Seen(item.Session))
+                    .Select(item => (PeripheralView.CategoryLabel(item.Profile.Category), DeviceLine(item))));
+            RefreshDeviceAccess();
+            RebuildTrayIfSeenChanged();
+            UpdateTray(TrayStage());
+            UpdateTrayText();
+        }
+
+        private string DeviceLine(PeripheralView view)
+        {
+            PeripheralSessionState state = view.Session.State;
+            string text = L.Get("Shell.DeviceLine", view.Profile.DisplayName,
+                L.Get(state.Connected ? "Shell.DeviceOnline" : "Shell.DeviceOffline"));
+            return state.Connected && state.BatteryPercent >= 0 ? L.Get("Shell.DeviceLine", text, L.Get("Shell.Percent", state.BatteryPercent)) : text;
+        }
+
+        private int TrayStage()
+        {
+            PointerView selected = SelectedPointer;
+            if (selected != null && selected.Connected) return selected.DisplayedStage;
+            PointerView first = views.OfType<PointerView>().FirstOrDefault(item => Seen(item.Session) && item.Connected);
+            return first == null ? 0 : first.DisplayedStage;
+        }
+
+        private string DeviceSummary()
+        {
+            PeripheralView view = Selected;
+            return view == null ? IssuePrefill.NoDevice : view.Profile.DisplayName + " (" + view.Profile.Id + ")";
+        }
+
+        private string CreateSupportJson()
+        {
+            PointerView pointer = SelectedPointer ?? PrimaryPointer;
+            var devices = views.Where(item => Seen(item.Session)).Select(item => new SupportDevice
+            {
+                Id = item.Profile.Id,
+                Category = item.Profile.Category.ToString(),
+                Connected = item.Session.State.Connected,
+                BatteryPercent = item.Session.State.BatteryPercent,
+                Charging = item.Session.State.Charging,
+                Transport = item.Session.State.Transport
+            }).ToList();
+            return diagnostics.CreateSupportJson(settings, pointer?.Snapshot, pointer?.Battery ?? new BatteryReading { Percent = -1 },
+                pointer?.DisplayedStage ?? 0, pointer?.Current ?? false, pointer?.Transport ?? PointerTransport.Unknown,
+                startInTray, closeToTray, ReportEnvironment.Create(AppPaths.DataDirectory), devices);
+        }
+
+        private void RebuildTrayIfSeenChanged()
+        {
+            string signature = String.Join("|", views.Where(item => Seen(item.Session)).Select(item => item.Profile.Id));
+            if (signature == traySeenSignature) return;
+            traySeenSignature = signature;
+            BuildTrayMenu();
+        }
+
         private static string ProfileName(string name) => name == "*" ? L.Get("Shell.DefaultProfile") : name;
+
         private async Task Refresh(bool fill)
         {
-            if (busy || confirming || exiting) return; busy = true; reloadEditor = fill; UpdateActions();
-            try { await monitor.RefreshAsync(); }
-            catch (Exception e) { reloadEditor = false; details.Text = L.Get("Shell.RefreshError", e.Message); }
+            if (busy || confirming || exiting) return;
+            if (fill && SelectedPointer != null) { await SelectedPointer.Refresh(true); return; }
+            busy = true; UpdateActions();
+            try { await host.RefreshAllAsync(); }
+            catch (Exception error) { if (SelectedPointer != null) SelectedPointer.AcceptUnavailable(error.Message); }
             finally { busy = false; UpdateActions(); if (exiting) await Exit(); }
+        }
+
+        private void UpdateActions()
+        {
+            if (refresh != null) refresh.IsEnabled = !busy && !confirming;
+            SelectedPointer?.UpdateActions();
+            saveProfiles.IsEnabled = PlatformServices.Current.SupportsMappings && profileDirty;
+            toggleMappings.IsEnabled = PlatformServices.Current.SupportsMappings;
+        }
+
+        private void MarkProfilesDirty() { if (!PlatformServices.Current.SupportsMappings) return; profileDirty = true; saveProfiles.IsEnabled = true; profileFeedback.Text = L.Get("Shell.ProfilesUnsaved"); }
+
+        private CompanionSettings SettingsCopy()
+        {
+            return new CompanionSettings
+            {
+                Language = settings.Language,
+                Theme = settings.Theme,
+                Enabled = settings.Enabled,
+                LowBatteryThreshold = settings.LowBatteryThreshold,
+                ReconciliationSeconds = settings.ReconciliationSeconds,
+                LiveUpdates = settings.LiveUpdates,
+                ProfileFeedback = settings.ProfileFeedback,
+                Profiles = new List<AppProfile>(settings.Profiles),
+                AddedDevices = new List<string>(settings.AddedDevices),
+                DeclinedDevices = new List<string>(settings.DeclinedDevices)
+            };
+        }
+
+        private async Task Exit()
+        {
+            if (closing || busy || confirming) return;
+            tester.StopTesting();
+            if (input != null && !input.BeginShutdown()) { ActivateExisting(); await Task.Delay(200); await Exit(); return; }
+            try { tester.Dispose(); }
+            catch (InvalidOperationException error) { exiting = false; ActivateExisting(); await Ui.Message(this, L.Get("Shell.CleanupTitle"), L.Get("Shell.CleanupBody", error.Message)); return; }
+            closing = true; await host.StopAsync(); history.MarkGap("Application closed"); history.Flush(); timer.Stop();
+            foreach (PeripheralView view in views) view.Dispose();
+            historyView.Dispose(); diagnosticsView.Dispose(); input?.Dispose(); batteryNotification.Dispose(); history.Dispose();
+#if DEVICE_WINDOWS
+            profileToast.Dispose();
+#endif
+            if (tray != null) { TrayIcon.SetIcons(Application.Current, null); tray.Dispose(); }
+            diagnostics.Write(DiagnosticLevel.Info, "lifecycle", "exit", "exiting", L.Get("Views.Diagnostics.SessionExit"));
+            diagnostics.MarkCleanExit();
+            if (shutdown != null) shutdown();
+            else if (Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop) desktop.Shutdown();
         }
     }
 }

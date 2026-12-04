@@ -7,22 +7,22 @@ namespace DeviceCompanion
 {
     public sealed class PeripheralRegistry
     {
-        public static PeripheralRegistry Default { get; } = new PeripheralRegistry(PlatformServices.Current.Hid, If603Definition.Instance);
+        public static PeripheralRegistry Default { get; } = new PeripheralRegistry(PlatformServices.Current.Hid, DeviceConfigCatalog.If603);
         public IReadOnlyList<PeripheralDefinition> Models { get; }
         private readonly IHidBackend backend;
         internal PeripheralRegistry(IHidBackend backend, params PeripheralDefinition[] models)
         { this.backend = backend; Models = Array.AsReadOnly((PeripheralDefinition[])models.Clone()); }
 
-        internal bool TryMatchInput(PeripheralInputIdentity input, out PeripheralDefinition model, out MouseTransport transport)
+        internal bool TryMatchInput(PeripheralInputIdentity input, out PeripheralDefinition model, out PointerTransport transport)
         {
             model = null;
-            transport = MouseTransport.Unknown;
+            transport = PointerTransport.Unknown;
             foreach (PeripheralDefinition candidate in Models)
             {
                 if ((candidate.Capabilities & PeripheralCapabilities.InputTester) == 0 ||
-                    !candidate.TryMatchInput(input, out MouseTransport candidateTransport)) continue;
+                    !candidate.TryMatchInput(input, out PointerTransport candidateTransport)) continue;
                 // Raw input is not an error surface: ignore ambiguous identities.
-                if (model != null) { model = null; transport = MouseTransport.Unknown; return false; }
+                if (model != null) { model = null; transport = PointerTransport.Unknown; return false; }
                 model = candidate;
                 transport = candidateTransport;
             }
@@ -38,8 +38,8 @@ namespace DeviceCompanion
             if (!(backend is IBluetoothInputDiscovery discovery)) return false;
             foreach (PeripheralInputIdentity candidate in discovery.EnumerateBluetoothInputs())
             {
-                if (!TryMatchInput(candidate, out PeripheralDefinition match, out MouseTransport transport) ||
-                    transport != MouseTransport.Bluetooth) continue;
+                if (!TryMatchInput(candidate, out PeripheralDefinition match, out PointerTransport transport) ||
+                    transport != PointerTransport.Bluetooth) continue;
                 if (model != null) { model = null; input = null; return false; }
                 model = match; input = candidate;
             }
@@ -100,7 +100,7 @@ namespace DeviceCompanion
             try { return candidate.Model.Open(candidate, opened); }
             catch { opened.Dispose(); throw; }
         }
-        internal void ValidateRequested(MouseSnapshot expected, int[] dpi, int stage, int polling)
+        internal void ValidateRequested(PointerSnapshot expected, int[] dpi, int stage, int polling)
         {
             PeripheralDefinition model = expected.Model;
             if (model == null || !Contains(model) || expected.SessionIdentity == null)

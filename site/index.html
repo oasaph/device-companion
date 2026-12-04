@@ -3,33 +3,80 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Device Companion — open-source companion for the Hrebos Osiris IF-603</title>
-<meta name="description" content="Open-source Windows and Linux companion for the Hrebos Osiris IF-603 mouse: battery, DPI stages, polling rate, input tester, history and per-app mappings. Local-first.">
+<title>Device Companion — open-source peripheral companion</title>
+<meta name="description" content="Open-source, local-first companion for your peripherals: battery, inputs, settings and history for the Hrebos Osiris IF-603 mouse and Logitech G535 headset, plus read-only descriptor plugins for other HID devices.">
 <link rel="canonical" href="https://oasaph.github.io/device-companion/">
 <meta property="og:type" content="website">
-<meta property="og:title" content="Device Companion — open-source companion for the Hrebos Osiris IF-603">
-<meta property="og:description" content="Battery, DPI stages, polling rate, input tester, history and per-app mappings for the Hrebos Osiris IF-603. Local-first: no account, no cloud, no telemetry.">
+<meta property="og:title" content="Device Companion — open-source peripheral companion">
+<meta property="og:description" content="Battery, inputs, settings and history for the peripherals you own. Built-in profiles for the Hrebos Osiris IF-603 and Logitech G535; read-only HID descriptors for the rest. Local-first.">
 <meta property="og:url" content="https://oasaph.github.io/device-companion/">
 <meta property="og:image" content="https://oasaph.github.io/device-companion/assets/social-preview.png">
 <meta property="og:image:width" content="1280">
 <meta property="og:image:height" content="640">
-<meta property="og:image:alt" content="Device Companion wordmark beside the Overview page showing battery, DPI stage and polling rate.">
+<meta property="og:image:alt" content="Device Companion wordmark beside the Overview page showing per-device cards with battery, DPI stage and polling rate.">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Device Companion — open-source companion for the Hrebos Osiris IF-603">
-<meta name="twitter:description" content="Battery, DPI stages, polling rate, input tester, history and per-app mappings. Local-first.">
+<meta name="twitter:title" content="Device Companion — open-source peripheral companion">
+<meta name="twitter:description" content="Your whole desk, minus the vendor bloat. Built-in profiles for the IF-603 and G535; read-only HID descriptors for the rest. Local-first.">
 <meta name="twitter:image" content="https://oasaph.github.io/device-companion/assets/social-preview.png">
 <link rel="stylesheet" href="styles.css">
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
-  "@type": "SoftwareApplication",
-  "name": "Device Companion",
-  "description": "Open-source Windows and Linux companion for the Hrebos Osiris IF-603 mouse: battery and charging, DPI stages, polling rate, input tester, battery history and per-app mappings.",
-  "operatingSystem": "Windows, Linux",
-  "applicationCategory": "UtilitiesApplication",
-  "license": "https://github.com/oasaph/device-companion/blob/main/LICENSE",
-  "codeRepository": "https://github.com/oasaph/device-companion",
-  "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
+  "@graph": [
+    {
+      "@type": "SoftwareApplication",
+      "name": "Device Companion",
+      "description": "Open-source, local-first companion for the peripherals on your desk: battery, inputs, settings and history, with built-in profiles for the Hrebos Osiris IF-603 and Logitech G535 and read-only HID descriptor plugins for other devices.",
+      "operatingSystem": "Windows, Linux",
+      "applicationCategory": "UtilitiesApplication",
+      "license": "https://github.com/oasaph/device-companion/blob/main/LICENSE",
+      "codeRepository": "https://github.com/oasaph/device-companion",
+      "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
+    },
+    {
+      "@type": "WebSite",
+      "name": "Device Companion",
+      "url": "https://oasaph.github.io/device-companion/",
+      "description": "Open-source, local-first companion for the peripherals on your desk, with JSON device profiles and read-only HID descriptors."
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "Which devices work today?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "The Hrebos Osiris IF-603 mouse and the Logitech G535 headset have built-in, hardware-verified profiles. Read-only descriptor plugins add battery and charging for matching HID devices in the pointer, audio, keyboard, controller and other categories."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Do plugins execute code?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "No. A descriptor is strict JSON with one declared read query, no writes beyond it, no input observation and no executable content. Install only descriptors you trust."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Does it need an account?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "No. Device Companion is local-first: no account, no cloud and no telemetry. Support reports are previewed and exported by you."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Is Linux verified?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Not yet. Linux builds are cross-built and packaged but have not passed native runtime or physical-device verification, and global remapping is unavailable."
+          }
+        }
+      ]
+    }
+  ]
 }
 </script>
 </head>
@@ -39,18 +86,19 @@
 <header class="band">
   <div class="wrap hero">
     <div class="hero-copy">
-      <p class="eyebrow">Unofficial project for one specific mouse</p>
+      <p class="eyebrow">Open-source peripheral companion</p>
       <h1>Device Companion</h1>
-      <p class="lede">Your mouse's missing software: battery, DPI, polling rate, an input tester and per-app mappings — without an account or a cloud.</p>
+      <p class="lede">Your whole desk, minus the vendor bloat: battery, inputs, settings and history for the peripherals you actually own — local-first, no account, no cloud, no telemetry.</p>
+      <p class="lede">Built-in profiles: Hrebos Osiris IF-603 and Logitech G535. Read-only HID descriptors for the rest. Windows verified; Linux experimental.</p>
       <p class="actions">
         <a class="button primary" href="https://github.com/oasaph/device-companion/releases/latest">Download for Windows</a>
         <a class="button" href="https://github.com/oasaph/device-companion/releases/latest">Linux packages</a>
         <a class="button ghost" href="https://github.com/oasaph/device-companion">View source</a>
       </p>
-      <p class="small">Unofficial project for the Hrebos Osiris IF-603. Windows verified; Linux experimental.</p>
+      <p class="small">AGPL-3.0-only. Unofficial project; not affiliated with Hrebos or Logitech.</p>
     </div>
     <img class="hero-shot" src="assets/overview-dark.png" width="1060" height="800"
-         alt="Overview page in the dark theme showing battery level, charging state, DPI stage and polling rate for the connected IF-603">
+         alt="Overview page in the dark theme showing per-device cards with battery level, charging state, DPI stage and polling rate">
   </div>
 </header>
 
@@ -59,30 +107,55 @@
     <h2 id="features">Features</h2>
     <ul class="cards">
       <li>
+        <h3>One window, every device</h3>
+        <p>A card, a switcher chip and a settings panel per profile. Seen devices stay listed while offline and state it.</p>
+      </li>
+      <li>
         <h3>Battery and charging</h3>
-        <p>Device-reported charge with a charging state, and a warning below your own low-battery threshold.</p>
+        <p>Device-reported charge, charging state, per-device history and an alert below your own low-battery threshold.</p>
       </li>
       <li>
-        <h3>DPI and polling rate</h3>
-        <p>Six DPI stages with the active stage updated live when you press the mouse button.</p>
+        <h3>Pointer settings</h3>
+        <p>Six DPI stages and polling rate with confirmation, a local backup and readback verification; active stage updates live.</p>
       </li>
       <li>
-        <h3>Input tester</h3>
-        <p>Buttons, wheel and movement drawn as the mouse reports them, over cable, receiver or Bluetooth input.</p>
+        <h3>Headset controls</h3>
+        <p>Mic passthrough and auto-off for the G535, labeled as write-only because the headset reports no current value.</p>
       </li>
       <li>
-        <h3>Battery history</h3>
-        <p>Observed charge sessions kept locally, with a selected range exported to CSV.</p>
-      </li>
-      <li>
-        <h3>Per-app mappings (Windows)</h3>
-        <p>Side buttons, scroll behavior and a hold-to-shift layer per application.</p>
+        <h3>Descriptor plugins</h3>
+        <p>Read-only battery and charging for other HID devices from a strict JSON file: no code, no settings writes, no input observation.</p>
       </li>
       <li>
         <h3>Local-first</h3>
-        <p>No account, no cloud and no telemetry; support reports are previewed and exported by you.</p>
+        <p>No account, no cloud and no telemetry; support reports are previewed and exported by you, with descriptor contents excluded.</p>
       </li>
     </ul>
+  </section>
+
+  <section class="wrap" aria-labelledby="devices">
+    <h2 id="devices">Supported devices</h2>
+    <ul class="cards">
+      <li>
+        <h3>Hrebos Osiris IF-603</h3>
+        <p>Pointer profile, verified on Windows over USB cable and receiver: battery, DPI stages, polling rate, guarded settings writes and the input tester. Bluetooth is input observation only.</p>
+      </li>
+      <li>
+        <h3>Logitech G535</h3>
+        <p>Audio profile, verified on Windows: battery and charging, plus write-only mic passthrough and auto-off.</p>
+      </li>
+      <li>
+        <h3>Descriptor plugins</h3>
+        <p>Pointer, audio, keyboard, controller and other categories get read-only battery and charging from a matching HID descriptor. Not verified by this project.</p>
+      </li>
+    </ul>
+    <p class="muted">Categories without a compiled codec are rendered by the same shell, but no built-in keyboard or controller driver is claimed.</p>
+  </section>
+
+  <section class="wrap" aria-labelledby="plugins">
+    <h2 id="plugins">Plugins</h2>
+    <p>A descriptor is a strict JSON file that matches one HID identity and declares one read query plus the byte layout of its reply. The loader rejects unknown fields and any write, input or code path; the session only sends that declared query. Built-in profiles cannot be overridden.</p>
+    <p class="muted">Install path: <code>%LOCALAPPDATA%\DeviceCompanion\devices</code> on Windows, or the Device Companion data directory on Linux. Restart after adding a file. Schema, limits and precedence: <a href="https://github.com/oasaph/device-companion/blob/main/docs/device-plugins.md">device plugins guide</a>.</p>
   </section>
 
   <section class="wrap" aria-labelledby="screenshots">
@@ -91,7 +164,7 @@
     <div class="pair">
       <figure>
         <img src="assets/overview-light.png" width="1060" height="800" loading="lazy"
-             alt="Overview page in the light theme showing battery level, charging state, DPI stage and polling rate for the connected IF-603">
+             alt="Overview page in the light theme showing per-device cards with battery level, charging state, DPI stage and polling rate">
         <figcaption>Overview, light theme.</figcaption>
       </figure>
       <figure>
@@ -102,43 +175,67 @@
     </div>
     <figure class="strip">
       <img src="assets/tray-states.png" width="280" height="64" loading="lazy"
-           alt="Tray icon states: unknown reading, 55 %, charging at 15 %, full at 100 %">
-      <figcaption>Tray icon states, left to right: unknown reading, 55 %, charging at 15 %, full at 100 %.</figcaption>
+           alt="Tray icon states: unknown reading, two device gauges, a charging device, a full battery">
+      <figcaption>Tray icon states, left to right: unknown reading, two device gauges, a charging device, a full battery.</figcaption>
     </figure>
   </section>
 
   <section class="wrap" aria-labelledby="install">
     <h2 id="install">Install</h2>
-    <p>Download the current release from <a href="https://github.com/oasaph/device-companion/releases/latest">the releases page</a>. Release 0.4.0 uses these names:</p>
+    <p>Download the current release from <a href="https://github.com/oasaph/device-companion/releases/latest">the releases page</a>. Current asset names follow this pattern:</p>
     <ul class="files">
-      <li><code>DeviceCompanion-0.4.0-win-x64.msi</code> — Windows x64 installer</li>
-      <li><code>DeviceCompanion-0.4.0-linux-x64.deb</code> — Debian and Ubuntu, experimental</li>
-      <li><code>DeviceCompanion-0.4.0-linux-x64.rpm</code> — Fedora and openSUSE, experimental</li>
-      <li><code>DeviceCompanion-0.4.0-linux-x64.tar.gz</code> — portable Linux build, experimental</li>
+      <li><code>DeviceCompanion-&lt;version&gt;-win-x64.msi</code> — Windows x64 installer</li>
+      <li><code>DeviceCompanion-&lt;version&gt;-linux-x64.deb</code> — Debian and Ubuntu, experimental</li>
+      <li><code>DeviceCompanion-&lt;version&gt;-linux-x64.rpm</code> — Fedora and openSUSE, experimental</li>
+      <li><code>DeviceCompanion-&lt;version&gt;-linux-x64.tar.gz</code> — portable Linux build, experimental</li>
     </ul>
-    <p class="muted">Newer releases keep the same pattern with the version substituted. Portable files must stay together; the executable alone is not sufficient.</p>
-    <p>Then connect the IF-603 with a USB data cable or its receiver, launch the app, and check <strong>Overview</strong> for current readings. Full steps: <a href="https://github.com/oasaph/device-companion/blob/main/docs/getting-started.md#install-with-msi">install with MSI</a>.</p>
+    <p class="muted">Portable files must stay together; the executable alone is not sufficient.</p>
+    <p>Then connect the IF-603 over USB cable or receiver (and optionally the G535 receiver), launch the app, and check <strong>Overview</strong> and <strong>Settings</strong>. Full steps: <a href="https://github.com/oasaph/device-companion/blob/main/docs/getting-started.md#install-with-msi">install with MSI</a>.</p>
   </section>
 
   <section class="wrap" aria-labelledby="safety">
     <h2 id="safety">Compatibility and safety</h2>
     <div class="callout">
       <ul>
-        <li><strong>Windows x64</strong> — live app and IF-603 device paths verified over USB cable and receiver.</li>
+        <li><strong>Windows x64</strong> — live app and IF-603 device paths verified over USB cable and receiver; G535 battery verified.</li>
         <li><strong>Linux x64</strong> — cross-built and packaged; native runtime and physical-device checks remain unverified, and global remapping is unavailable.</li>
-        <li><strong>Settings writes are experimental</strong> and may persist on the mouse. They need explicit confirmation, a local backup and a matching readback; not every value or power-cycle behavior has been tested. Read <a href="https://github.com/oasaph/device-companion/blob/main/docs/user-guide.md#change-hardware-settings">how to change settings safely</a> before applying changes.</li>
-        <li><strong>Only one peripheral is selected at a time.</strong> Firmware flashing, RGB controls and onboard macros are not available.</li>
+        <li><strong>Settings writes are experimental</strong> and may persist on the device. They need explicit confirmation, a local backup and a matching readback; descriptor plugins never write. Read <a href="https://github.com/oasaph/device-companion/blob/main/docs/user-guide.md#change-hardware-settings">how to change settings safely</a> before applying changes.</li>
+        <li><strong>Devices run independently.</strong> Firmware flashing, RGB controls, onboard macros and built-in keyboard/controller drivers are not available.</li>
+        <li><strong>Install only trusted descriptors.</strong> They are data, but the declared query is still a device report.</li>
       </ul>
     </div>
-    <p class="muted">Not affiliated with, endorsed by or sponsored by Hrebos. Hrebos and Osiris are trademarks of their respective owners and are used only to describe compatibility with the Hrebos Osiris IF-603 mouse.</p>
+    <p class="muted">Not affiliated with, endorsed by or sponsored by Hrebos or Logitech. Hrebos, Osiris and Logitech G535 are trademarks of their respective owners and are used only to describe compatibility.</p>
+  </section>
+
+  <section class="wrap" aria-labelledby="faq">
+    <h2 id="faq">Frequently asked questions</h2>
+    <div class="faq">
+      <details>
+        <summary>Which devices work today?</summary>
+        <p>The Hrebos Osiris IF-603 mouse and the Logitech G535 headset have built-in, hardware-verified profiles. Read-only descriptor plugins add battery and charging for matching HID devices in the pointer, audio, keyboard, controller and other categories.</p>
+      </details>
+      <details>
+        <summary>Do plugins execute code?</summary>
+        <p>No. A descriptor is strict JSON with one declared read query, no writes beyond it, no input observation and no executable content. Install only descriptors you trust.</p>
+      </details>
+      <details>
+        <summary>Does it need an account?</summary>
+        <p>No. Device Companion is local-first: no account, no cloud and no telemetry. Support reports are previewed and exported by you.</p>
+      </details>
+      <details>
+        <summary>Is Linux verified?</summary>
+        <p>Not yet. Linux builds are cross-built and packaged but have not passed native runtime or physical-device verification, and global remapping is unavailable.</p>
+      </details>
+    </div>
   </section>
 </main>
 
 <footer class="band">
   <div class="wrap footer">
-    <p>AGPL-3.0-only · Not affiliated with Hrebos</p>
+    <p>AGPL-3.0-only · Unofficial project</p>
     <p class="links">
       <a href="https://github.com/oasaph/device-companion/blob/main/docs/README.md">Documentation</a>
+      <a href="https://github.com/oasaph/device-companion/blob/main/docs/device-plugins.md">Device plugins</a>
       <a href="https://github.com/oasaph/device-companion">Source</a>
       <a href="https://github.com/oasaph/device-companion/releases">Releases</a>
     </p>

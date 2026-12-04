@@ -201,6 +201,8 @@ namespace DeviceCompanion
                 HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled };
         }
         internal static void Primary(Button button) { button.Classes.Add("accent"); }
+        internal static NumericUpDown Number(decimal min, decimal max, decimal step, decimal value) =>
+            new NumericUpDown { Minimum = min, Maximum = max, Increment = step, Value = value, MinWidth = 110, FormatString = "0", NumberFormat = L.Culture.NumberFormat };
         internal static void Style(Window window)
         {
             windows.RemoveAll(reference => !reference.TryGetTarget(out _));

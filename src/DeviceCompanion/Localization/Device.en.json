@@ -68,5 +68,7 @@
   "Headset.NoResponse": "The headset did not answer the battery query.",
   "Headset.NotDetected": "No supported headset receiver was found.",
   "Headset.Offline": "The headset is powered off or out of range.",
-  "Headset.NotConnected": "Connect the headset before changing its settings."
+  "Headset.NotConnected": "Connect the headset before changing its settings.",
+  "Device.ConfigInvalid": "The device config {0} is invalid ({1}): {2}",
+  "Device.ConfigMissing": "The embedded device config {0} is missing."
 }

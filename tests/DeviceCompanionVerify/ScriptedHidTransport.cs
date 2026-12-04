@@ -29,7 +29,7 @@ namespace DeviceCompanion
         internal ScriptedHidTransport(HidEndpoint endpoint) { Endpoint = endpoint; }
         internal PeripheralCandidate Candidate
         {
-            get { If603Definition.Instance.TryMatch(Endpoint, out PeripheralTransportIdentity identity); return new PeripheralCandidate(Endpoint, If603Definition.Instance, identity); }
+            get { DeviceConfigCatalog.If603.TryMatch(Endpoint, out PeripheralTransportIdentity identity); return new PeripheralCandidate(Endpoint, DeviceConfigCatalog.If603, identity); }
         }
         internal MouseDevice Device() => new MouseDevice(Candidate, this);
         internal ScriptedHidTransport Expect(byte[] write, params byte[][] replies)

@@ -18,6 +18,8 @@ green, the repository description, topics and homepage are set, and
 | r/opensource | Drafted, not posted | — |
 | r/MouseReview | Drafted, not posted | — |
 | dev.to | Outline only | — |
+| LinkedIn | Copy drafted | — |
+| Instagram | Caption drafted | — |
 
 Record the date when a row changes; keep the status honest when a channel rejects or blocks the
 submission.
@@ -42,7 +44,7 @@ submission.
 - Artifact: one line in the `### Other` list, inserted at its alphabetical position:
 
   ```markdown
-  - [Device Companion](https://github.com/oasaph/device-companion) - Open-source desktop companion for the Hrebos Osiris IF-603 mouse: battery, DPI, polling rate, input testing and per-app mappings on Windows and Linux.
+  - [Device Companion](https://github.com/oasaph/device-companion) - Open-source, local-first peripheral companion: built-in IF-603 and G535 profiles plus read-only JSON descriptors for other HID devices.
   ```
 
 - Prerequisite: read the repository's `CONTRIBUTING.md` first; the branch is `add-device-companion`
@@ -105,6 +107,18 @@ submission.
 - Artifact: an article expanded from the 400-character outline in
   [launch-copy](launch-copy.md).
 - Prerequisite: publish after the channel above so the article can link to a live thread.
+
+## 8. LinkedIn
+
+- Audience: the maintainer's professional network; a product-and-engineering story, not a device review.
+- Artifact: the LinkedIn block from [launch-copy](launch-copy.md).
+- Prerequisite: the repository and landing page are live; the post links the repository, not an installer.
+
+## 9. Instagram
+
+- Audience: desk-setup and open-source short-form.
+- Artifact: the caption from [launch-copy](launch-copy.md) with the social card or an Overview screenshot.
+- Prerequisite: "Link in bio" must point at the repository or landing page before posting.
 
 ## Fallback lines
 

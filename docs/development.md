@@ -1,4 +1,4 @@
-# Development
+﻿# Development
 
 Build, verify and investigate Device Companion from source. For application usage, start with the [project README](../README.md). The [documentation index](README.md) links the other guides; [architecture](architecture.md) explains the code boundaries and [verification](verification.md) distinguishes recorded results from unverified behavior.
 
@@ -141,6 +141,43 @@ bash verify-linux.sh
 Windows `verify.ps1` accepts `-Configuration Debug` or `Release` and `-NoBuild`. Linux `verify-linux.sh` always builds Release; it has no `--no-build` option. The default suites cover protocol/state logic, scripted transports, localization, history and platform-specific cases without requiring a physical mouse. They can exercise local filesystem and platform services; “nonhardware” does not mean “no operating-system effects.”
 
 Add regression cases under [`tests/DeviceCompanionVerify/`](../tests/DeviceCompanionVerify/) and register new suites in [`Verify.cs`](../tests/DeviceCompanionVerify/Verify.cs). Keep portable parser/state cases available to both targets. Use [`ScriptedHidTransport.cs`](../tests/DeviceCompanionVerify/ScriptedHidTransport.cs) to exercise the real device driver with explicit report sequences; distinguish captured packets from synthesized fault cases. A passing scripted exchange is not a physical hardware result.
+
+## Work on device profiles
+
+Two contribution paths share one validator, `DeviceConfigLoader.Parse`, used by startup, the regression suite and the CI gate.
+
+**Built-in profile.** Add or edit `devices/<name>.json` and, when the protocol changes, its compiled codec under `Devices/`. The config is embedded by [`DeviceCompanion.csproj`](../src/DeviceCompanion/DeviceCompanion.csproj) and loaded by `DeviceConfigCatalog`; a broken resource fails startup with the resource name and reason. Protocol values are exactly `builtin.if603` and `builtin.g535`. Built-ins keep their persisted IDs, so a rename would orphan history.
+
+**Read-only descriptor.** Add a `descriptor.v1` file to the data directory (or a temporary directory in tests). It declares USB identity, one query and one reply layout; it cannot write settings, observe input or execute code. See [device plugins](device-plugins.md) for the schema and limits.
+
+Validate the repository configs without HID or Avalonia:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\verify.ps1 -ValidateConfigs
+```
+
+```bash
+bash verify-linux.sh --validate-configs
+```
+
+Both commands build the verifier and run `--validate-device-configs devices`, which parses every top-level JSON file with `allowBuiltIn: true` and exits non-zero on the first failure. CI runs the same commands. A `device-config.repo` regression also validates the repository copy before CI.
+
+Tests for descriptors need no hardware: `ConfigTests` covers schema rejections and loader limits, `PluginProtocolTests` drives `DescriptorSession` with a scripted `IHidBackend` (exact payloads, one write per poll, timeout/offline/recovery, admission, shadowing), and the shell tests compose a pointer, an audio device and a keyboard descriptor through `TestHosts`. Preserve those three properties in a plugin change: read-only, exactly one declared write per poll, and no path from descriptor content to a file, process or assembly.
+
+Screenshots for the documentation use real application states:
+
+```powershell
+powershell -NoProfile -File .\tools\assets\capture-window.ps1 -Title 'Device Companion' -Output docs/images/overview-dark.png
+powershell -NoProfile -File .\tools\assets\capture-window.ps1 -Title 'Device Companion' -Output docs/images/overview-light.png
+powershell -NoProfile -File .\tools\assets\capture-window.ps1 -Title 'Device Companion' -Output docs/images/input-tester.png
+powershell -NoProfile -File .\tools\assets\capture-window.ps1 -Title 'Device Companion' -Output docs/images/device-support.png
+```
+
+The tray strip is rendered from the application's own control (`--render-tray-strip` on the verifier), and the social card is composed from a real screenshot:
+
+```powershell
+powershell -NoProfile -File .\tools\assets\create-social-preview.ps1 -Screenshot docs/images/overview-dark.png -Output docs/images/social-preview.png
+```
 
 ### Structured results and managed coverage
 

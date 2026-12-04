@@ -30,7 +30,7 @@ namespace DeviceCompanion
                     {
                         if (!LinuxDeviceDiscovery.TryGetUsbIdentity(device, out string physical, out ushort vendor, out ushort product, out ushort revision, out int iface)) continue;
                         bool mouse = iface == 2 && (vendor == 0xa8a4 || vendor == 0xa8a5) && product == 0x2255;
-                        bool headset = vendor == HeadsetDefinition.VendorId && product == HeadsetDefinition.ProductId;
+                        bool headset = vendor == DeviceConfigCatalog.G535.VendorId && product == DeviceConfigCatalog.G535.ProductId;
                         if (!mouse && !headset) continue;
                         string node = Udev.Text(Udev.udev_device_get_devnode(device));
                         if (String.IsNullOrEmpty(node)) throw new IOException(L.Get("Hid.Disconnected"));

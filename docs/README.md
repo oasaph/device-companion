@@ -9,15 +9,18 @@ Start with the task you want to complete. User instructions describe the current
 | Your goal | Read |
 | --- | --- |
 | Install, connect and choose a language | [Get started](getting-started.md) |
-| Monitor the mouse, change settings or configure Windows profiles | [User guide](user-guide.md) |
+| Monitor devices, change settings, add read-only devices or configure Windows profiles | [User guide](user-guide.md) |
+| Add battery/charging support for another HID device | [Device plugins](device-plugins.md) |
 | Resolve missing readings, disabled Apply or access errors | [Troubleshooting](user-guide.md#troubleshoot-a-connection) |
 | Understand what has actually been tested | [Verification status](verification.md) |
 
-The Hrebos Osiris IF-603 mouse and the Logitech G535 headset are registered; each runs its own session, so both can report at once. The headset exposes battery and charging, plus write-only mic passthrough and auto-off settings. Linux is experimental and has not passed native runtime/physical-device verification. Hardware settings writes remain experimental on both platforms.
+Device Companion is an open-source, local-first peripheral companion. The shell renders any admitted profile: the Hrebos Osiris IF-603 pointer and the Logitech G535 audio profile ship built in, and read-only `descriptor.v1` files add battery/charging for other HID devices. Each profile runs its own session, so devices report independently. Descriptors never write settings or observe input. Linux is experimental and has not passed native runtime/physical-device verification; hardware settings writes remain experimental on both platforms.
 
 ## Build and extend
 
-- [Build and verify](development.md): prerequisites, commands, artifacts, tests and capture tooling.
+- [Build and verify](development.md): prerequisites, commands, artifacts, tests, device-config validation and capture tooling.
+- [Device plugins](device-plugins.md): the read-only descriptor schema, matching, limits and trust model.
+- [Built-in device configs](../devices/README.md): the embedded profiles reviewed with their compiled codecs.
 - [Code of conduct](../CODE_OF_CONDUCT.md): community expectations and the private enforcement contact.
 - [Linux distribution](linux-distribution.md): planned package-manager channels, their policy
   constraints and the order to add them; none is implemented yet.

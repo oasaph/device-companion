@@ -104,8 +104,8 @@ namespace DeviceCompanion
 
         private string ModelName()
         {
-            if (String.Equals(modelId, HeadsetDefinition.Instance.Id, StringComparison.Ordinal))
-                return HeadsetDefinition.Instance.DisplayName;
+            if (String.Equals(modelId, DeviceConfigCatalog.G535.Id, StringComparison.Ordinal))
+                return DeviceConfigCatalog.G535.DisplayName;
             foreach (PeripheralDefinition model in PeripheralRegistry.Default.Models)
                 if (String.Equals(model.Id, modelId, StringComparison.Ordinal)) return model.DisplayName;
             return modelId;

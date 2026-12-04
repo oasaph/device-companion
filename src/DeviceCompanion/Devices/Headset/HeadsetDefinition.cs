@@ -5,31 +5,48 @@ using System.Collections.Generic;
 namespace DeviceCompanion
 {
     // Logitech G535 LIGHTSPEED receiver. The dongle exposes one HID++ 1.0
-    // charge register and no settings surface: battery and charging only.
-    internal sealed class HeadsetDefinition
+    // charge register and write-only settings; identity and ranges come from
+    // devices/g535.json, the query/voltage curve stay in this codec.
+    internal sealed class HeadsetDefinition : IPeripheralProfile
     {
-        internal static readonly HeadsetDefinition Instance = new HeadsetDefinition();
-        internal const ushort VendorId = 0x046d;
-        internal const ushort ProductId = 0x0ac4;
         internal const byte QueryReportId = 0x11; // HID++ long output report.
         internal const int ReadTimeoutMilliseconds = 1000;
 
-        private HeadsetDefinition() { }
+        private readonly DeviceConfig config;
 
-        internal string Id => "logitech.g535";
-        internal string DisplayName => "Logitech G535";
-        internal string Manufacturer => "Logitech";
+        internal HeadsetDefinition(DeviceConfig config)
+        {
+            this.config = config ?? throw new ArgumentNullException(nameof(config));
+            if (config.Protocol != DeviceProtocols.G535)
+                throw new ArgumentException("the config is not a " + DeviceProtocols.G535 + " config", nameof(config));
+        }
+
+        internal DeviceConfig Config => config;
+        public string Id => config.Id;
+        public string DisplayName => config.DisplayName;
+        public string Manufacturer => config.Manufacturer;
+        public PeripheralCategory Category => config.Category;
+        public PeripheralCapabilities Capabilities => config.Capabilities;
+        public bool IsPlugin => false;
+        public bool UseCategoryGlyph => false;
+        internal AudioOptions Audio => config.Audio;
+        internal ushort VendorId => config.Matches[0].VendorId;
+        internal ushort ProductId => config.Matches[0].ProductId;
 
         // Both collections are candidates; the vendor collection answers the
-        // charge register on hardware, so it is probed first.
+        // charge register on hardware, so it is probed first (priority 0).
         internal bool TryMatch(HidEndpoint endpoint, out int rank)
         {
             rank = 0;
-            if (endpoint == null || endpoint.Bus != HidBus.Usb || endpoint.VendorId != VendorId ||
-                endpoint.ProductId != ProductId || endpoint.ReportId == 0 ||
-                endpoint.InputPayloadBytes < 6 || endpoint.OutputPayloadBytes < 3) return false;
-            if (endpoint.UsagePage == 0xff43 && endpoint.Usage == 0x0202) { rank = 0; return true; }
-            if (endpoint.UsagePage == 0x000c && endpoint.Usage == 0x0001) { rank = 1; return true; }
+            if (endpoint == null || endpoint.Bus != HidBus.Usb || endpoint.ReportId == 0) return false;
+            foreach (DeviceMatch match in config.Matches)
+            {
+                if (endpoint.VendorId != match.VendorId || endpoint.ProductId != match.ProductId) continue;
+                if (endpoint.InputPayloadBytes < match.InputBytes || endpoint.OutputPayloadBytes < match.OutputBytes) continue;
+                if (endpoint.UsagePage != match.UsagePage || endpoint.Usage != match.Usage) continue;
+                rank = match.Priority;
+                return true;
+            }
             return false;
         }
 
@@ -46,20 +63,6 @@ namespace DeviceCompanion
             var result = new HidEndpoint[matched.Count];
             for (int i = 0; i < matched.Count; i++) result[i] = matched[i].Value;
             return result;
-        }
-    }
-
-    // Write-only settings: the device never reports their current values.
-    internal static class HeadsetSettings
-    {
-        internal const int MicPassthroughMinimum = 0;
-        internal const int MicPassthroughMaximum = 100;
-        internal static readonly int[] AutoOffMinutes = { 0, 1, 2, 5, 10, 15, 30 };
-
-        internal static bool IsAutoOff(int minutes)
-        {
-            foreach (int allowed in AutoOffMinutes) if (allowed == minutes) return true;
-            return false;
         }
     }
 

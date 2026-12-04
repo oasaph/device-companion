@@ -87,7 +87,7 @@ internal sealed class PassiveCapture : Form
         try
         {
             var device=PeripheralRegistry.Default.Discover();
-            if(device.Identity.Transport!=MouseTransport.WirelessReceiver)throw new InvalidOperationException("This capture is receiver-only; disconnect the mouse cable.");
+            if(device.Identity.Transport!=PointerTransport.WirelessReceiver)throw new InvalidOperationException("This capture is receiver-only; disconnect the mouse cable.");
             string path=device.Endpoint.NativePath;
             SafeFileHandle handle=await Task.Run(delegate {
                 for(int i=0;i<30;i++) {

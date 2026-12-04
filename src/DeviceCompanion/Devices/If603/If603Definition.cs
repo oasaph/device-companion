@@ -4,46 +4,67 @@ using System.Collections.Generic;
 
 namespace DeviceCompanion
 {
+    // The verified IF-603 pointer profile. Identity, matching and editor ranges
+    // come from devices/if603.json; the protocol stays in the compiled codec.
     internal sealed class If603Definition : PeripheralDefinition
     {
-        internal static readonly If603Definition Instance = new If603Definition();
-        private static readonly PeripheralSettings settings = new PeripheralSettings(200, 8000, 100, 6, 125, 250, 500, 1000);
-        // The BLE HID module reports Xiaomi's vendor/product identity and exposes
-        // only standard mouse/consumer/keyboard collections. No vendor control
-        // collection exists, so this identity is used for input observation only.
-        internal const ushort BluetoothVendorId = 0x2717;
-        internal const ushort BluetoothProductId = 0x32b0;
-        private static readonly IReadOnlyList<PeripheralTransportIdentity> identities = Array.AsReadOnly(new[] {
-            new PeripheralTransportIdentity(MouseTransport.UsbCable, 0xa8a4, 0x2255, 2, 0xff01, 0x10, 0, 64, 64, 0),
-            new PeripheralTransportIdentity(MouseTransport.WirelessReceiver, 0xa8a5, 0x2255, 2, 0xff01, 0x10, 0, 64, 64, 0)
-        });
-        private If603Definition() { }
-        public override string Id => "hrebos.osiris-if603"; // Persisted device key; changing it would orphan battery history.
-        public override string DisplayName => "HREBOS Osiris IF-603";
-        public override string Manufacturer => "Hrebos"; // Device vendor identity; not the project name.
-        public override PeripheralCapabilities Capabilities => PeripheralCapabilities.Battery | PeripheralCapabilities.Dpi |
-            PeripheralCapabilities.Polling | PeripheralCapabilities.Settings | PeripheralCapabilities.InputTester;
+        private readonly DeviceConfig config;
+        private readonly PeripheralSettings settings;
+        private readonly IReadOnlyList<PeripheralTransportIdentity> identities;
+
+        internal If603Definition(DeviceConfig config)
+        {
+            this.config = config ?? throw new ArgumentNullException(nameof(config));
+            if (config.Protocol != DeviceProtocols.If603)
+                throw new ArgumentException("the config is not a " + DeviceProtocols.If603 + " config", nameof(config));
+            var transports = new List<PeripheralTransportIdentity>(config.Matches.Count);
+            foreach (DeviceMatch match in config.Matches)
+                transports.Add(new PeripheralTransportIdentity(match.Transport, match.VendorId, match.ProductId,
+                    match.InterfaceNumber, match.UsagePage, match.Usage, match.ReportId,
+                    match.InputBytes, match.OutputBytes, match.FeatureBytes));
+            identities = transports.AsReadOnly();
+            var rates = new int[config.Pointer.PollingRates.Count];
+            for (int i = 0; i < rates.Length; i++) rates[i] = config.Pointer.PollingRates[i];
+            settings = new PeripheralSettings(config.Pointer.DpiMinimum, config.Pointer.DpiMaximum,
+                config.Pointer.DpiStep, config.Pointer.StageCount, rates);
+        }
+
+        internal DeviceConfig Config => config;
+        public override string Id => config.Id; // Persisted device key; changing it would orphan battery history.
+        public override string DisplayName => config.DisplayName;
+        public override string Manufacturer => config.Manufacturer;
+        public override PeripheralCategory Category => config.Category;
+        public override bool IsPlugin => false;
+        public override bool UseCategoryGlyph => false;
+        public override PeripheralCapabilities Capabilities => config.Capabilities;
         public override PeripheralSettings Settings => settings;
         public override IReadOnlyList<PeripheralTransportIdentity> SupportedTransports => identities;
-        public override bool SupportsSettingsWrites(MouseTransport transport, string firmware) => Protocol.SupportsSettingsWrites(transport, firmware);
-        public override bool SupportsDpiNotifications(MouseTransport transport) =>
-            transport == MouseTransport.WirelessReceiver || transport == MouseTransport.UsbCable;
-        internal override bool TryMatchInput(PeripheralInputIdentity input, out MouseTransport transport)
+        public override bool SupportsSettingsWrites(PointerTransport transport, string firmware) => Protocol.SupportsSettingsWrites(transport, firmware);
+        public override bool SupportsDpiNotifications(PointerTransport transport) =>
+            transport == PointerTransport.WirelessReceiver || transport == PointerTransport.UsbCable;
+
+        internal override bool TryMatchInput(PeripheralInputIdentity input, out PointerTransport transport)
         {
-            transport = MouseTransport.Unknown;
-            if (input == null || !input.IsMouse || !input.HasRelativeX || !input.HasRelativeY ||
-                !input.HasLeft || !input.HasRight || !input.HasMiddle || String.IsNullOrEmpty(input.PhysicalId)) return false;
-            if (input.Bus == HidBus.Bluetooth)
+            transport = PointerTransport.Unknown;
+            if (input == null || !input.IsMouse || String.IsNullOrEmpty(input.PhysicalId)) return false;
+            foreach (InputMatch match in config.InputMatches)
             {
-                if (input.VendorId != BluetoothVendorId || input.ProductId != BluetoothProductId) return false;
-                transport = MouseTransport.Bluetooth; return true;
+                if (input.Bus != match.Bus || input.VendorId != match.VendorId || input.ProductId != match.ProductId) continue;
+                if (match.Bus == HidBus.Usb && input.InterfaceNumber != match.InterfaceNumber) continue;
+                if (match.RelativeX && !input.HasRelativeX) continue;
+                if (match.RelativeY && !input.HasRelativeY) continue;
+                if (match.Left && !input.HasLeft) continue;
+                if (match.Right && !input.HasRight) continue;
+                if (match.Middle && !input.HasMiddle) continue;
+                if (match.Bus == HidBus.Bluetooth) { transport = PointerTransport.Bluetooth; return true; }
+                foreach (DeviceMatch control in config.Matches)
+                    if (control.VendorId == input.VendorId && control.ProductId == input.ProductId)
+                    { transport = control.Transport; return true; }
+                return false;
             }
-            if (input.Bus != HidBus.Usb || input.InterfaceNumber != 0) return false;
-            foreach (PeripheralTransportIdentity candidate in identities)
-                if (input.VendorId == candidate.VendorId && input.ProductId == candidate.ProductId)
-                { transport = candidate.Transport; return true; }
             return false;
         }
+
         internal override bool TryMatch(HidEndpoint endpoint, out PeripheralTransportIdentity identity)
         {
             identity = null;
@@ -59,8 +80,9 @@ namespace DeviceCompanion
                 { identity = candidate; return true; }
             return false;
         }
+
         internal override PeripheralCandidate SelectDevice(IReadOnlyList<PeripheralCandidate> candidates) => DeviceIdentity.SelectDevice(candidates);
-        internal override void ValidateRequested(MouseSnapshot expected, int[] dpi, int stage, int polling)
+        internal override void ValidateRequested(PointerSnapshot expected, int[] dpi, int stage, int polling)
         {
             DeviceIdentity.RequireSettingsWrite(expected.Transport, expected.Transport);
             Protocol.ValidateRequested(dpi, stage, polling);

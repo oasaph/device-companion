@@ -6,6 +6,8 @@ body:
     attributes:
       value: |
         Device Companion is an unofficial project. Remove personal paths, device serials and unrelated application names before posting.
+
+        Built-in profiles are identified by ID (`hrebos.osiris-if603`, `logitech.g535`). If a user descriptor is involved, attach it only when it contains no personal data.
   - type: textarea
     id: problem
     attributes:
@@ -31,6 +33,27 @@ body:
       placeholder: 0.1.1 · 411e2de · win-x64
     validations:
       required: true
+  - type: input
+    id: device
+    attributes:
+      label: Device name and profile ID
+      description: Prefilled by Diagnostics → Report a problem… from the selected profile.
+      placeholder: HREBOS Osiris IF-603 (hrebos.osiris-if603) or Acme Keyboard (plugin.acme.keyboard)
+    validations:
+      required: true
+  - type: dropdown
+    id: device-category
+    attributes:
+      label: Device category
+      options:
+        - Pointer
+        - Audio
+        - Keyboard
+        - Controller
+        - Other
+        - Not sure
+    validations:
+      required: true
   - type: dropdown
     id: platform
     attributes:
@@ -48,6 +71,7 @@ body:
         - USB cable
         - Wireless receiver
         - Bluetooth (input observation only)
+        - USB (other peripheral)
         - No device connected
     validations:
       required: true

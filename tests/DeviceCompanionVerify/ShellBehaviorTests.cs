@@ -91,7 +91,7 @@ namespace DeviceCompanion
             stage.Value = 2;
             fixture.Dialogs.Pending = new TaskCompletionSource<bool>();
             Click(apply);
-            d.Notify(() => d.ConnectionEvent(MouseConnectionState.MouseOffline));
+            d.Notify(() => d.ConnectionEvent(PointerConnectionState.PointerOffline));
             Pump(() => HasText(w, L.Get("Shell.NeedFresh")));
             fixture.Dialogs.Pending.SetResult(true);
             Pump(() => fixture.Dialogs.Messages.Contains(L.Get("Shell.SettingsChanged")));
@@ -209,7 +209,7 @@ namespace DeviceCompanion
             internal readonly MainWindow Window;
             internal readonly DialogBoundary Dialogs = new();
             internal readonly StartupBoundary Startup = new();
-            private readonly MouseMonitor monitor;
+            private readonly PointerMonitor monitor;
             private bool stopped;
             internal Fixture()
             {
@@ -218,8 +218,8 @@ namespace DeviceCompanion
                 settings.AddedDevices.Add("shell-fixture");
                 settings.Profiles.Add(new AppProfile { Executable = "fixture.exe", SideBack = MouseAction.Copy }); settings.Save(Path);
                 var model = new Definition(); Device = new Driver(model); model.Device = Device;
-                monitor = new MouseMonitor(new PeripheralRegistry(new Backend(Device), model));
-                Window = new MainWindow(settings, false, monitor, new BatteryHistoryStore(root), new InputTester(new Source(), () => 0), null,
+                monitor = new PointerMonitor(new PeripheralRegistry(new Backend(Device), model));
+                Window = new MainWindow(settings, false, TestHosts.Create(model, monitor), new BatteryHistoryStore(root), new InputTester(new Source(), () => 0), null,
                     false, () => { stopped = true; Window.Close(); }, Path, Startup, Dialogs);
                 Window.Show();
             }
@@ -234,17 +234,17 @@ namespace DeviceCompanion
         private sealed class BluetoothFixture : IDisposable
         {
             private readonly string root = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "device-companion-bt-" + Guid.NewGuid().ToString("N"));
-            private readonly MouseMonitor monitor;
+            private readonly PointerMonitor monitor;
             private bool stopped;
             internal readonly MainWindow Window;
             internal BluetoothFixture()
             {
                 Directory.CreateDirectory(root);
                 var settings = new CompanionSettings { LiveUpdates = true };
-                settings.AddedDevices.Add(If603Definition.Instance.Id);
+                settings.AddedDevices.Add(DeviceConfigCatalog.If603.Id);
                 settings.Save(System.IO.Path.Combine(root, "settings.json"));
-                monitor = new MouseMonitor(new PeripheralRegistry(new BluetoothBackend(), If603Definition.Instance));
-                Window = new MainWindow(settings, false, monitor, new BatteryHistoryStore(root), new InputTester(new Source(), () => 0), null,
+                monitor = new PointerMonitor(new PeripheralRegistry(new BluetoothBackend(), DeviceConfigCatalog.If603));
+                Window = new MainWindow(settings, false, TestHosts.Create(DeviceConfigCatalog.If603, monitor), new BatteryHistoryStore(root), new InputTester(new Source(), () => 0), null,
                     false, () => { stopped = true; Window.Close(); }, System.IO.Path.Combine(root, "settings.json"), new StartupBoundary(), new DialogBoundary());
                 Window.Show();
             }
@@ -261,7 +261,7 @@ namespace DeviceCompanion
             public IHidReportTransport Open(HidEndpoint endpoint) => throw new InvalidOperationException("Bluetooth input has no control transport");
             public IReadOnlyList<PeripheralInputIdentity> EnumerateBluetoothInputs() => new[] {
                 new PeripheralInputIdentity("bluetooth-hid", Physical, HidBus.Bluetooth,
-                    If603Definition.BluetoothVendorId, If603Definition.BluetoothProductId, -1,
+                    DeviceConfigCatalog.BluetoothInput.VendorId, DeviceConfigCatalog.BluetoothInput.ProductId, -1,
                     true, true, true, true, true, true)
             };
         }
@@ -292,19 +292,22 @@ namespace DeviceCompanion
         private sealed class Definition : PeripheralDefinition
         {
             internal Driver Device;
-            private readonly PeripheralTransportIdentity identity = new(MouseTransport.UsbCable, 1, 2, 2, 0xff01, 0x10, 0, 64, 64, 0);
+            private readonly PeripheralTransportIdentity identity = new(PointerTransport.UsbCable, 1, 2, 2, 0xff01, 0x10, 0, 64, 64, 0);
             public override string Id => "shell-fixture";
             public override string DisplayName => "Shell fixture";
             public override string Manufacturer => "Tests";
+        public override PeripheralCategory Category => PeripheralCategory.Pointer;
+        public override bool IsPlugin => false;
+        public override bool UseCategoryGlyph => false;
             public override PeripheralCapabilities Capabilities => PeripheralCapabilities.Battery | PeripheralCapabilities.Dpi | PeripheralCapabilities.Polling | PeripheralCapabilities.Settings | PeripheralCapabilities.InputTester;
             public override PeripheralSettings Settings { get; } = new(200, 8000, 100, 6, 125, 250, 500, 1000);
             public override IReadOnlyList<PeripheralTransportIdentity> SupportedTransports => new[] { identity };
-            public override bool SupportsDpiNotifications(MouseTransport transport) => true;
-            public override bool SupportsSettingsWrites(MouseTransport transport, string firmware) => firmware == "fixture";
+            public override bool SupportsDpiNotifications(PointerTransport transport) => true;
+            public override bool SupportsSettingsWrites(PointerTransport transport, string firmware) => firmware == "fixture";
             internal override bool TryMatch(HidEndpoint endpoint, out PeripheralTransportIdentity match) { match = identity; return endpoint.VendorId == 1; }
-            internal override bool TryMatchInput(PeripheralInputIdentity input, out MouseTransport transport) { transport = MouseTransport.Unknown; return false; }
+            internal override bool TryMatchInput(PeripheralInputIdentity input, out PointerTransport transport) { transport = PointerTransport.Unknown; return false; }
             internal override PeripheralCandidate SelectDevice(IReadOnlyList<PeripheralCandidate> candidates) => candidates.Single();
-            internal override void ValidateRequested(MouseSnapshot snapshot, int[] dpi, int stage, int polling) { if (dpi.Length != 6) throw new ArgumentException(); }
+            internal override void ValidateRequested(PointerSnapshot snapshot, int[] dpi, int stage, int polling) { if (dpi.Length != 6) throw new ArgumentException(); }
             internal override IPeripheralDriver Open(PeripheralCandidate candidate, IHidReportTransport transport) => Device;
         }
         private sealed class Driver(Definition model) : IPeripheralDriver
@@ -316,7 +319,7 @@ namespace DeviceCompanion
             internal int Stage = 1, ApplyCount;
             internal bool FailApply;
             public PeripheralDefinition Model => model;
-            public MouseTransport Transport => MouseTransport.UsbCable;
+            public PointerTransport Transport => PointerTransport.UsbCable;
             public bool IsConnected => true;
             public DeviceConnectionState Connection { get; } = new();
             public BatteryState Battery => Connection.Battery;
@@ -328,16 +331,16 @@ namespace DeviceCompanion
             public void AttachDiagnostics(IDiagnosticSink sink) { Sinks.Add(sink); }
             internal void StageChangedEvent(int stage) => StageChanged?.Invoke(stage);
             internal void Notify(Action action) { events.Enqueue(action); Wake.Set(); }
-            internal void ConnectionEvent(MouseConnectionState state) { Connection.Observe(state); ConnectionChanged?.Invoke(new ConnectionReading { State = state, Transport = Transport, ModelId = model.Id }); }
+            internal void ConnectionEvent(PointerConnectionState state) { Connection.Observe(state); ConnectionChanged?.Invoke(new ConnectionReading { State = state, Transport = Transport, ModelId = model.Id }); }
             internal void BatteryEvent(int percent, bool charging) { Battery.Observe(percent, charging, true, model.Id); BatteryChanged?.Invoke(Battery.Current); }
-            public MouseSnapshot ReadSnapshot()
+            public PointerSnapshot ReadSnapshot()
             {
-                ConnectionEvent(MouseConnectionState.MouseOnline); Connection.EstablishSnapshot(Connection.Generation); Battery.Observe(75, false, false, model.Id);
-                return new MouseSnapshot { Model = model, DevicePath = "fixture", PhysicalId = "physical", SessionIdentity = Session,
+                ConnectionEvent(PointerConnectionState.PointerOnline); Connection.EstablishSnapshot(Connection.Generation); Battery.Observe(75, false, false, model.Id);
+                return new PointerSnapshot { Model = model, DevicePath = "fixture", PhysicalId = "physical", SessionIdentity = Session,
                     Firmware = "fixture", Transport = Transport, Dpi = new[] { 800, 1200, 1600, 2400, 4000, 8000 }, RawSettings = new byte[] { (byte)Stage },
                     ActiveStage = Stage, PollingCode = 3, BatteryPercent = 75, ObservedAt = DateTime.UtcNow, NotificationRevision = Notifications.Revision };
             }
-            public MouseSnapshot Apply(MouseSnapshot expected, int[] dpi, int stage, int polling)
+            public PointerSnapshot Apply(PointerSnapshot expected, int[] dpi, int stage, int polling)
             { ApplyCount++; if (FailApply) throw new IOException("fixture uncertain write"); Stage = stage; return ReadSnapshot(); }
             public bool ReadNotification(int timeoutMilliseconds)
             { if (!events.TryDequeue(out var action)) { Wake.WaitOne(timeoutMilliseconds); if (!events.TryDequeue(out action)) return false; } action(); return true; }

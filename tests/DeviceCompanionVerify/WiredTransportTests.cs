@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-only
+﻿// SPDX-License-Identifier: AGPL-3.0-only
 using System;
 using System.IO;
 using System.Linq;
@@ -42,13 +42,13 @@ namespace DeviceCompanion
             Check(!registry.TryMatch(cableEndpoint with { ProductId = 0x1234 }, out PeripheralCandidate unknown), "Unknown model cannot select a driver");
             Check(!registry.TryMatch(cableEndpoint with { InterfaceNumber = 0 }, out unknown), "Input collection cannot open control driver");
             var input = new PeripheralInputIdentity("fixture-input", "fixture-usb-A", HidBus.Usb, 0xa8a4, 0x2255, 0, true, true, true, true, true, true);
-            Check(registry.TryMatchInput(input, out PeripheralDefinition inputModel, out MouseTransport transport) &&
-                inputModel == model && transport == MouseTransport.UsbCable, "Observed input collection uses model matcher");
+            Check(registry.TryMatchInput(input, out PeripheralDefinition inputModel, out PointerTransport transport) &&
+                inputModel == model && transport == PointerTransport.UsbCable, "Observed input collection uses model matcher");
             Check(!registry.TryMatchInput(input with { ProductId = 0x1234 }, out inputModel, out transport), "Unknown raw input stays unselected");
             var bluetooth = new PeripheralInputIdentity("fixture-bt", "fixture-bt-A", HidBus.Bluetooth,
-                If603Definition.BluetoothVendorId, If603Definition.BluetoothProductId, -1, true, true, true, true, true, true);
+                DeviceConfigCatalog.BluetoothInput.VendorId, DeviceConfigCatalog.BluetoothInput.ProductId, -1, true, true, true, true, true, true);
             Check(registry.TryMatchInput(bluetooth, out inputModel, out transport) &&
-                inputModel == model && transport == MouseTransport.Bluetooth, "Bluetooth mouse input uses the model matcher");
+                inputModel == model && transport == PointerTransport.Bluetooth, "Bluetooth mouse input uses the model matcher");
             Check(!registry.TryMatchInput(bluetooth with { VendorId = 0x1234 }, out inputModel, out transport) &&
                 !registry.TryMatchInput(bluetooth with { IsMouse = false }, out inputModel, out transport) &&
                 !registry.TryMatchInput(bluetooth with { HasLeft = false }, out inputModel, out transport),
@@ -58,11 +58,11 @@ namespace DeviceCompanion
             PeripheralRegistry ambiguous = new PeripheralRegistry(new ScriptedHidTransport(), model, model);
             Reject<IOException>(() => ambiguous.TryMatch(cableEndpoint, out unknown));
             Check(!ambiguous.TryMatchInput(input, out inputModel, out transport) && inputModel == null &&
-                transport == MouseTransport.Unknown, "Overlapping model identities never use registration order");
-            Reject<InvalidOperationException>(() => registry.ValidateRequested(new MouseSnapshot {
-                DevicePath = Cable.Replace("pid_2255", "pid_1234"), Transport = MouseTransport.UsbCable
+                transport == PointerTransport.Unknown, "Overlapping model identities never use registration order");
+            Reject<InvalidOperationException>(() => registry.ValidateRequested(new PointerSnapshot {
+                DevicePath = Cable.Replace("pid_2255", "pid_1234"), Transport = PointerTransport.UsbCable
             }, new[] {800, 1200, 1600, 2400, 4000, 8000}, 1, 3));
-            Check(!new MouseSnapshot { Transport = MouseTransport.UsbCable }.SupportsDpiNotifications,
+            Check(!new PointerSnapshot { Transport = PointerTransport.UsbCable }.SupportsDpiNotifications,
                 "An unidentified model cannot claim notifications");
         }
 
@@ -99,34 +99,34 @@ namespace DeviceCompanion
         {
             byte[] firmware = Hex("aa 03 00 32 38 00 00 00 59 4a 58 2e 63 6f 2e 6d 6f 75 73 65 aa 02 03 32 32 30 4e 6f 76 20 20 34 20 32 30 32 35 31 30 3a 35 33 3a 35 35 4d 61 79 20 20 36 20 32 30 32 34 31 35 3a 31 35 3a 34 35");
             byte[] original = (byte[])firmware.Clone();
-            Check(Protocol.DecodeFirmware(firmware, MouseTransport.UsbCable) == @"YJX.co.mouse\xAA\x02\x03220Nov  4 202510:53:55May  6 202415:15:45", "Lossless printable cable firmware");
+            Check(Protocol.DecodeFirmware(firmware, PointerTransport.UsbCable) == @"YJX.co.mouse\xAA\x02\x03220Nov  4 202510:53:55May  6 202415:15:45", "Lossless printable cable firmware");
             Check(firmware.SequenceEqual(original), "Firmware bytes preserved");
-            Reject<InvalidDataException>(() => Protocol.DecodeFirmware(firmware, MouseTransport.WirelessReceiver));
-            Reject<InvalidDataException>(() => Protocol.DecodeFirmware(firmware, MouseTransport.Unknown));
+            Reject<InvalidDataException>(() => Protocol.DecodeFirmware(firmware, PointerTransport.WirelessReceiver));
+            Reject<InvalidDataException>(() => Protocol.DecodeFirmware(firmware, PointerTransport.Unknown));
             foreach (int index in new[] { 0, 1, 2, 4, 5, 6, 7, 8, 20, 21, 22, 23, 24, 25, 26, 63 })
             {
                 byte[] bad = (byte[])firmware.Clone();
                 bad[index] = 0;
                 if (original[index] == 0) bad[index] = 1;
-                Reject<InvalidDataException>(() => Protocol.DecodeFirmware(bad, MouseTransport.UsbCable));
+                Reject<InvalidDataException>(() => Protocol.DecodeFirmware(bad, PointerTransport.UsbCable));
             }
-            Reject<InvalidDataException>(() => Protocol.DecodeFirmware(firmware.Take(63).ToArray(), MouseTransport.UsbCable));
+            Reject<InvalidDataException>(() => Protocol.DecodeFirmware(firmware.Take(63).ToArray(), PointerTransport.UsbCable));
             byte[] wireless = new byte[64];
             Array.Copy(Hex("aa 03 00 32 38 00 00 00"), wireless, 8);
             System.Text.Encoding.ASCII.GetBytes("YJX.co.mouse271220").CopyTo(wireless, 8);
-            Check(Protocol.DecodeFirmware(wireless, MouseTransport.WirelessReceiver) == "YJX.co.mouse271220", "Wireless ASCII unchanged");
-            Reject<InvalidDataException>(() => Protocol.DecodeFirmware(wireless, MouseTransport.UsbCable));
+            Check(Protocol.DecodeFirmware(wireless, PointerTransport.WirelessReceiver) == "YJX.co.mouse271220", "Wireless ASCII unchanged");
+            Reject<InvalidDataException>(() => Protocol.DecodeFirmware(wireless, PointerTransport.UsbCable));
             firmware[63] = (byte)'\\';
-            Check(Protocol.DecodeFirmware(firmware, MouseTransport.UsbCable).EndsWith(@"\x5C", StringComparison.Ordinal), "Escape literal backslash unambiguously");
+            Check(Protocol.DecodeFirmware(firmware, PointerTransport.UsbCable).EndsWith(@"\x5C", StringComparison.Ordinal), "Escape literal backslash unambiguously");
 
             byte[] settings = Hex("aa 0e 00 e4 38 00 00 00 00 01 03 06 03 20 03 b0 04 40 06 60 09 a0 0f 40 1f 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 02 01 0a ff ff 00 00 00 00 00 00 00 00 00 00");
-            MouseSnapshot snapshot = Protocol.DecodeSettings(settings);
-            snapshot.Transport = MouseTransport.UsbCable;
+            PointerSnapshot snapshot = Protocol.DecodeSettings(settings);
+            snapshot.Transport = PointerTransport.UsbCable;
             Check(snapshot.Dpi.SequenceEqual(new[] { 800, 1200, 1600, 2400, 4000, 8000 }) && snapshot.ActiveStage == 3 && snapshot.PollingCode == 3, "Captured cable settings");
             Check(snapshot.SupportsDpiNotifications, "Cable DPI notifications supported");
-            snapshot.Transport = MouseTransport.WirelessReceiver;
+            snapshot.Transport = PointerTransport.WirelessReceiver;
             Check(snapshot.SupportsDpiNotifications, "Receiver DPI notifications retained");
-            snapshot.Transport = MouseTransport.Bluetooth;
+            snapshot.Transport = PointerTransport.Bluetooth;
             Check(!snapshot.SupportsDpiNotifications, "Bluetooth snapshots cannot claim vendor DPI notifications");
 
             byte[] battery = new byte[64];
@@ -144,18 +144,18 @@ namespace DeviceCompanion
             Protocol.ValidateReply(battery, 0x30);
             byte[] online = new byte[64];
             Array.Copy(Hex("aa ed 00 2e 2e 00 00 00 00"), online, 9);
-            MouseConnectionState state;
-            Check(!Protocol.TryDecodeConnectionReply(online, out state) && state == MouseConnectionState.Unknown, "Cable ED never proves online");
+            PointerConnectionState state;
+            Check(!Protocol.TryDecodeConnectionReply(online, out state) && state == PointerConnectionState.Unknown, "Cable ED never proves online");
             Check(!Protocol.TryDecodeConnectionNotification(online, out state), "Cable ED not a receiver event");
             Reject<InvalidDataException>(() => Protocol.ValidateReply(online, 0xed));
         }
 
         private static void WriteGuards()
         {
-            foreach (MouseTransport deviceTransport in Enum.GetValues<MouseTransport>())
-            foreach (MouseTransport snapshotTransport in Enum.GetValues<MouseTransport>())
+            foreach (PointerTransport deviceTransport in Enum.GetValues<PointerTransport>())
+            foreach (PointerTransport snapshotTransport in Enum.GetValues<PointerTransport>())
             {
-                bool writable = deviceTransport == MouseTransport.UsbCable || deviceTransport == MouseTransport.WirelessReceiver;
+                bool writable = deviceTransport == PointerTransport.UsbCable || deviceTransport == PointerTransport.WirelessReceiver;
                 if (writable && deviceTransport == snapshotTransport)
                 {
                     DeviceIdentity.RequireSettingsWrite(deviceTransport, snapshotTransport);
@@ -164,26 +164,26 @@ namespace DeviceCompanion
                 Reject<InvalidOperationException>(() => DeviceIdentity.RequireSettingsWrite(deviceTransport, snapshotTransport));
                 if (writable)
                 {
-                    var scripted = new ScriptedHidTransport(deviceTransport == MouseTransport.UsbCable);
+                    var scripted = new ScriptedHidTransport(deviceTransport == PointerTransport.UsbCable);
                     using MouseDevice device = scripted.Device();
-                    Reject<InvalidOperationException>(() => device.Apply(new MouseSnapshot { Transport = snapshotTransport }, null, 0, 0));
+                    Reject<InvalidOperationException>(() => device.Apply(new PointerSnapshot { Transport = snapshotTransport }, null, 0, 0));
                     Check(scripted.Writes.Count == 0, "Transport guard runs before I/O");
                     scripted.Complete();
                 }
             }
-            MouseMonitor monitor = new MouseMonitor();
-            Reject<InvalidOperationException>(() => monitor.ApplyAsync(new MouseSnapshot { Transport = MouseTransport.Unknown }, null, 0, 0));
+            PointerMonitor monitor = new PointerMonitor();
+            Reject<InvalidOperationException>(() => monitor.ApplyAsync(new PointerSnapshot { Transport = PointerTransport.Unknown }, null, 0, 0));
             string cableFirmware = @"YJX.co.mouse\xAA\x02\x03220Nov  4 202510:53:55May  6 202415:15:45";
-            Check(Protocol.SupportsSettingsWrites(MouseTransport.UsbCable, cableFirmware), "Captured cable firmware permits settings writes");
-            Check(!Protocol.SupportsSettingsWrites(MouseTransport.Bluetooth, cableFirmware), "Bluetooth input has no settings write channel");
-            Check(!If603Definition.Instance.SupportsDpiNotifications(MouseTransport.Bluetooth), "Bluetooth input has no vendor DPI notifications");
-            Check(!Protocol.SupportsSettingsWrites(MouseTransport.UsbCable, cableFirmware + "other") &&
-                !Protocol.SupportsSettingsWrites(MouseTransport.UsbCable, "YJX.co.mouse271220") &&
-                !Protocol.SupportsSettingsWrites(MouseTransport.WirelessReceiver, cableFirmware), "Changed or cross-transport firmware cannot enable writes");
+            Check(Protocol.SupportsSettingsWrites(PointerTransport.UsbCable, cableFirmware), "Captured cable firmware permits settings writes");
+            Check(!Protocol.SupportsSettingsWrites(PointerTransport.Bluetooth, cableFirmware), "Bluetooth input has no settings write channel");
+            Check(!DeviceConfigCatalog.If603.SupportsDpiNotifications(PointerTransport.Bluetooth), "Bluetooth input has no vendor DPI notifications");
+            Check(!Protocol.SupportsSettingsWrites(PointerTransport.UsbCable, cableFirmware + "other") &&
+                !Protocol.SupportsSettingsWrites(PointerTransport.UsbCable, "YJX.co.mouse271220") &&
+                !Protocol.SupportsSettingsWrites(PointerTransport.WirelessReceiver, cableFirmware), "Changed or cross-transport firmware cannot enable writes");
             byte[] raw = new byte[64];
             Hex("aa 0e 00 e4 38 00 00 00 00 01 03 06 03 20 03 b0 04 40 06 60 09 a0 0f 40 1f").CopyTo(raw, 0);
             for (int i = 25; i < raw.Length; i++) raw[i] = (byte)(i + 1);
-            byte[] cableWrite = Protocol.BuildSettingsWrite(raw, new[] {800,1200,1600,2400,4000,8000}, 2, 3, MouseTransport.UsbCable);
+            byte[] cableWrite = Protocol.BuildSettingsWrite(raw, new[] {800,1200,1600,2400,4000,8000}, 2, 3, PointerTransport.UsbCable);
             Check(cableWrite.Take(8).SequenceEqual(Hex("55 0f ae 0a 2f 01 01 00")), "Cable source-backed write header");
             for (int i = 8; i < 64; i++) Check(cableWrite[i] == (i == 12 ? 2 : raw[i]), "Cable stage write preserves opaque bytes");
             Check(raw[12] == 3, "Cable writer preserves original snapshot");
@@ -205,7 +205,7 @@ namespace DeviceCompanion
             {
                 scripted.Receive(ScriptedHidTransport.Payload(header));
                 Check(device.ReadNotification(1), "Consume unsupported cable unsolicited frame");
-                Check(connection.State == MouseConnectionState.MouseOnline && connection.Generation == generation &&
+                Check(connection.State == PointerConnectionState.PointerOnline && connection.Generation == generation &&
                     connection.Battery.Current.Percent == 100 && notifications.Revision == 0,
                     "Cable unsolicited frame must not alter authoritative telemetry");
             }
@@ -219,7 +219,7 @@ namespace DeviceCompanion
                 dpiReport[9] = (byte)expected;
                 dpiReport[3] = (byte)(0xcb + expected);
                 int decoded;
-                Check(Protocol.TryDecodeStageNotification(dpiReport, 0, MouseTransport.UsbCable, out decoded) && decoded == expected, "Decode captured cable stage");
+                Check(Protocol.TryDecodeStageNotification(dpiReport, 0, PointerTransport.UsbCable, out decoded) && decoded == expected, "Decode captured cable stage");
                 Check(!Protocol.TryDecodeStageNotification(dpiReport, 0, out decoded), "Cable frame must not decode as receiver");
                 scripted.Receive((byte[])dpiReport.Clone()); device.ReadNotification(1);
                 Check(latest == expected, "Deliver cable stage immediately without settings query");
@@ -231,35 +231,35 @@ namespace DeviceCompanion
             {
                 byte old = dpiReport[index]; dpiReport[index] = 255;
                 int ignored;
-                Check(!Protocol.TryDecodeStageNotification(dpiReport, 0, MouseTransport.UsbCable, out ignored), "Reject malformed cable DPI frame");
+                Check(!Protocol.TryDecodeStageNotification(dpiReport, 0, PointerTransport.UsbCable, out ignored), "Reject malformed cable DPI frame");
                 scripted.Receive((byte[])dpiReport.Clone()); device.ReadNotification(1);
                 Check(delivered == 6, "Malformed frame cannot deliver a stage");
                 dpiReport[index] = old;
             }
-            connection.Observe(MouseConnectionState.MouseOffline);
+            connection.Observe(PointerConnectionState.PointerOffline);
             scripted.Receive(dpiReport); device.ReadNotification(1); scripted.Complete();
             Check(delivered == 6 && notifications.Revision == 6, "Cable event cannot revive offline telemetry");
 
-            MouseMonitor monitor = new MouseMonitor();
-            MethodInfo publish = typeof(MouseMonitor).GetMethod("PublishConnection", BindingFlags.Instance | BindingFlags.NonPublic);
+            PointerMonitor monitor = new PointerMonitor();
+            MethodInfo publish = typeof(PointerMonitor).GetMethod("PublishConnection", BindingFlags.Instance | BindingFlags.NonPublic);
             int published = 0;
             monitor.ConnectionChanged += reading => published++;
-            ConnectionReading online = new ConnectionReading { State = MouseConnectionState.MouseOnline, Transport = MouseTransport.WirelessReceiver };
+            ConnectionReading online = new ConnectionReading { State = PointerConnectionState.PointerOnline, Transport = PointerTransport.WirelessReceiver };
             publish.Invoke(monitor, new object[] { online });
             publish.Invoke(monitor, new object[] { online });
             Check(published == 1, "Suppress duplicate state and transport");
-            online.Transport = MouseTransport.UsbCable;
+            online.Transport = PointerTransport.UsbCable;
             publish.Invoke(monitor, new object[] { online });
             Check(published == 2, "Same state on different transport must publish");
-            online.State = MouseConnectionState.MouseOffline;
+            online.State = PointerConnectionState.PointerOffline;
             publish.Invoke(monitor, new object[] { online });
             Check(published == 3, "Cable offline transition must publish");
-            online.ModelId = If603Definition.Instance.Id;
+            online.ModelId = DeviceConfigCatalog.If603.Id;
             publish.Invoke(monitor, new object[] { online });
             Check(published == 4, "Model identity changes must publish even when state and transport are unchanged");
             BatteryState identifiedBattery = new BatteryState();
-            identifiedBattery.Observe(75, false, false, If603Definition.Instance.Id);
-            Check(identifiedBattery.Current.ModelId == If603Definition.Instance.Id, "Battery telemetry carries stable model identity");
+            identifiedBattery.Observe(75, false, false, DeviceConfigCatalog.If603.Id);
+            Check(identifiedBattery.Current.ModelId == DeviceConfigCatalog.If603.Id, "Battery telemetry carries stable model identity");
         }
 
 

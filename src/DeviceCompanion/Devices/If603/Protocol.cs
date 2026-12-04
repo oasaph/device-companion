@@ -13,16 +13,16 @@ namespace DeviceCompanion
             0xaa, 0x02, 0x03, 0x32, 0x32, 0x30 };
 
 
-        internal static bool SupportsSettingsWrites(MouseTransport transport, string firmware)
+        internal static bool SupportsSettingsWrites(PointerTransport transport, string firmware)
         {
             if (firmware == null) return false;
-            return transport == MouseTransport.WirelessReceiver ? firmware.StartsWith("YJX.co.mouse271220", StringComparison.Ordinal) :
-                transport == MouseTransport.UsbCable && firmware == @"YJX.co.mouse\xAA\x02\x03220Nov  4 202510:53:55May  6 202415:15:45";
+            return transport == PointerTransport.WirelessReceiver ? firmware.StartsWith("YJX.co.mouse271220", StringComparison.Ordinal) :
+                transport == PointerTransport.UsbCable && firmware == @"YJX.co.mouse\xAA\x02\x03220Nov  4 202510:53:55May  6 202415:15:45";
         }
-        internal static string DecodeFirmware(byte[] payload, MouseTransport transport)
+        internal static string DecodeFirmware(byte[] payload, PointerTransport transport)
         {
             ValidateReply(payload, 0x03);
-            if (transport == MouseTransport.UsbCable)
+            if (transport == PointerTransport.UsbCable)
             {
                 for (int i = 0; i < WiredFirmwarePrefix.Length; i++)
                     if (payload[8 + i] != WiredFirmwarePrefix[i])
@@ -41,7 +41,7 @@ namespace DeviceCompanion
                 }
                 return text.ToString();
             }
-            if (transport != MouseTransport.WirelessReceiver)
+            if (transport != PointerTransport.WirelessReceiver)
                 throw new InvalidDataException(L.Get("Device.FirmwareTransport"));
             int end = 8;
             while (end < payload.Length && payload[end] != 0)
@@ -63,19 +63,19 @@ namespace DeviceCompanion
                 payload[7] != 0 || payload[8] > 100 || payload[9] > 1)
                 throw new InvalidDataException(L.Get("Device.CableBatteryResponse"));
         }
-        public static bool TryDecodeConnectionReply(byte[] payload, out MouseConnectionState state)
+        public static bool TryDecodeConnectionReply(byte[] payload, out PointerConnectionState state)
         {
             return TryDecodeConnection(payload, 0, false, out state);
         }
 
-        public static bool TryDecodeConnectionNotification(byte[] payload, out MouseConnectionState state)
+        public static bool TryDecodeConnectionNotification(byte[] payload, out PointerConnectionState state)
         {
             return TryDecodeConnection(payload, 0, true, out state);
         }
 
-        internal static bool TryDecodeConnection(byte[] report, int offset, bool notification, out MouseConnectionState state)
+        internal static bool TryDecodeConnection(byte[] report, int offset, bool notification, out PointerConnectionState state)
         {
-            state = MouseConnectionState.Unknown;
+            state = PointerConnectionState.Unknown;
             byte envelope = notification ? (byte)0xae : (byte)0;
             byte flag = notification ? (byte)1 : (byte)0;
             if (report == null || offset < 0 || report.Length - offset != 64 ||
@@ -84,8 +84,8 @@ namespace DeviceCompanion
                 report[offset + 6] != flag || report[offset + 7] != flag) return false;
             // P3 is checksum-like, not a universal checksum contract. Unknown
             // state codes retain their well-formed envelope but are never online.
-            if (report[offset + 8] == 2) state = MouseConnectionState.MouseOnline;
-            else if (report[offset + 8] == 1) state = MouseConnectionState.MouseOffline;
+            if (report[offset + 8] == 2) state = PointerConnectionState.PointerOnline;
+            else if (report[offset + 8] == 1) state = PointerConnectionState.PointerOffline;
             return true;
         }
 
@@ -113,17 +113,17 @@ namespace DeviceCompanion
 
         internal static bool TryDecodeStageNotification(byte[] report, int offset, out int stage)
         {
-            return TryDecodeStageNotification(report, offset, MouseTransport.WirelessReceiver, out stage);
+            return TryDecodeStageNotification(report, offset, PointerTransport.WirelessReceiver, out stage);
         }
 
-        internal static bool TryDecodeStageNotification(byte[] report, int offset, MouseTransport transport, out int stage)
+        internal static bool TryDecodeStageNotification(byte[] report, int offset, PointerTransport transport, out int stage)
         {
             stage = 0;
             // Captured receiver AE/10 and cable 00/10 envelopes are distinct.
             // D0 and unknown transports never establish a DPI stage.
-            if (transport != MouseTransport.WirelessReceiver && transport != MouseTransport.UsbCable) return false;
-            byte envelope = transport == MouseTransport.UsbCable ? (byte)0 : (byte)0xae;
-            byte flag = transport == MouseTransport.UsbCable ? (byte)0 : (byte)1;
+            if (transport != PointerTransport.WirelessReceiver && transport != PointerTransport.UsbCable) return false;
+            byte envelope = transport == PointerTransport.UsbCable ? (byte)0 : (byte)0xae;
+            byte flag = transport == PointerTransport.UsbCable ? (byte)0 : (byte)1;
             if (report == null || offset < 0 || report.Length - offset != 64 ||
                 report[offset] != 0xaa || report[offset + 1] != 0xfa ||
                 report[offset + 2] != envelope || report[offset + 4] != 0x0a ||
@@ -133,7 +133,7 @@ namespace DeviceCompanion
             return true;
         }
 
-        public static MouseSnapshot DecodeSettings(byte[] payload)
+        public static PointerSnapshot DecodeSettings(byte[] payload)
         {
             ValidateReply(payload, 0x0e);
             int count = payload[11];
@@ -147,15 +147,15 @@ namespace DeviceCompanion
                 if (i < count && dpi[i] == 0)
                     throw new InvalidDataException(L.Get("Device.ZeroDpi"));
             }
-            return new MouseSnapshot
+            return new PointerSnapshot
             {
-                Model = If603Definition.Instance,
+                Model = DeviceConfigCatalog.If603,
                 RawSettings = (byte[])payload.Clone(), Dpi = dpi,
                 ActiveStage = payload[12], PollingCode = payload[10], ObservedAt = DateTime.UtcNow
             };
         }
 
-        public static byte[] BuildSettingsWrite(byte[] current, int[] dpi, int activeStage, int pollingCode, MouseTransport transport)
+        public static byte[] BuildSettingsWrite(byte[] current, int[] dpi, int activeStage, int pollingCode, PointerTransport transport)
         {
             DeviceIdentity.RequireSettingsWrite(transport, transport);
             DecodeSettings(current);
@@ -168,7 +168,7 @@ namespace DeviceCompanion
             // Preserve opaque body bytes rather than serializing vendor defaults.
             result[0] = 0x55; result[1] = 0x0f; result[2] = 0xae; result[3] = 0x0a;
             result[4] = 0x2f; result[5] = 1; result[6] = 1;
-            result[7] = transport == MouseTransport.UsbCable ? (byte)0 : (byte)1;
+            result[7] = transport == PointerTransport.UsbCable ? (byte)0 : (byte)1;
             result[10] = (byte)pollingCode;
             result[12] = (byte)activeStage;
             for (int i = 0; i < 6; i++)
@@ -181,7 +181,7 @@ namespace DeviceCompanion
 
         internal static void ValidateRequested(int[] dpi, int activeStage, int pollingCode)
         {
-            PeripheralSettings settings = If603Definition.Instance.Settings;
+            PeripheralSettings settings = DeviceConfigCatalog.If603.Settings;
             if (dpi == null || dpi.Length != settings.StageCount)
                 throw new ArgumentException(L.Get("Device.DpiCount"), "dpi");
             for (int i = 0; i < settings.StageCount; i++)
@@ -205,7 +205,7 @@ namespace DeviceCompanion
             if (command == 0x30 && (payload[2] != 0xa5 || payload[3] != 0x0b ||
                 payload[4] != 0x0a || payload[5] != 1 || payload[6] != 1 || payload[7] != 0))
                 throw new InvalidDataException(L.Get("Device.BatteryFraming"));
-            MouseConnectionState state;
+            PointerConnectionState state;
             if (command == 0xed && !TryDecodeConnectionReply(payload, out state))
                 throw new InvalidDataException(L.Get("Device.OnlineFraming"));
         }

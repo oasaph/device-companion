@@ -16,8 +16,8 @@ namespace DeviceCompanion
         private byte pendingCommand;
         private long pendingStart;
         private int pendingTimeout;
-        public MouseTransport Transport { get; }
-        public If603CaptureSession() : this(PeripheralRegistry.Default.Discover(If603Definition.Instance)) { }
+        public PointerTransport Transport { get; }
+        public If603CaptureSession() : this(PeripheralRegistry.Default.Discover(DeviceConfigCatalog.If603)) { }
         private If603CaptureSession(PeripheralCandidate candidate) : this(candidate, PeripheralRegistry.Default.OpenTransport(candidate)) { }
         internal If603CaptureSession(PeripheralCandidate candidate, IHidReportTransport transport)
         { hid = transport; Transport = candidate.Identity.Transport; }
@@ -29,7 +29,7 @@ namespace DeviceCompanion
                 ThrowIfDisposed();
                 if (pending) throw new InvalidOperationException(L.Get("Device.InvalidCommand"));
                 if (timeoutMilliseconds < 1 || timeoutMilliseconds > 2000) throw new ArgumentOutOfRangeException(nameof(timeoutMilliseconds));
-                if (query == If603ReadQuery.Online && Transport != MouseTransport.WirelessReceiver)
+                if (query == If603ReadQuery.Online && Transport != PointerTransport.WirelessReceiver)
                     throw new InvalidOperationException(L.Get("Hid.CableOnlineQuery"));
                 report.AsSpan().Clear();
                 ReadOnlySpan<byte> prefix = query switch {

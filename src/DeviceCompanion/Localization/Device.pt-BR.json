@@ -68,5 +68,7 @@
   "Headset.NoResponse": "O headset não respondeu à consulta de bateria.",
   "Headset.NotDetected": "Nenhum receptor de headset compatível foi encontrado.",
   "Headset.Offline": "O headset está desligado ou fora de alcance.",
-  "Headset.NotConnected": "Conecte o headset antes de alterar as configurações."
+  "Headset.NotConnected": "Conecte o headset antes de alterar as configurações.",
+  "Device.ConfigInvalid": "A configuração do dispositivo {0} é inválida ({1}): {2}",
+  "Device.ConfigMissing": "A configuração embutida do dispositivo {0} está ausente."
 }

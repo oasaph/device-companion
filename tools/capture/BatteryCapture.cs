@@ -110,7 +110,7 @@ internal sealed class BatteryCapture : Form
         {
             try
             {
-                if(device.Transport!=MouseTransport.WirelessReceiver)throw new InvalidOperationException("This dock-cycle capture is receiver-only. Disconnect the mouse cable and connect its receiver.");
+                if(device.Transport!=PointerTransport.WirelessReceiver)throw new InvalidOperationException("This dock-cycle capture is receiver-only. Disconnect the mouse cable and connect its receiver.");
                 byte[] raw=new byte[64];
                 byte[] prefix={0x55,0x30,0xa5,0x0b,0x2e,1,1,0,0,0};
                 long lastQuery=-10000;long pendingAt=-1;int previousPhase=-2;

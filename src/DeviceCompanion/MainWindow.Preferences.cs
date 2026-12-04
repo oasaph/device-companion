@@ -98,13 +98,26 @@ namespace DeviceCompanion
         }
         private async Task SaveAlert()
         {
-            try { var persisted = CompanionPreferences.SaveAlert((int)(threshold.Value ?? settings.LowBatteryThreshold), settingsPath); settings.LowBatteryThreshold = persisted.LowBatteryThreshold; lowNotified = false; await dialogs.Message(this, L.Get("Shell.AlertSaved"), L.Get("Shell.AlertSavedBody")); }
+            try { var persisted = CompanionPreferences.SaveAlert((int)(threshold.Value ?? settings.LowBatteryThreshold), settingsPath); settings.LowBatteryThreshold = persisted.LowBatteryThreshold; lowNotified.Clear(); await dialogs.Message(this, L.Get("Shell.AlertSaved"), L.Get("Shell.AlertSavedBody")); }
             catch (Exception e) { diagnostics.Write(DiagnosticLevel.Warning, "settings", "save-failed", DiagnosticFault.Detail(e) + " field=alert", L.Get("Views.Diagnostics.SettingsSaveFailed", "alert")); await dialogs.Message(this, L.Get("Shell.AlertError"), e.Message); }
         }
         private async Task SaveLive()
         {
-            try { var persisted = CompanionPreferences.SaveLive(live.IsChecked == true, (int)(interval.Value ?? settings.ReconciliationSeconds), settingsPath); settings.ReconciliationSeconds = persisted.ReconciliationSeconds; settings.LiveUpdates = persisted.LiveUpdates; monitor.Configure(settings.LiveUpdates, settings.ReconciliationSeconds); headset.Configure(settings.LiveUpdates, settings.ReconciliationSeconds); if (!settings.LiveUpdates) { history.MarkGap("Live updates paused"); current = false; stale = true; PresentConnection(); status.Text = L.Get("Shell.LivePausedStatus"); } UpdateActions(); }
-            catch (Exception e) { savingLive = true; live.IsChecked = settings.LiveUpdates; interval.Value = settings.ReconciliationSeconds; savingLive = false; diagnostics.Write(DiagnosticLevel.Warning, "settings", "save-failed", DiagnosticFault.Detail(e) + " field=live", L.Get("Views.Diagnostics.SettingsSaveFailed", "live")); await dialogs.Message(this, L.Get("Shell.LiveError"), e.Message); }
+            try
+            {
+                var persisted = CompanionPreferences.SaveLive(live.IsChecked == true, (int)(interval.Value ?? settings.ReconciliationSeconds), settingsPath);
+                settings.ReconciliationSeconds = persisted.ReconciliationSeconds;
+                settings.LiveUpdates = persisted.LiveUpdates;
+                host.Configure(settings.LiveUpdates, settings.ReconciliationSeconds);
+                if (!settings.LiveUpdates) { history.MarkGap("Live updates paused"); SelectedPointer?.MarkPaused(); }
+                UpdateActions();
+            }
+            catch (Exception error)
+            {
+                savingLive = true; live.IsChecked = settings.LiveUpdates; interval.Value = settings.ReconciliationSeconds; savingLive = false;
+                diagnostics.Write(DiagnosticLevel.Warning, "settings", "save-failed", DiagnosticFault.Detail(error) + " field=live", L.Get("Views.Diagnostics.SettingsSaveFailed", "live"));
+                await dialogs.Message(this, L.Get("Shell.LiveError"), error.Message);
+            }
         }
     }
 }

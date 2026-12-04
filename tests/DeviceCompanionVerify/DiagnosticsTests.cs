@@ -20,8 +20,9 @@ namespace DeviceCompanion
             "LastFailureUtc", "LastReadLatencyMs", "SettingsWrites", "SettingsWriteFailures", "LiveUpdates",
             "MappingsEnabled", "ReconciliationSeconds", "ProfileCount", "BatteryPercent", "Charging",
             "TelemetryCurrent", "ActiveStage", "PollingCode", "Dpi", "Autostart", "CloseToTray", "TimelineCapacity",
-            "TimelineDropped", "JournalFailures", "Files", "BackupCount", "PreviousSession", "Timeline", "Exclusions"
+            "TimelineDropped", "JournalFailures", "Files", "BackupCount", "PreviousSession", "Timeline", "Exclusions", "Devices"
         };
+        private static readonly string[] DeviceProperties = { "Id", "Category", "Connected", "BatteryPercent", "Charging", "Transport" };
         private static readonly string[] TimelineProperties = { "Utc", "Level", "Kind", "Reason", "Detail" };
         private static readonly string[] PreviousProperties = { "StartedUtc", "EndedUtc", "CleanExit", "Timeline" };
 
@@ -50,6 +51,8 @@ namespace DeviceCompanion
         {
             Properties(root, ReportProperties);
             Check(root.GetProperty("Schema").GetInt32() == 2, "schema version changed");
+            Check(root.GetProperty("Devices").ValueKind == JsonValueKind.Array, "device list is not an array");
+            foreach (JsonElement device in root.GetProperty("Devices").EnumerateArray()) Properties(device, DeviceProperties);
             foreach (JsonElement item in root.GetProperty("Timeline").EnumerateArray())
                 Properties(item, TimelineProperties);
             JsonElement previous = root.GetProperty("PreviousSession");
@@ -76,7 +79,7 @@ namespace DeviceCompanion
             var diagnostics = new DiagnosticsState();
             diagnostics.ReadSucceeded(); diagnostics.ReadSucceeded(); diagnostics.Stage();
             diagnostics.Battery(true); diagnostics.Battery(false); diagnostics.NoteUnavailable();
-            diagnostics.SetConnection(MouseConnectionState.MouseOnline);
+            diagnostics.SetConnection(PointerConnectionState.PointerOnline);
             const string path = @"C:\Users\SecretPerson\serial-ABC";
             const string physical = "/sys/devices/private-usb-parent-SECRET";
             const string session = "session-token-SECRET";
@@ -88,12 +91,12 @@ namespace DeviceCompanion
             var settings = new CompanionSettings { Enabled = true, LiveUpdates = false,
                 ReconciliationSeconds = 45, Language = "pt-BR" };
             settings.Profiles.Add(new AppProfile { Executable = profile, Middle = MouseAction.Copy });
-            var snapshot = new MouseSnapshot {
-                Model = If603Definition.Instance, DevicePath = path, PhysicalId = physical,
+            var snapshot = new PointerSnapshot {
+                Model = DeviceConfigCatalog.If603, DevicePath = path, PhysicalId = physical,
                 SessionIdentity = session, Firmware = firmware,
                 RawFirmware = Encoding.UTF8.GetBytes(rawFirmware), RawSettings = Encoding.UTF8.GetBytes(rawSettings),
                 Dpi = new[] { 800, 1200, 1600, 2400, 4000, 8000 }, PollingCode = 2,
-                Transport = MouseTransport.UsbCable, ActiveStage = 1, BatteryPercent = 99
+                Transport = PointerTransport.UsbCable, ActiveStage = 1, BatteryPercent = 99
             };
             diagnostics.Write(DiagnosticLevel.Info, "profile", "changed", "Profile configuration changed", display);
             diagnostics.Write(DiagnosticLevel.Info, "startup", "summary", App.StartupDetail(settings, true), display);
@@ -105,7 +108,7 @@ namespace DeviceCompanion
                 Directory.CreateDirectory(Path.Combine(root, "backups"));
                 File.WriteAllText(Path.Combine(root, "backups", "a.txt"), profile);
                 using JsonDocument document = JsonDocument.Parse(diagnostics.CreateSupportJson(settings, snapshot,
-                    new BatteryReading { Percent = 70, Charging = true }, 4, true, MouseTransport.Unknown, true, true,
+                    new BatteryReading { Percent = 70, Charging = true }, 4, true, PointerTransport.Unknown, true, true,
                     ReportEnvironment.Create(root)));
                 JsonElement report = document.RootElement;
                 Schema(report);
@@ -133,12 +136,12 @@ namespace DeviceCompanion
                     report.GetProperty("BatteryEvents").GetInt64() == 1 && report.GetProperty("UnavailableEvents").GetInt64() == 1, "counters changed or ordinary battery query counted as notification");
                 Check(report.GetProperty("MappingsEnabled").GetBoolean() && !report.GetProperty("LiveUpdates").GetBoolean() &&
                     report.GetProperty("ReconciliationSeconds").GetInt32() == 45 && report.GetProperty("ProfileCount").GetInt32() == 2, "safe preference summary lost");
-                Check(report.GetProperty("Language").GetString() == "pt-BR" && report.GetProperty("Model").GetString() == If603Definition.Instance.Id &&
+                Check(report.GetProperty("Language").GetString() == "pt-BR" && report.GetProperty("Model").GetString() == DeviceConfigCatalog.If603.Id &&
                     report.GetProperty("Autostart").GetBoolean() && report.GetProperty("CloseToTray").GetBoolean(), "startup context lost");
                 Check(report.GetProperty("BatteryPercent").GetInt32() == 70 && report.GetProperty("Charging").GetBoolean() &&
                     report.GetProperty("ActiveStage").GetInt32() == 4 && report.GetProperty("PollingCode").GetInt32() == 2 &&
                     report.GetProperty("TelemetryCurrent").GetBoolean() && report.GetProperty("Transport").GetString() == "UsbCable" &&
-                    report.GetProperty("Connection").GetString() == "MouseOnline", "current telemetry was replaced with stale snapshot fields");
+                    report.GetProperty("Connection").GetString() == "PointerOnline", "current telemetry was replaced with stale snapshot fields");
                 Check(report.GetProperty("Dpi").EnumerateArray().Select(value => value.GetInt32()).SequenceEqual(snapshot.Dpi), "DPI summary changed");
                 JsonElement last = report.GetProperty("Timeline")[report.GetProperty("Timeline").GetArrayLength() - 1];
                 Check(last.GetProperty("Level").GetString() == "warning" && last.GetProperty("Kind").GetString() == "device" &&
@@ -281,7 +284,7 @@ namespace DeviceCompanion
                 root.GetProperty("Transport").GetString() == "Unknown" && root.GetProperty("BatteryPercent").GetInt32() == -1 &&
                 !root.GetProperty("TelemetryCurrent").GetBoolean() && root.GetProperty("Timeline").GetArrayLength() == 0, "missing snapshot fabricated telemetry");
             using JsonDocument bluetooth = JsonDocument.Parse(new DiagnosticsState().CreateSupportJson(
-                new CompanionSettings(), null, new BatteryReading { Percent = -1 }, 0, false, MouseTransport.Bluetooth));
+                new CompanionSettings(), null, new BatteryReading { Percent = -1 }, 0, false, PointerTransport.Bluetooth));
             Check(bluetooth.RootElement.GetProperty("Transport").GetString() == "Bluetooth",
                 "Bluetooth input-only transport is retained without a snapshot");
         }

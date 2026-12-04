@@ -153,8 +153,8 @@ namespace DeviceCompanion
             // Exact ED prefixes from online-20261202-140318.tsv, zero padded.
             string[] replies = { "AA ED 00 03 01 00 00 00 02", "AA ED 00 02 01 00 00 00 01" };
             string[] events = { "AA ED AE 06 01 01 01 01 02", "AA ED AE 05 01 01 01 01 01" };
-            MouseConnectionState[] states = { MouseConnectionState.MouseOnline, MouseConnectionState.MouseOffline };
-            MouseConnectionState state;
+            PointerConnectionState[] states = { PointerConnectionState.PointerOnline, PointerConnectionState.PointerOffline };
+            PointerConnectionState state;
             for (int i = 0; i < states.Length; i++)
             {
                 byte[] reply = Payload(replies[i]);
@@ -183,7 +183,7 @@ namespace DeviceCompanion
                 foreach (byte unknown in new byte[] { 0, 3, 255 })
                 {
                     valid[8] = unknown;
-                    Check(Protocol.TryDecodeConnection(valid, 0, notification, out state) && state == MouseConnectionState.Unknown,
+                    Check(Protocol.TryDecodeConnection(valid, 0, notification, out state) && state == PointerConnectionState.Unknown,
                         "well-formed unknown ED state never becomes offline or online");
                 }
                 valid[3] ^= 0xff;
@@ -198,28 +198,28 @@ namespace DeviceCompanion
         private static void ConnectionGenerationOrdering()
         {
             var connection = new DeviceConnectionState();
-            Check(connection.State == MouseConnectionState.Unknown && !connection.TelemetryCurrent && !connection.Battery.HasValue,
+            Check(connection.State == PointerConnectionState.Unknown && !connection.TelemetryCurrent && !connection.Battery.HasValue,
                 "new receiver is unknown with no telemetry");
-            Check(connection.Observe(MouseConnectionState.MouseOffline), "initial offline state is a real transition");
+            Check(connection.Observe(PointerConnectionState.PointerOffline), "initial offline state is a real transition");
             long offline = connection.Generation;
             Check(!connection.EstablishSnapshot(offline), "offline cannot establish a snapshot");
-            Check(connection.Observe(MouseConnectionState.MouseOnline), "wake transition observed");
+            Check(connection.Observe(PointerConnectionState.PointerOnline), "wake transition observed");
             long online = connection.Generation;
             Check(!connection.TelemetryCurrent, "online event alone does not establish telemetry");
             Check(connection.EstablishSnapshot(online), "verified full snapshot establishes online generation");
             connection.Battery.Observe(68, false, false);
             Check(connection.TelemetryCurrent && connection.Battery.HasValue, "online verified battery available");
-            Check(!connection.Observe(MouseConnectionState.MouseOnline) && connection.Generation == online && connection.TelemetryCurrent,
+            Check(!connection.Observe(PointerConnectionState.PointerOnline) && connection.Generation == online && connection.TelemetryCurrent,
                 "same-state reconciliation does not invalidate telemetry");
-            connection.Observe(MouseConnectionState.MouseOffline);
+            connection.Observe(PointerConnectionState.PointerOffline);
             Check(!connection.TelemetryCurrent && !connection.Battery.HasValue, "offline invalidates battery and snapshot");
-            connection.Observe(MouseConnectionState.MouseOnline);
+            connection.Observe(PointerConnectionState.PointerOnline);
             Check(!connection.IsOnlineGeneration(online) && !connection.EstablishSnapshot(online),
                 "offline-online pair during a command invalidates earlier generation");
             Check(!connection.TelemetryCurrent && !connection.Battery.HasValue, "wake cannot resurrect cached battery");
             Check(connection.EstablishSnapshot(connection.Generation), "fresh wake snapshot can establish telemetry");
             connection.Battery.Observe(67, false, true);
-            connection.Observe(MouseConnectionState.Unknown);
+            connection.Observe(PointerConnectionState.Unknown);
             Check(!connection.TelemetryCurrent && !connection.Battery.HasValue, "unknown ED state invalidates cached telemetry");
             Check(!connection.EstablishSnapshot(connection.Generation), "unknown state cannot authorize telemetry");
             Check(new ReceiverNotFoundException("missing") is System.IO.IOException, "typed missing receiver retains I/O exception compatibility");
@@ -227,7 +227,7 @@ namespace DeviceCompanion
 
         private static void PausedMonitorLifecycle()
         {
-            MouseMonitor monitor = new MouseMonitor();
+            PointerMonitor monitor = new PointerMonitor();
             bool rejected = false;
             try { monitor.Configure(false, 4); }
             catch (ArgumentOutOfRangeException) { rejected = true; }
@@ -244,7 +244,7 @@ namespace DeviceCompanion
             try { monitor.RefreshAsync(); }
             catch (ObjectDisposedException) { rejected = true; }
             Check(rejected, "stopped monitor rejects new work");
-            MouseMonitor neverStarted = new MouseMonitor();
+            PointerMonitor neverStarted = new PointerMonitor();
             Check(neverStarted.StopAsync().IsCompleted, "stop before start completes");
         }
     }

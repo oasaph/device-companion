@@ -1,0 +1,77 @@
+{
+  "schemaVersion": 1,
+  "id": "hrebos.osiris-if603",
+  "displayName": "HREBOS Osiris IF-603",
+  "manufacturer": "Hrebos",
+  "category": "pointer",
+  "protocol": "builtin.if603",
+  "capabilities": ["battery", "dpi", "polling", "settings", "inputTester"],
+  "matches": [
+    {
+      "transport": "usbCable",
+      "vendorId": 43172,
+      "productId": 8789,
+      "interface": 2,
+      "usagePage": 65281,
+      "usage": 16,
+      "reportId": 0,
+      "inputBytes": 64,
+      "outputBytes": 64,
+      "featureBytes": 0
+    },
+    {
+      "transport": "wirelessReceiver",
+      "vendorId": 43173,
+      "productId": 8789,
+      "interface": 2,
+      "usagePage": 65281,
+      "usage": 16,
+      "reportId": 0,
+      "inputBytes": 64,
+      "outputBytes": 64,
+      "featureBytes": 0
+    }
+  ],
+  "inputMatches": [
+    {
+      "bus": "usb",
+      "vendorId": 43172,
+      "productId": 8789,
+      "interface": 0,
+      "relativeX": true,
+      "relativeY": true,
+      "left": true,
+      "right": true,
+      "middle": true
+    },
+    {
+      "bus": "usb",
+      "vendorId": 43173,
+      "productId": 8789,
+      "interface": 0,
+      "relativeX": true,
+      "relativeY": true,
+      "left": true,
+      "right": true,
+      "middle": true
+    },
+    {
+      "bus": "bluetooth",
+      "vendorId": 10007,
+      "productId": 12976,
+      "interface": 0,
+      "relativeX": true,
+      "relativeY": true,
+      "left": true,
+      "right": true,
+      "middle": true
+    }
+  ],
+  "pointer": {
+    "dpiMinimum": 200,
+    "dpiMaximum": 8000,
+    "dpiStep": 100,
+    "stageCount": 6,
+    "pollingRates": [125, 250, 500, 1000]
+  }
+}

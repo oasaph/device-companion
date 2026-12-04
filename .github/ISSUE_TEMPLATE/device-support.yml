@@ -1,0 +1,85 @@
+name: Device support request
+description: Ask for a device profile or a read-only descriptor
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Built-in hardware-verified profiles are the HREBOS Osiris IF-603 and the Logitech G535. Any other HID device can get read-only battery and charging support through a JSON descriptor; settings writes and input observation need a built-in codec and a pull request.
+
+        Never include serial numbers, personal file paths or a descriptor you are not allowed to share.
+  - type: input
+    id: device
+    attributes:
+      label: Device name and model
+      placeholder: Acme Keyboard K7
+    validations:
+      required: true
+  - type: input
+    id: manufacturer
+    attributes:
+      label: Manufacturer
+      placeholder: Acme
+  - type: input
+    id: ids
+    attributes:
+      label: USB vendor and product IDs (optional)
+      placeholder: "0x046d / 0x0ac4"
+  - type: dropdown
+    id: category
+    attributes:
+      label: Category
+      options:
+        - Pointer
+        - Audio
+        - Keyboard
+        - Controller
+        - Other
+    validations:
+      required: true
+  - type: dropdown
+    id: transport
+    attributes:
+      label: Connection
+      options:
+        - USB cable
+        - Wireless receiver
+        - Bluetooth
+        - Other
+    validations:
+      required: true
+  - type: dropdown
+    id: scope
+    attributes:
+      label: What should be shown?
+      options:
+        - Battery and charging only (read-only descriptor)
+        - Settings and battery (needs a built-in codec and a pull request)
+        - Input observation (needs a built-in codec and a pull request)
+    validations:
+      required: true
+  - type: textarea
+    id: descriptor
+    attributes:
+      label: Descriptor JSON (optional)
+      description: Paste or link a `descriptor.v1` file with no personal data.
+  - type: checkboxes
+    id: testing
+    attributes:
+      label: Testing
+      options:
+        - label: I can test on the physical device.
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Operating system
+      options:
+        - Windows x64
+        - Linux x64
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: Privacy
+      options:
+        - label: I removed personal paths, device serials and unrelated application names.
+          required: true

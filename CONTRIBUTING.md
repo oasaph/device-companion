@@ -1,4 +1,4 @@
-# Contributing to Device Companion
+﻿# Contributing to Device Companion
 
 Contributions are accepted under **AGPL-3.0-only** on an inbound=outbound basis: what you send is
 licensed to everyone under the same terms as the project. Read [LICENSE](LICENSE) first.
@@ -40,6 +40,25 @@ Every first-party `.cs` file under `src/`, `tests/` and `tools/capture/` starts 
 
 Do not add that header to generated files, JSON data, research evidence, captures or third-party
 code. Keep [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) current when dependencies change.
+
+## Device profiles and plugins
+
+Device identity, category, capabilities, matching and UI ranges live in `devices/*.json`. Pick the path that matches the feature set:
+
+- **Built-in profile:** edit or add a config in `devices/` and, when the protocol changes, its compiled codec, tests and verification limits. The built-in IDs `hrebos.osiris-if603` and `logitech.g535` are persisted keys; do not rename them. A built-in config may select only `builtin.if603` or `builtin.g535`.
+- **Read-only descriptor:** a `descriptor.v1` file that matches one HID identity and reads battery/charging. It must contain no settings, input-observation or executable fields, and it is installed in the user data directory, not in the repository.
+
+Validate every config change before pushing:
+
+```powershell
+.\verify.ps1 -ValidateConfigs
+```
+
+```bash
+bash verify-linux.sh --validate-configs
+```
+
+The same gate runs in CI. A descriptor must stay read-only: exactly one declared query per poll, no writes beyond it, no input observation, no code. Never commit personal paths, serial numbers or a descriptor you are not allowed to share. The schema, precedence rules and limits are in [docs/device-plugins.md](docs/device-plugins.md); the pull request template has the device checklist.
 
 ## Before you send a change
 

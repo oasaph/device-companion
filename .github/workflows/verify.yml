@@ -46,6 +46,14 @@ jobs:
         run: python tools/testing/test_check_dco.py
       - name: Restore locked dependencies
         run: dotnet restore tests/DeviceCompanionVerify/DeviceCompanionVerify.csproj -p:DevicePlatform=${{ matrix.platform }} --locked-mode
+      - name: Validate device configs
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: ./verify.ps1 -ValidateConfigs
+      - name: Validate device configs
+        if: runner.os == 'Linux'
+        shell: bash
+        run: bash verify-linux.sh --validate-configs
       - name: Windows regression and coverage
         if: runner.os == 'Windows'
         shell: pwsh
