@@ -120,7 +120,11 @@ namespace DeviceCompanion
                     report.GetProperty("LastFailureReason").GetString() == "read-failed", "level counters or last failure lost");
                 JsonElement summary = report.GetProperty("Timeline").EnumerateArray().Single(item => item.GetProperty("Kind").GetString() == "startup");
                 string summaryDetail = summary.GetProperty("Detail").GetString();
-                Check(summaryDetail.StartsWith("Device Companion ", StringComparison.Ordinal) && summaryDetail.Contains("language=pt-BR", StringComparison.Ordinal),
+                Check(summaryDetail.StartsWith("Device Companion ", StringComparison.Ordinal) &&
+                    summaryDetail.Contains("; .NET ", StringComparison.Ordinal) &&
+                    summaryDetail.Contains("; language=", StringComparison.Ordinal) &&
+                    summaryDetail.Contains("; theme=", StringComparison.Ordinal) &&
+                    summaryDetail.Contains("; autostart=on", StringComparison.Ordinal),
                     "startup summary is not exported as an invariant detail");
                 Check(report.GetProperty("Application").GetString() == AppIdentity.Name &&
                     report.GetProperty("Runtime").GetString() == Environment.Version.ToString() &&
