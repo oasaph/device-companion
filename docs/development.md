@@ -343,8 +343,9 @@ was already submitted is detected and skipped, so a re-run is a no-op. Because
 release raises no workflow-starting event; the publish job dispatches the submission explicitly, and
 `workflow_dispatch` is exempt from that suppression. The workflow needs the
 `WINGET_PKGS_TOKEN` secret (classic token, `public_repo` scope); without it the manifests are still
-generated, validated and attached to the run for a manual submission. Record channel state in
-[`.github/promotion/channels.md`](../.github/promotion/channels.md).
+generated, validated and attached to the run for a manual submission. Verify a rotated token and the
+fork without submitting anything with `gh workflow run winget-submit.yml -f check_only=true`. Record
+channel state in [`.github/promotion/channels.md`](../.github/promotion/channels.md).
 
 ## Change application assets intentionally
 

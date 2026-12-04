@@ -14,7 +14,11 @@ on:
     inputs:
       version:
         description: Released version without the v prefix, for example 0.3.0
-        required: true
+        required: false
+      check_only:
+        description: Only verify WINGET_PKGS_TOKEN and the fork; submit nothing
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -24,8 +28,28 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  preflight:
+    if: github.event_name == 'workflow_dispatch' && inputs.check_only
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Verify the token and the fork
+        shell: bash
+        env:
+          WINGET_PKGS_TOKEN: ${{ secrets.WINGET_PKGS_TOKEN }}
+          OWNER: ${{ github.repository_owner }}
+        run: |
+          set -euo pipefail
+          if [ -z "${WINGET_PKGS_TOKEN}" ]; then
+            echo 'WINGET_PKGS_TOKEN is not set.' >&2
+            exit 1
+          fi
+          echo "token account: $(GH_TOKEN="$WINGET_PKGS_TOKEN" gh api user --jq .login)"
+          GH_TOKEN="$WINGET_PKGS_TOKEN" gh api "repos/$OWNER/winget-pkgs" --jq '"fork: " + .full_name'
+          gh api "repos/microsoft/winget-pkgs" --jq '"upstream: " + .full_name'
+
   submit:
-    if: github.event_name == 'workflow_dispatch' || !github.event.release.prerelease
+    if: (github.event_name == 'workflow_dispatch' || !github.event.release.prerelease) && inputs.check_only != true
     runs-on: windows-latest
     timeout-minutes: 20
     env:
@@ -44,6 +68,7 @@ jobs:
           $version = $env:INPUT_VERSION
           if ($version) { $version = $version -replace '^v', '' }
           else { $version = $env:TAG -replace '^v', '' }
+          if (-not $version) { throw 'Pass version=<version> for a dispatch, or check_only=true to verify the secret.' }
           if ($version -notmatch '^\d+\.\d+\.\d+$') { throw "Version '$version' is not major.minor.build." }
           "RELEASE_VERSION=$version" >> $env:GITHUB_ENV
       - name: Download the released installer
