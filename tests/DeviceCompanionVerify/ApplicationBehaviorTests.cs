@@ -128,9 +128,9 @@ namespace DeviceCompanion
                 Ui.SyncTheme(app);
             }
         }
-        private static byte[] Icon(int stage, int percent, bool charging)
+        private static byte[] Icon(int stage, ModePalette.BatteryGauge? mouse, ModePalette.BatteryGauge? headset = null)
         {
-            using var bitmap = ModePalette.RenderIcon(stage, percent, charging);
+            using var bitmap = ModePalette.RenderIcon(stage, mouse, headset);
             Check(bitmap.PixelSize.Width == 32 && bitmap.PixelSize.Height == 32, "Tray icon keeps native dimensions");
             var pixels = new byte[32 * 32 * 4];
             var pinned = System.Runtime.InteropServices.GCHandle.Alloc(pixels, System.Runtime.InteropServices.GCHandleType.Pinned);
@@ -140,13 +140,21 @@ namespace DeviceCompanion
         }
         private static void Icons()
         {
-            var unknown = Icon(0, -1, false); var empty = Icon(1, 0, false); var low = Icon(1, 10, false);
-            var half = Icon(1, 50, false); var full = Icon(1, 100, false); var charging = Icon(1, 50, true);
+            var unknown = Icon(0, new ModePalette.BatteryGauge(-1, false));
+            var empty = Icon(1, new ModePalette.BatteryGauge(0, false));
+            var low = Icon(1, new ModePalette.BatteryGauge(10, false));
+            var half = Icon(1, new ModePalette.BatteryGauge(50, false));
+            var full = Icon(1, new ModePalette.BatteryGauge(100, false));
+            var charging = Icon(1, new ModePalette.BatteryGauge(50, true));
             Check(!unknown.SequenceEqual(empty) && !empty.SequenceEqual(low) && !low.SequenceEqual(half) && !half.SequenceEqual(full), "Unknown/empty/partial/full readings have different raster cues");
             Check(!half.SequenceEqual(charging), "Charging adds its distinct cue");
-            Check(full.SequenceEqual(Icon(1, 120, false)) && empty.SequenceEqual(Icon(1, 0, false)), "Out-of-range high percentage clamps to full ring");
-            for (int stage = 2; stage <= 6; stage++) Check(!half.SequenceEqual(Icon(stage, 50, false)), "Stage identification differs from stage one");
+            Check(full.SequenceEqual(Icon(1, new ModePalette.BatteryGauge(120, false))) && empty.SequenceEqual(Icon(1, new ModePalette.BatteryGauge(0, false))), "Out-of-range high percentage clamps to a full gauge");
+            for (int stage = 2; stage <= 6; stage++) Check(!half.SequenceEqual(Icon(stage, new ModePalette.BatteryGauge(50, false))), "Stage identification differs from stage one");
             Check(unknown.Where((_, i) => i % 4 == 3).Any(alpha => alpha > 0), "Icons are not blank transparent placeholders");
+            var both = Icon(1, new ModePalette.BatteryGauge(50, false), new ModePalette.BatteryGauge(50, false));
+            Check(!half.SequenceEqual(both), "A second device splits the gauge instead of being hidden");
+            Check(!both.SequenceEqual(Icon(1, new ModePalette.BatteryGauge(50, false), new ModePalette.BatteryGauge(10, false))), "Each gauge half carries its own reading");
+            Check(!Icon(1, new ModePalette.BatteryGauge(50, false), new ModePalette.BatteryGauge(50, true)).SequenceEqual(both), "Either device charging raises the cue");
         }
         private sealed class Lifetime
         {
@@ -174,7 +182,7 @@ namespace DeviceCompanion
         {
             internal readonly List<Window> Owners = new();
             internal int Messages;
-            internal override Task<bool> Confirm(Window owner, string title, string message, string action = null) { Owners.Add(owner); return Task.FromResult(accept); }
+            internal override Task<bool> Confirm(Window owner, string title, string message, string acceptLabel = null, string cancelLabel = null) { Owners.Add(owner); return Task.FromResult(accept); }
             internal override Task Message(Window owner, string title, string message) { Owners.Add(owner); Messages++; return Task.CompletedTask; }
         }
     }

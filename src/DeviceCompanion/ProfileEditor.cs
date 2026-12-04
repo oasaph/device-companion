@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-only
+﻿// SPDX-License-Identifier: AGPL-3.0-only
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -55,16 +55,20 @@ namespace DeviceCompanion
             settings = Ui.Stack(
                 Ui.Field(L.Get("Views.Profile.Executable"), executable),
                 Ui.Text(L.Get("Views.Profile.FilenameHelp"), 13, Ui.Muted), nameError,
+                Ui.Rule(),
                 Section(L.Get("Views.Profile.Buttons"), L.Get("Views.Profile.ButtonsHelp"), true,
                     Ui.Field(names[0], actions[0]), Ui.Field(names[1], actions[1]), Ui.Field(names[2], actions[2]),
                     Ui.Text(L.Get("Views.Profile.ClicksHelp"), 13, Ui.Muted)),
+                Ui.Rule(),
                 Section(L.Get("Views.Profile.Scrolling"), L.Get("Views.Profile.ScrollingHelp"), false,
                     reverseScroll, Ui.Field(L.Get("Views.Profile.Speed"), scrollMultiplier), shiftHorizontalScroll,
                     Ui.Text(L.Get("Views.Profile.Priority"), 13, Ui.Muted)),
+                Ui.Rule(),
                 Section(L.Get("Views.Profile.ShiftLayer"), L.Get("Views.Profile.ShiftHelp"), false,
                     shift, Ui.Field(L.Get("Views.Profile.HoldButton"), trigger),
                     Ui.Text(L.Get("Views.Profile.TapHelp"), 13, Ui.Muted),
                     Ui.Field(names[3], actions[3]), Ui.Field(names[4], actions[4]), Ui.Field(names[5], actions[5]), Ui.Field(names[6], actions[6])));
+            settings.Spacing = 16;
             Content = Ui.Scroll(Ui.Card(Ui.Stack(
                 Ui.Field(L.Get("Views.Profile.Selected"), list), Ui.Row(add, remove), settings)));
             foreach (AppProfile profile in initial)
@@ -84,29 +88,11 @@ namespace DeviceCompanion
             else LoadSelected();
         }
 
-        private static Expander Section(string title, string hint, bool expanded, params Control[] controls)
+        private static Control Section(string title, string hint, bool expanded, params Control[] controls)
         {
-            var heading = Ui.Text(title, 18);
-            heading.FontWeight = FontWeight.SemiBold;
-            var header = Ui.Stack(heading, Ui.Text(hint, 13, Ui.Muted));
-            header.Spacing = 2;
-            var content = Ui.Stack(controls);
-            content.Margin = new Thickness(0, 8, 0, 0);
-            var section = new Expander
-            {
-                Header = header,
-                Content = content,
-                IsExpanded = expanded,
-                HorizontalAlignment = HorizontalAlignment.Stretch,
-                HorizontalContentAlignment = HorizontalAlignment.Stretch,
-                Background = Ui.Surface,
-                BorderBrush = Ui.Stroke,
-                BorderThickness = new Thickness(1),
-                CornerRadius = new CornerRadius(8)
-            };
-            AutomationProperties.SetName(section, title);
-            AutomationProperties.SetHelpText(section, hint);
-            return section;
+            var content = new StackPanel { Spacing = 12 };
+            foreach (Control control in controls) content.Children.Add(control);
+            return Ui.Disclosure(title, hint, content, expanded);
         }
 
         private async Task AddApplication()

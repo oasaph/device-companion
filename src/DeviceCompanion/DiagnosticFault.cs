@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-only
+﻿// SPDX-License-Identifier: AGPL-3.0-only
 using System;
 using System.ComponentModel;
 using System.Globalization;
@@ -19,6 +19,7 @@ namespace DeviceCompanion
             UnauthorizedAccessException => "access-denied",
             Win32Exception => "win32",
             ReceiverNotFoundException => "receiver-missing",
+            HeadsetOfflineException => "offline",
             ObjectDisposedException => "closed",
             OperationCanceledException => "cancelled",
             IOException => "io",

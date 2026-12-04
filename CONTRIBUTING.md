@@ -3,6 +3,12 @@
 Contributions are accepted under **AGPL-3.0-only** on an inbound=outbound basis: what you send is
 licensed to everyone under the same terms as the project. Read [LICENSE](LICENSE) first.
 
+## Community conduct
+
+Participation in this project requires adherence to the [Code of Conduct](CODE_OF_CONDUCT.md)
+(Contributor Covenant 2.1). Report concerns privately to <contato@asaph.dev.br>; conduct reports are
+never handled in public issues or pull requests.
+
 ## Sign off every commit
 
 This project uses the [Developer Certificate of Origin 1.1](DCO), not a Contributor License

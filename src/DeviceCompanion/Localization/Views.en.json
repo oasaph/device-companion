@@ -179,6 +179,7 @@
   "Views.History.Reason.Shutdown": "Application shutdown",
   "Views.History.Reason.Closed": "Application closed",
   "Views.History.Reason.Paused": "Live updates paused",
+  "Views.History.Reason.HeadsetDisconnected": "Headset disconnected",
   "Views.Palette.Unavailable": "Unavailable",
   "Views.Palette.Blue": "Blue",
   "Views.Palette.Green": "Green",
@@ -297,5 +298,12 @@
   "Views.Diagnostics.Kind.settings": "Settings",
   "Views.Diagnostics.Kind.signin": "Sign-in launch",
   "Views.Diagnostics.Kind.notification": "Notification",
-  "Views.Diagnostics.Kind.Other": "Event"
+  "Views.Diagnostics.Kind.Other": "Event",
+  "Views.Diagnostics.Kind.headset": "Headset",
+  "Views.Diagnostics.HeadsetOpened": "Headset {0} connected; battery readings start now.",
+  "Views.Diagnostics.HeadsetClosed": "Headset {0} disconnected.",
+  "Views.Diagnostics.HeadsetReadFailed": "Headset read failed ({0}); reconnecting.",
+  "Views.Diagnostics.HeadsetBattery": "Headset battery: {0}%. {1}.",
+  "Views.Diagnostics.HeadsetSettings": "Headset settings applied: mic passthrough {0}%, auto-off {1} min (0 = never).",
+  "Views.Diagnostics.DeviceRecovered": "Device read recovered."
 }

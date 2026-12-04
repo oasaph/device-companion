@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-only
+﻿// SPDX-License-Identifier: AGPL-3.0-only
 using System;
 using Avalonia;
 using Avalonia.Controls;
@@ -175,6 +175,54 @@ namespace DeviceCompanion
             }
         }
     }
+    // Original, unbranded over-ear line art for the headset card and switcher.
+    // Same fit/centering contract as DeviceArtwork without the input labels.
+    internal sealed class HeadsetArtwork : Control
+    {
+        private static readonly Pen Edge = new Pen(Ui.Muted, 1.5);
+        private static readonly Pen Seam = new Pen(Ui.Stroke, 1.2);
+        private static readonly Pen Shadow = new Pen(Ui.Stroke, 1.5);
+        private static readonly Geometry Headband = Geometry.Parse(
+            "M 58,138 C 52,20 148,20 142,138 L 130,138 C 136,46 64,46 70,138 Z");
+        private static readonly Geometry Boom = Geometry.Parse("M 41,247 C 30,264 24,266 24,270");
+
+        public HeadsetArtwork() { Width = 130; Height = 150; IsHitTestVisible = false; }
+
+        public override void Render(DrawingContext context)
+        {
+            base.Render(context);
+            double scale = Math.Min(Bounds.Width / 200, Bounds.Height / 328);
+            if (!(scale > 0)) return;
+            double x = (Bounds.Width - 200 * scale) / 2;
+            double y = (Bounds.Height - 328 * scale) / 2;
+            using (context.PushTransform(new Matrix(scale, 0, 0, scale, x, y)))
+            {
+                context.DrawEllipse(null, Shadow, new Rect(40, 268, 120, 14));
+                // Padded band with open arch: the inner contour is the head opening.
+                context.DrawGeometry(Ui.ArtworkShell, Edge, Headband);
+                // Slider cuffs keep the band ends visually anchored to the cups.
+                context.DrawRectangle(Ui.ArtworkShell, Edge, new Rect(53, 138, 22, 14), 4, 4);
+                context.DrawRectangle(Ui.ArtworkShell, Edge, new Rect(125, 138, 22, 14), 4, 4);
+                context.DrawEllipse(Ui.Muted, null, new Point(64, 145), 2.4, 2.4);
+                context.DrawEllipse(Ui.Muted, null, new Point(136, 145), 2.4, 2.4);
+                context.DrawLine(Edge, new Point(64, 152), new Point(64, 172));
+                context.DrawLine(Edge, new Point(136, 152), new Point(136, 172));
+                // Round earcups, not capsules, with a recessed cushion pad.
+                context.DrawEllipse(Ui.ArtworkShell, Edge, new Rect(34, 170, 60, 94));
+                context.DrawEllipse(Ui.ArtworkShell, Edge, new Rect(106, 170, 60, 94));
+                context.DrawEllipse(Ui.Background, Seam, new Rect(42, 184, 44, 66));
+                context.DrawEllipse(Ui.Background, Seam, new Rect(114, 184, 44, 66));
+                // Right-cup volume wheel mounted on the rim: an unfamiliar edge, not a face.
+                context.DrawEllipse(Ui.Background, Edge, new Point(172, 218), 6.5, 6.5);
+                context.DrawEllipse(Ui.Muted, null, new Point(172, 218), 2, 2);
+                // Boom microphone hangs off the left cup's lower edge.
+                context.DrawGeometry(null, Edge, Boom);
+                context.DrawRectangle(Ui.Muted, Edge, new Rect(17, 270, 14, 20), 7, 7);
+                context.DrawLine(Seam, new Point(18, 280), new Point(30, 280));
+            }
+        }
+    }
+
     // Line-art navigation glyphs share one 20px optical grid: 1.6px strokes, balanced padding.
     internal sealed class NavigationGlyph : Control
     {
@@ -239,6 +287,12 @@ namespace DeviceCompanion
                     c.DrawEllipse(null, Stroke, new Point(10, 10), 7.8, 7.8);
                     c.DrawEllipse(Stroke.Brush, null, new Point(10, 6.6), 1.1, 1.1);
                     c.DrawLine(Stroke, new Point(10, 9.4), new Point(10, 14.2));
+                    break;
+                case 8:
+                    c.DrawRectangle(null, Stroke, new Rect(2.6, 3, 14.8, 14), 2, 2);
+                    c.DrawLine(Stroke, new Point(8, 3), new Point(8, 17));
+                    c.DrawLine(Stroke, new Point(4.6, 7), new Point(8.6, 7));
+                    c.DrawLine(Stroke, new Point(4.6, 13), new Point(8.6, 13));
                     break;
             }
         }

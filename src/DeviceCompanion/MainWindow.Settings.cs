@@ -15,26 +15,74 @@ namespace DeviceCompanion
 {
     public sealed partial class MainWindow : Window
     {
-        private Control Hardware()
+        private Control SettingsPage()
         {
+            deviceAccessRows = new StackPanel { Spacing = 10 };
+            deviceAccessCard = Ui.Card(Ui.Stack(Ui.CardHeader(L.Get("Shell.DeviceAccess")), deviceAccessRows));
+            deviceAccessCard.IsVisible = false;
+
             var fields = dpiFields;
-            return Page(L.Get("Shell.MouseSettings"), null,
-                Ui.Card(Ui.Stack(Ui.Text(L.Get("Shell.Experimental"), 18, Ui.Warning), Ui.Text(L.Get("Shell.RiskSummary")))),
-                Ui.Card(Ui.Stack(Ui.Text(L.Get("Shell.SensitivityStages"), 18), dpiRange, fields,
-                    Ui.Row(Ui.Field(L.Get("Shell.ActiveStage"), stage), Ui.Field(L.Get("Shell.PollingSetting"), rate)))),
-                experimental, hardwareStatus, Ui.Row(apply, reload, Ui.Button(L.Get("Shell.OpenBackups"), async () => { try { var path = Path.Combine(AppPaths.DataDirectory, "backups"); Directory.CreateDirectory(path); PlatformServices.Current.OpenFolder(path); } catch (Exception e) { await Ui.Message(this, L.Get("Shell.BackupsError"), e.Message); } })));
+            var backups = Ui.Button(L.Get("Shell.OpenBackups"), async () => { try { var path = Path.Combine(AppPaths.DataDirectory, "backups"); Directory.CreateDirectory(path); PlatformServices.Current.OpenFolder(path); } catch (Exception e) { await Ui.Message(this, L.Get("Shell.BackupsError"), e.Message); } });
+            var warning = Ui.Text(L.Get("Shell.Experimental"), 14, Ui.Warning);
+            warning.FontWeight = FontWeight.SemiBold;
+            var warningCard = Ui.Card(Ui.Stack(warning, Ui.Text(L.Get("Shell.RiskSummary"), 13, Ui.Muted)));
+            warningCard.Padding = new Thickness(20, 16);
+            var dpiHeader = new StackPanel { Spacing = 4 };
+            dpiHeader.Children.Add(Ui.CardHeader(L.Get("Shell.SensitivityStages")));
+            dpiHeader.Children.Add(dpiRange);
+            hardwareStatus.FontSize = 13;
+            hardwareStatus.Foreground = Ui.Muted;
+            var sensitivityCard = Ui.Card(Ui.Stack(
+                dpiHeader,
+                fields,
+                Ui.Rule(),
+                Ui.Row(Ui.Field(L.Get("Shell.ActiveStage"), stage), Ui.Field(L.Get("Shell.PollingSetting"), rate)),
+                Ui.Rule(),
+                experimental,
+                hardwareStatus,
+                Ui.Row(apply, reload, backups)));
+            settingsMousePanel = new StackPanel { Spacing = 18, Children = { warningCard, sensitivityCard } };
+
+            headsetSettingsValue = Ui.Text("—", 28);
+            headsetSettingsStatus = Ui.Text(L.Get("Shell.HeadsetNotConnected"), 13, Ui.Muted);
+            var mic = Ui.Text(L.Get("Shell.MicPassthrough"), 13);
+            mic.FontWeight = FontWeight.SemiBold;
+            var micBlock = new StackPanel { Spacing = 6, Children = { mic, Ui.Row(micPassthrough, micPassthroughValue),
+                Ui.Text(L.Get("Shell.MicPassthroughCaption"), 12, Ui.Muted),
+                Ui.Text(L.Get("Shell.MicPassthroughNote"), 12, Ui.Muted) } };
+            var headsetState = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 7,
+                Children = { headsetSettingsStatus, Ui.Text("·", 13, Ui.Muted), Ui.Text(L.Get("Shell.HeadsetTransport"), 13, Ui.Muted) } };
+            settingsHeadsetPanel = Ui.Card(Ui.Stack(
+                Ui.CardHeader(L.Get("Shell.HeadsetSettings"), L.Get("Shell.HeadsetWriteOnly")),
+                Ui.Stat(headsetSettingsValue, L.Get("Shell.Battery")),
+                headsetState,
+                Ui.Rule(),
+                micBlock,
+                Ui.Field(L.Get("Shell.AutoOff"), autoOff),
+                Ui.Row(applyHeadset, headsetApplyStatus)));
+
+            settingsEmpty = Ui.Card(Ui.Stack(
+                Ui.CardHeader(L.Get("Shell.NoDevicesTitle"), L.Get("Shell.NoDevicesBody")),
+                Ui.Button(L.Get("Shell.Refresh"), async () => await Refresh(false))));
+
+            var page = Page(deviceAccessCard, settingsEmpty, settingsMousePanel, settingsHeadsetPanel);
+            RefreshDeviceAccess();
+            return page;
         }
         private Control Mappings()
         {
             if (!PlatformServices.Current.SupportsMappings)
             {
                 mappings.IsEnabled = feedback.IsEnabled = profiles.IsEnabled = saveProfiles.IsEnabled = false;
-                return Page(L.Get("Shell.Profiles"), null, Ui.Card(Ui.Text(L.Get("Desktop.LinuxUnavailableMappings"))));
+                return Page(Ui.Card(Ui.Text(L.Get("Desktop.LinuxUnavailableMappings"))));
             }
-            var layout = new Grid { RowDefinitions = new RowDefinitions("Auto,*,Auto") };
-            layout.Children.Add(Ui.Stack(Ui.Text(L.Get("Shell.Profiles"), 26), Ui.Text(L.Get("Shell.ProfilesScope"), 14, Ui.Muted), Ui.Row(mappings, feedback)));
-            Grid.SetRow(profiles, 1); layout.Children.Add(profiles);
-            var footer = Ui.Stack(profileFeedback, saveProfiles); footer.Margin = new Thickness(0, 12, 0, 0); Grid.SetRow(footer, 2); layout.Children.Add(footer);
+            var layout = new Grid { RowDefinitions = new RowDefinitions("Auto,Auto,*,Auto") };
+            var header = Ui.Stack(Ui.Text(L.Get("Shell.ProfilesScope"), 14, Ui.Muted), Ui.Row(mappings, feedback));
+            header.Margin = new Thickness(0, 0, 0, 12);
+            layout.Children.Add(header);
+            Grid.SetRow(profiles, 2); layout.Children.Add(profiles);
+            var footer = new StackPanel { Spacing = 12, Margin = new Thickness(0, 12, 0, 0), Children = { Ui.Rule(), Ui.Row(profileFeedback, saveProfiles) } };
+            Grid.SetRow(footer, 3); layout.Children.Add(footer);
             return layout;
         }
         private void ConfigureInput()
@@ -47,7 +95,7 @@ namespace DeviceCompanion
                 toggleMappings.IsEnabled = false;
                 return;
             }
-            input.Configure(new CompanionSettings { Language = settings.Language, Enabled = settings.Enabled && !testing, LowBatteryThreshold = settings.LowBatteryThreshold, ReconciliationSeconds = settings.ReconciliationSeconds, LiveUpdates = settings.LiveUpdates, ProfileFeedback = settings.ProfileFeedback, Profiles = settings.Profiles });
+            input.Configure(new CompanionSettings { Language = settings.Language, Enabled = settings.Enabled && !testing, LowBatteryThreshold = settings.LowBatteryThreshold, ReconciliationSeconds = settings.ReconciliationSeconds, LiveUpdates = settings.LiveUpdates, ProfileFeedback = settings.ProfileFeedback, Profiles = settings.Profiles, AddedDevices = new System.Collections.Generic.List<string>(settings.AddedDevices), DeclinedDevices = new System.Collections.Generic.List<string>(settings.DeclinedDevices) });
             var label = settings.Enabled ? L.Get("Shell.PauseMappings") : L.Get("Shell.EnableSaved"); if (pauseMenu != null) pauseMenu.Header = label; toggleMappings.Content = Ui.Text(label); AutomationProperties.SetName(toggleMappings, label);
             if (profileMenu != null) profileMenu.Header = L.Get(input.IsEnabled ? "Shell.Profile" : "Shell.ProfilePaused", ProfileName(input.ActiveProfile));
         }
@@ -55,7 +103,7 @@ namespace DeviceCompanion
         private async Task SaveMappings()
         {
             if (!PlatformServices.Current.SupportsMappings) return;
-            try { var next = new CompanionSettings { Language = settings.Language, Enabled = mappings.IsChecked == true, LowBatteryThreshold = (int)(threshold.Value ?? settings.LowBatteryThreshold), Profiles = profiles.ReadProfiles(), ReconciliationSeconds = settings.ReconciliationSeconds, LiveUpdates = settings.LiveUpdates, ProfileFeedback = feedback.IsChecked == true }; next.Save(settingsPath ?? CompanionSettings.SettingsPath); settings = next; ConfigureInput(); profileDirty = false; saveProfiles.IsEnabled = false; lowNotified = false; profileFeedback.Text = L.Get(settings.Enabled ? "Shell.ProfilesSavedEnabled" : "Shell.ProfilesSavedPaused"); diagnostics.Write(DiagnosticLevel.Info, "settings", "mappings-saved", "enabled=" + (settings.Enabled ? "on" : "off") + " profiles=" + settings.Profiles.Count, L.Get("Views.Diagnostics.MappingsSaved", settings.Enabled ? "on" : "off", settings.Profiles.Count)); }
+            try { var next = new CompanionSettings { Language = settings.Language, Theme = settings.Theme, Enabled = mappings.IsChecked == true, LowBatteryThreshold = (int)(threshold.Value ?? settings.LowBatteryThreshold), Profiles = profiles.ReadProfiles(), ReconciliationSeconds = settings.ReconciliationSeconds, LiveUpdates = settings.LiveUpdates, ProfileFeedback = feedback.IsChecked == true, AddedDevices = new System.Collections.Generic.List<string>(settings.AddedDevices), DeclinedDevices = new System.Collections.Generic.List<string>(settings.DeclinedDevices) }; next.Save(settingsPath ?? CompanionSettings.SettingsPath); settings = next; ConfigureInput(); profileDirty = false; saveProfiles.IsEnabled = false; lowNotified = false; profileFeedback.Text = L.Get(settings.Enabled ? "Shell.ProfilesSavedEnabled" : "Shell.ProfilesSavedPaused"); diagnostics.Write(DiagnosticLevel.Info, "settings", "mappings-saved", "enabled=" + (settings.Enabled ? "on" : "off") + " profiles=" + settings.Profiles.Count, L.Get("Views.Diagnostics.MappingsSaved", settings.Enabled ? "on" : "off", settings.Profiles.Count)); }
             catch (Exception e) { diagnostics.Write(DiagnosticLevel.Warning, "settings", "save-failed", DiagnosticFault.Detail(e) + " field=mappings", L.Get("Views.Diagnostics.SettingsSaveFailed", "mappings")); await dialogs.Message(this, L.Get("Shell.ProfilesError"), L.Get("Shell.ProfilesErrorBody", e.Message)); }
         }
         private void ConfigureHardwareFields(PeripheralDefinition model)
@@ -79,7 +127,8 @@ namespace DeviceCompanion
             rate.ItemsSource = limits.PollingRates.Select(value => L.Get("Shell.Hertz", value)).ToArray();
             rate.SelectedIndex = 0;
             dpiRange.Text = L.Get("Shell.DpiRange", limits.DpiMinimum, limits.DpiMaximum, limits.DpiStep);
-            trayStage = -1;
+            trayState = null;
+            tileStage = -1;
             filling = false;
         }
         private void FillEditor(MouseSnapshot value)

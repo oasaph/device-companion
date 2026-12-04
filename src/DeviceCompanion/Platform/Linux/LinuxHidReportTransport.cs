@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-only
+﻿// SPDX-License-Identifier: AGPL-3.0-only
 using System;
 using System.Buffers.Binary;
 using System.Diagnostics;
@@ -14,17 +14,26 @@ namespace DeviceCompanion
     internal sealed class LinuxHidReportTransport : IHidReportTransport
     {
         private SafeFileHandle handle, endpointLock;
-        private readonly byte[] native = new byte[65];
+        private readonly byte[] nativeRead;
+        private readonly byte[] nativeWrite;
+        private readonly bool numbered;
+        private readonly int readCapacity;
         public HidEndpoint Endpoint { get; }
         public object SessionIdentity { get; } = new object();
-        public bool RequiresContinuousSessionForWrites => true;
+        public bool RequiresContinuousSessionForWrites => !numbered;
         internal LinuxHidReportTransport(HidEndpoint endpoint)
         {
             Endpoint = endpoint;
+            numbered = endpoint.NumberedReports;
+            readCapacity = numbered ? endpoint.InputPayloadBytes + 1 : 65;
+            nativeRead = new byte[readCapacity];
+            nativeWrite = new byte[numbered ? endpoint.OutputPayloadBytes + 1 : 65];
             if (RuntimeInformation.ProcessArchitecture != Architecture.X64) throw new PlatformNotSupportedException(L.Get("Hid.Architecture"));
             try
             {
-                if (!If603Definition.Instance.TryMatch(endpoint, out _) || String.IsNullOrEmpty(endpoint.PhysicalId))
+                bool supported = If603Definition.Instance.TryMatch(endpoint, out _) ||
+                    (numbered && endpoint.VendorId == HeadsetDefinition.VendorId && endpoint.ProductId == HeadsetDefinition.ProductId);
+                if (!supported || String.IsNullOrEmpty(endpoint.PhysicalId))
                     throw new IOException(L.Get("Device.UnsupportedCollection"));
                 string key = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(endpoint.PhysicalId + "/" + endpoint.InterfaceNumber.ToString(CultureInfo.InvariantCulture))));
                 endpointLock = LinuxRuntimeDirectory.OpenLock("hid-" + key + ".lock");
@@ -45,7 +54,9 @@ namespace DeviceCompanion
             BinaryPrimitives.WriteInt32LittleEndian(descriptor, size);
             if (LinuxNative.Descriptor(handle, 0x90044802, descriptor) != 0) throw LinuxNative.Error();
             if (BinaryPrimitives.ReadInt32LittleEndian(descriptor) != size) throw new IOException(L.Get("Device.IdentityChanged"));
-            HidReportSchema schema = HidReportDescriptor.Parse(descriptor.AsSpan(4, size));
+            ReadOnlySpan<byte> report = descriptor.AsSpan(4, size);
+            HidReportSchema schema = endpoint.VendorId == HeadsetDefinition.VendorId && endpoint.ProductId == HeadsetDefinition.ProductId
+                ? HidReportDescriptor.ParseNumbered(report) : HidReportDescriptor.Parse(report);
             if (!LinuxDeviceDiscovery.TryGetUsbIdentity(LinuxDeviceDiscovery.OpenedSysPath(handle), out string physical,
                 out ushort vendor, out ushort product, out ushort revision, out int iface)) throw new IOException(L.Get("Device.IdentityChanged"));
             HidEndpoint opened = new HidEndpoint(endpoint.NativePath, physical, HidBus.Usb, vendor, product, revision, iface,
@@ -58,7 +69,7 @@ namespace DeviceCompanion
         }
         public bool TryReadPayload(Span<byte> destination, int timeoutMilliseconds)
         {
-            if (destination.Length != 64 || timeoutMilliseconds < 1) throw new ArgumentOutOfRangeException(nameof(timeoutMilliseconds));
+            if (destination.Length != Endpoint.InputPayloadBytes || timeoutMilliseconds < 1) throw new ArgumentOutOfRangeException(nameof(timeoutMilliseconds));
             ThrowIfDisposed();
             long start = Stopwatch.GetTimestamp();
             try
@@ -78,7 +89,7 @@ namespace DeviceCompanion
                     }
                     if ((poll.Revents & (8 | 16 | 32)) != 0) throw LinuxNative.Error(19);
                     if ((poll.Revents & 1) == 0) continue;
-                    nint count = LinuxNative.read(handle, native, 65);
+                    nint count = LinuxNative.read(handle, nativeRead, (nuint)readCapacity);
                     if (count < 0)
                     {
                         int error = Marshal.GetLastWin32Error();
@@ -86,7 +97,9 @@ namespace DeviceCompanion
                         throw LinuxNative.Error(error);
                     }
                     if (count == 0) throw LinuxNative.Error(19);
-                    HidReportFraming.DecodeLinux(native.AsSpan(0, checked((int)count)), destination);
+                    if (count > readCapacity) throw new InvalidDataException(L.Get("Device.IncompleteReport", readCapacity));
+                    if (numbered) HidReportFraming.DecodeNumbered(nativeRead.AsSpan(0, checked((int)count)), destination);
+                    else HidReportFraming.DecodeLinux(nativeRead.AsSpan(0, checked((int)count)), destination);
                     return true;
                 }
             }
@@ -94,19 +107,21 @@ namespace DeviceCompanion
         }
         public void WritePayload(ReadOnlySpan<byte> payload, int timeoutMilliseconds)
         {
-            if (payload.Length != 64 || timeoutMilliseconds < 1) throw new ArgumentOutOfRangeException(nameof(timeoutMilliseconds));
+            if (payload.Length != Endpoint.OutputPayloadBytes || timeoutMilliseconds < 1) throw new ArgumentOutOfRangeException(nameof(timeoutMilliseconds));
             ThrowIfDisposed();
-            native[0] = 0; payload.CopyTo(native.AsSpan(1));
+            int length = numbered ? Endpoint.OutputPayloadBytes + 1 : 65;
+            nativeWrite[0] = numbered ? Endpoint.ReportId : (byte)0;
+            payload.CopyTo(nativeWrite.AsSpan(1));
             long start = Stopwatch.GetTimestamp();
             try
             {
                 // Even O_NONBLOCK output can wait in the kernel. Never release fd/buffer
                 // from a competing cancellation task; this serialized owner waits for return.
-                nint count = LinuxNative.write(handle, native, 65);
+                nint count = LinuxNative.write(handle, nativeWrite, (nuint)length);
                 int error = count < 0 ? Marshal.GetLastWin32Error() : 0;
                 if (Remaining(start, timeoutMilliseconds) <= 0) throw new TimeoutException(L.Get("Hid.WriteOverrun"));
                 if (count < 0) throw LinuxNative.Error(error);
-                if (count != 65) throw new IOException(L.Get("Hid.IncompleteReport", 65));
+                if (count != length) throw new IOException(L.Get("Hid.IncompleteReport", length));
                 // Failed/short/EINTR writes are uncertain and are never retried.
             }
             catch { Dispose(); throw; }

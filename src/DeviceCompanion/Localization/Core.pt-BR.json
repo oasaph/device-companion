@@ -35,6 +35,7 @@
   "Core.HistorySessionInvalid": "Sessão de carga inválida.",
   "Core.HistoryMultipleActive": "Há várias sessões de carga ativas.",
   "Core.HistoryGapInvalid": "Intervalo sem observação inválido.",
+  "Core.DeviceDecisionInvalid": "A lista de acesso a dispositivos é inválida.",
   "Core.ExecutableUnavailable": "Não foi possível localizar o aplicativo DeviceCompanion.exe. Execute o programa instalado antes de alterar as configurações de inicialização do Windows.",
   "Core.StartupMismatch": "O registro de inicialização do Windows não corresponde ao estado solicitado.",
   "Core.ProfileTitle": "Perfil de mouse",

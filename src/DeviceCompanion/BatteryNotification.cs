@@ -12,7 +12,7 @@ namespace DeviceCompanion
     {
         private Window notification;
         private bool disposed;
-        internal void ShowNotification(string title, string message)
+        internal void ShowNotification(string title, string message, string actionLabel = null, Action action = null)
         {
             Dispatcher.UIThread.VerifyAccess();
             if (disposed) return;
@@ -25,8 +25,12 @@ namespace DeviceCompanion
                 notification.KeyDown += (_, e) => { if (e.Key == Key.Escape) { notification?.Close(); e.Handled = true; } };
             }
             notification.Title = title;
-            notification.Content = Ui.Scroll(Ui.Stack(Ui.Text(title, 22), Ui.Text(message),
-                Ui.Button(L.Get("Core.DismissNotification"), () => notification?.Close())));
+            var actions = new System.Collections.Generic.List<Control>();
+            // A closing toast must not fire a stale action after its owner moved on.
+            if (action != null)
+                actions.Add(Ui.Button(actionLabel ?? L.Get("Shell.Confirm"), () => { notification?.Close(); action(); }));
+            actions.Add(Ui.Button(L.Get("Core.DismissNotification"), () => notification?.Close()));
+            notification.Content = Ui.Scroll(Ui.Stack(Ui.Text(title, 22), Ui.Text(message), Ui.Row(actions.ToArray())));
             var owner = (Application.Current?.ApplicationLifetime as IClassicDesktopStyleApplicationLifetime)?.MainWindow;
             var screen = owner == null ? notification.Screens.Primary : notification.Screens.ScreenFromWindow(owner);
             if (screen != null)

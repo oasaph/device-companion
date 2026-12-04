@@ -18,7 +18,7 @@ namespace DeviceCompanion
     internal class ViewDialogs
     {
         internal static ViewDialogs Default { get; } = new();
-        internal virtual Task<bool> Confirm(Window owner, string title, string message, string accept = null) => Ui.Confirm(owner, title, message, accept);
+        internal virtual Task<bool> Confirm(Window owner, string title, string message, string accept = null, string cancel = null) => Ui.Confirm(owner, title, message, accept, cancel);
         internal virtual Task Message(Window owner, string title, string message) => Ui.Message(owner, title, message);
         internal virtual bool CanSave(TopLevel owner) => owner.StorageProvider.CanSave;
         internal virtual bool CanOpen(TopLevel owner) => owner.StorageProvider.CanOpen;

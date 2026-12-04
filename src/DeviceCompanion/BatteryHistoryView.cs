@@ -38,6 +38,8 @@ namespace DeviceCompanion
         private readonly CheckBox pause = new CheckBox { Content = Ui.Text(L.Get("Views.History.Pause")) };
         private readonly TextBlock emptySessions = Ui.Text(L.Get("Views.History.EmptySessions"), foreground: Ui.Muted);
         private bool disposed;
+        // Embedded in the shell the device switcher already names the model.
+        internal bool ShowModelLabel { get; set; } = true;
 
         public BatteryHistoryView(BatteryHistoryStore store, string modelId = null)
             : this(store, modelId, ViewDialogs.Default) { }
@@ -68,18 +70,23 @@ namespace DeviceCompanion
             clearSelection = Ui.Button(L.Get("Views.History.ClearSelection"), chart.ClearSelection);
             chart.ReadingSelected += PresentSelectedReading;
             AutomationProperties.SetLiveSetting(selectedReading, AutomationLiveSetting.Polite);
-            var header = Ui.Row(Ui.Stack(Ui.Text(L.Get("Views.History.LastObserved"), 13, Ui.Muted), latestLevel),
-                Ui.Stack(Ui.Text(L.Get("Views.History.Level"), 20), chartSummary));
+            var stats = new WrapPanel();
+            stats.Children.Add(Ui.Stat(latestLevel, L.Get("Views.History.LastObserved")));
+            var level = new StackPanel { Spacing = 2, Margin = new Thickness(40, 0, 0, 8) };
+            level.Children.Add(Ui.Eyebrow(L.Get("Views.History.Level")));
+            level.Children.Add(chartSummary);
+            stats.Children.Add(level);
+            var legend = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 16, Children = {
+                Ui.Text(L.Get("Views.History.Charging"), 13, Ui.BatteryCharging),
+                Ui.Text(L.Get("Views.History.Discharging"), 13, Ui.Accent) } };
             Content = Ui.Scroll(Ui.Stack(
-                Ui.Text(L.Get("Views.History.Title"), 28), modelLabel,
-                Ui.Card(Ui.Stack(toolbar, header, chart,
-                    Ui.Row(Ui.Text(L.Get("Views.History.Charging"), 13, Ui.BatteryCharging),
-                        Ui.Text(L.Get("Views.History.Discharging"), 13, Ui.Accent)),
+                modelLabel,
+                Ui.Card(Ui.Stack(toolbar, Ui.Rule(), stats, chart, legend,
                     Ui.Text(L.Get("Views.History.ChartLegend"), 13, Ui.Muted),
                     selectedReading, Ui.Row(previousReading, nextReading, latestReading, clearSelection), pause, error)),
-                new Expander { Header = L.Get("Views.History.About"), Content = Ui.Stack(
-                    chartRange, status, Ui.Text(L.Get("Views.History.AboutHelp"), 13, Ui.Muted), clear) },
-                Ui.Text(L.Get("Views.History.Sessions"), 20), emptySessions, sessions));
+                Ui.Disclosure(L.Get("Views.History.About"), Ui.Stack(
+                    chartRange, status, Ui.Text(L.Get("Views.History.AboutHelp"), 13, Ui.Muted), clear)),
+                Ui.Heading(L.Get("Views.History.Sessions")), emptySessions, sessions));
             range.SelectionChanged += (_, _) => RefreshHistory();
             pause.IsCheckedChanged += (_, _) => { if (pause.IsChecked != true) RefreshHistory(); };
             store.Changed += StoreChanged;
@@ -97,6 +104,8 @@ namespace DeviceCompanion
 
         private string ModelName()
         {
+            if (String.Equals(modelId, HeadsetDefinition.Instance.Id, StringComparison.Ordinal))
+                return HeadsetDefinition.Instance.DisplayName;
             foreach (PeripheralDefinition model in PeripheralRegistry.Default.Models)
                 if (String.Equals(model.Id, modelId, StringComparison.Ordinal)) return model.DisplayName;
             return modelId;
@@ -107,7 +116,8 @@ namespace DeviceCompanion
             BatteryHistorySnapshot snapshot = store.Snapshot();
             snapshot.Samples.RemoveAll(sample => !String.Equals(sample.ModelId, modelId, StringComparison.Ordinal));
             snapshot.Sessions.RemoveAll(session => !String.Equals(session.ModelId, modelId, StringComparison.Ordinal));
-            // Gaps are collection-wide, so retain them as boundaries for every model.
+            // Legacy and application-wide gaps carry no model id and bound every device.
+            snapshot.Gaps.RemoveAll(gap => !String.IsNullOrEmpty(gap.ModelId) && !String.Equals(gap.ModelId, modelId, StringComparison.Ordinal));
             return snapshot;
         }
 
@@ -129,7 +139,7 @@ namespace DeviceCompanion
             {
                 Child = content,
                 Padding = new Thickness(12, 10),
-                Background = Ui.Surface,
+                Background = Brushes.Transparent,
                 BorderBrush = Ui.Stroke,
                 BorderThickness = new Thickness(0, 0, 0, 1),
                 HorizontalAlignment = HorizontalAlignment.Stretch
@@ -152,6 +162,7 @@ namespace DeviceCompanion
             if (disposed) return;
             BatteryHistorySnapshot snapshot = ModelSnapshot();
             modelLabel.Text = L.Get("Views.History.Model", ModelName());
+            modelLabel.IsVisible = ShowModelLabel;
             DateTime through = DateTime.UtcNow;
             DateTime cutoff = Cutoff(through);
             int count = 0, gaps = 0, lowest = 100, highest = 0;
@@ -235,6 +246,7 @@ namespace DeviceCompanion
                 "Application closed" => L.Get("Views.History.Reason.Closed"),
                 "Live updates paused" => L.Get("Views.History.Reason.Paused"),
                 "Peripheral model changed" => L.Get("Views.History.Reason.ModelChanged"),
+                "Headset disconnected" => L.Get("Views.History.Reason.HeadsetDisconnected"),
                 _ => reason
             };
         }

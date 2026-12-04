@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-only
+﻿// SPDX-License-Identifier: AGPL-3.0-only
 using System;
 using System.IO;
 using System.Linq;
@@ -32,10 +32,12 @@ internal static class Verify
             TestCases.Suite("settings-persistence", SettingsPersistenceTests.Run);
             TestCases.Suite("csv", BatteryHistoryCsvTests.Run);
             TestCases.Suite("monitor", MouseMonitorTests.Run);
+            TestCases.Suite("headset", HeadsetTests.Run);
             TestCases.Suite("registry", RegistryTests.Run);
             TestCases.Suite("observation", ObservationLifecycleTests.Run);
             TestCases.Suite("window", WindowLifecycleTests.Run);
             TestCases.Suite("shell-behavior", ShellBehaviorTests.Run);
+            TestCases.Suite("device-ui", DeviceUiTests.Run);
             TestCases.Suite("application-behavior", ApplicationBehaviorTests.Run);
             TestCases.Suite("desktop-lifecycle", DesktopLifecycleTests.Run);
             TestCases.Suite("history-view", BatteryHistoryViewTests.Run);

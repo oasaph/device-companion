@@ -43,6 +43,8 @@ namespace DeviceCompanion
     {
         [DataMember(IsRequired = true)] public DateTime ObservedAt;
         [DataMember(IsRequired = true)] public string Reason;
+        // Null on legacy and application-wide gaps: those bound every device.
+        [DataMember] public string ModelId;
         internal BatteryHistoryGap Copy() { return (BatteryHistoryGap)MemberwiseClone(); }
     }
 
@@ -64,8 +66,10 @@ namespace DeviceCompanion
         private readonly string path;
         private readonly Func<DateTime> clock;
         private BatteryHistorySnapshot data;
-        private BatteryHistorySample previous;
-        private BatteryChargeSession active;
+        // Interleaved devices are independent observations, not boundaries.
+        private readonly Dictionary<string, BatteryHistorySample> previous = new Dictionary<string, BatteryHistorySample>(StringComparer.Ordinal);
+        private readonly Dictionary<string, BatteryChargeSession> active = new Dictionary<string, BatteryChargeSession>(StringComparer.Ordinal);
+        private readonly Dictionary<string, BatteryHistorySample> lastRecorded = new Dictionary<string, BatteryHistorySample>(StringComparer.Ordinal);
         private DateTime lastSave;
         private DateTime lastRetentionScan;
         private bool dirty;
@@ -128,22 +132,25 @@ namespace DeviceCompanion
         public void Observe(BatteryReading reading)
         {
             EnsureOpen();
+            string modelId = String.IsNullOrWhiteSpace(reading.ModelId) ? If603Definition.Instance.Id : reading.ModelId;
             if (reading.Percent < 0 || reading.Percent > 100 || reading.ObservedAt == DateTime.MinValue)
             {
-                MarkGap("Unknown battery reading");
+                MarkGap("Unknown battery reading", modelId);
                 return;
             }
             DateTime at = reading.ObservedAt.ToUniversalTime();
-            string modelId = String.IsNullOrWhiteSpace(reading.ModelId) ? If603Definition.Instance.Id : reading.ModelId;
-            if (previous != null && !String.Equals(previous.ModelId, modelId, StringComparison.Ordinal))
-                MarkGap("Peripheral model changed");
-            if (previous != null && at < previous.ObservedAt)
+            previous.TryGetValue(modelId, out BatteryHistorySample prev);
+            if (prev != null && at < prev.ObservedAt)
             {
-                MarkGap("Battery observation timestamp moved backwards");
+                MarkGap("Battery observation timestamp moved backwards", modelId);
                 return;
             }
-            if (previous != null && (at - previous.ObservedAt).TotalSeconds > 300)
-                MarkGap("More than five minutes without a battery observation");
+            if (prev != null && (at - prev.ObservedAt).TotalSeconds > 300)
+            {
+                MarkGap("More than five minutes without a battery observation", modelId);
+                prev = null;
+            }
+            active.TryGetValue(modelId, out BatteryChargeSession session);
             BatteryHistorySample sample = new BatteryHistorySample {
                 ObservedAt = at, Percent = reading.Percent, Charging = reading.Charging,
                 Source = reading.IsNotification ? "Notification" : "Query", ModelId = modelId
@@ -151,62 +158,84 @@ namespace DeviceCompanion
             bool boundary = false;
             if (sample.Charging)
             {
-                if (active == null)
+                if (session == null)
                 {
-                    active = new BatteryChargeSession {
-                        StartAt = previous == null ? (DateTime?)null : at,
+                    session = new BatteryChargeSession {
+                        StartAt = prev == null ? (DateTime?)null : at,
                         FirstObservedAt = at, LastObservedAt = at,
                         StartPercent = sample.Percent, EndPercent = sample.Percent,
                         ModelId = modelId,
-                        State = "Active", Reason = previous == null ? "Charging start not observed" : ""
+                        State = "Active", Reason = prev == null ? "Charging start not observed" : ""
                     };
-                    data.Sessions.Add(active);
+                    active[modelId] = session;
+                    data.Sessions.Add(session);
                     boundary = true;
                 }
                 else
                 {
-                    active.ObservedSeconds += Math.Max(0, (at - active.LastObservedAt).TotalSeconds);
-                    active.LastObservedAt = at;
-                    active.EndPercent = sample.Percent;
+                    session.ObservedSeconds += Math.Max(0, (at - session.LastObservedAt).TotalSeconds);
+                    session.LastObservedAt = at;
+                    session.EndPercent = sample.Percent;
                 }
             }
-            else if (active != null)
+            else if (session != null)
             {
                 // The stop was observed, but its exact time inside the interval is unknown.
                 // Do not count that interval as observed charging time.
-                active.EndAt = at;
-                active.EndPercent = sample.Percent;
-                active.State = active.StartAt.HasValue ? "Completed" : "Incomplete";
-                active.Reason = active.StartAt.HasValue ? "Charging stopped (observed)" : "Charging stopped; start not observed";
-                active = null;
+                session.EndAt = at;
+                session.EndPercent = sample.Percent;
+                session.State = session.StartAt.HasValue ? "Completed" : "Incomplete";
+                session.Reason = session.StartAt.HasValue ? "Charging stopped (observed)" : "Charging stopped; start not observed";
+                active.Remove(modelId);
                 boundary = true;
             }
-            BatteryHistorySample last = data.Samples.Count == 0 ? null : data.Samples[data.Samples.Count - 1];
-            bool keep = previous == null || last == null || last.Percent != sample.Percent || last.Charging != sample.Charging ||
+            lastRecorded.TryGetValue(modelId, out BatteryHistorySample last);
+            bool keep = prev == null || last == null || last.Percent != sample.Percent || last.Charging != sample.Charging ||
                 last.Source != sample.Source || (at - last.ObservedAt).TotalSeconds >= 60;
             if (keep) data.Samples.Add(sample);
-            previous = sample;
-            dirty = dirty || keep || active != null || boundary;
+            previous[modelId] = sample;
+            if (keep) lastRecorded[modelId] = sample;
+            dirty = dirty || keep || active.ContainsKey(modelId) || boundary;
             Trim();
             if (boundary || (dirty && (Now() - lastSave).TotalSeconds >= 60)) Flush();
             if (keep || boundary) NotifyChanged();
         }
 
-        public void MarkGap(string reason)
+        // A model-scoped gap only ends that device's observation streak; a null
+        // model closes every device (live pause, application exit).
+        public void MarkGap(string reason, string modelId = null)
         {
             EnsureOpen();
-            if (previous == null && active == null) return;
             reason = String.IsNullOrWhiteSpace(reason) ? "Observation interrupted" : reason;
             if (reason.Length > 512) reason = reason.Substring(0, 512);
-            if (active != null)
+            if (String.IsNullOrEmpty(modelId))
             {
-                active.State = "Incomplete";
-                active.Reason = reason;
-                active = null;
+                if (previous.Count == 0 && active.Count == 0) return;
+                foreach (BatteryChargeSession session in active.Values)
+                {
+                    session.State = "Incomplete";
+                    session.Reason = reason;
+                }
+                active.Clear();
+                previous.Clear();
+                lastRecorded.Clear();
+                data.Gaps.Add(new BatteryHistoryGap { ObservedAt = Now(), Reason = reason });
+            }
+            else
+            {
+                active.TryGetValue(modelId, out BatteryChargeSession session);
+                if (!previous.ContainsKey(modelId) && session == null) return;
+                if (session != null)
+                {
+                    session.State = "Incomplete";
+                    session.Reason = reason;
+                    active.Remove(modelId);
+                }
+                previous.Remove(modelId);
+                lastRecorded.Remove(modelId);
+                data.Gaps.Add(new BatteryHistoryGap { ObservedAt = Now(), Reason = reason, ModelId = modelId });
             }
             // EndAt stays null: a disconnect, pause or exit is not a charging stop.
-            previous = null;
-            data.Gaps.Add(new BatteryHistoryGap { ObservedAt = Now(), Reason = reason });
             dirty = true;
             Trim();
             Flush();
@@ -243,8 +272,9 @@ namespace DeviceCompanion
                 }
             }
             data = NewHistory();
-            previous = null;
-            active = null;
+            previous.Clear();
+            lastRecorded.Clear();
+            active.Clear();
             dirty = true;
             Flush();
             NotifyChanged();
@@ -292,7 +322,7 @@ namespace DeviceCompanion
             {
                 DateTime cutoff = now.AddDays(-30);
                 removed += data.Samples.RemoveAll(delegate(BatteryHistorySample s) { return s.ObservedAt < cutoff; });
-                removed += data.Sessions.RemoveAll(delegate(BatteryChargeSession s) { return s != active && s.LastObservedAt < cutoff; });
+                removed += data.Sessions.RemoveAll(delegate(BatteryChargeSession s) { return !active.ContainsValue(s) && s.LastObservedAt < cutoff; });
                 removed += data.Gaps.RemoveAll(delegate(BatteryHistoryGap g) { return g.ObservedAt < cutoff; });
                 lastRetentionScan = now;
             }
@@ -318,7 +348,7 @@ namespace DeviceCompanion
             foreach (BatteryHistorySample sample in value.Samples)
                 if (sample == null || String.IsNullOrWhiteSpace(sample.ModelId) || sample.ObservedAt == DateTime.MinValue || sample.Percent < 0 || sample.Percent > 100 || (sample.Source != "Notification" && sample.Source != "Query"))
                     throw new InvalidDataException(L.Get("Core.HistorySampleInvalid"));
-            int activeCount = 0;
+            HashSet<string> activeModels = new HashSet<string>(StringComparer.Ordinal);
             foreach (BatteryChargeSession session in value.Sessions)
             {
                 if (session == null || String.IsNullOrWhiteSpace(session.ModelId) || session.FirstObservedAt == DateTime.MinValue || session.LastObservedAt < session.FirstObservedAt ||
@@ -333,9 +363,9 @@ namespace DeviceCompanion
                     (session.State == "Completed" && (!session.StartAt.HasValue || !session.EndAt.HasValue)) ||
                     (session.State == "Active" && session.EndAt.HasValue) || session.Reason == null || session.Reason.Length > 512)
                     throw new InvalidDataException(L.Get("Core.HistorySessionInvalid"));
-                if (session.State == "Active") activeCount++;
+                if (session.State == "Active" && !activeModels.Add(session.ModelId))
+                    throw new InvalidDataException(L.Get("Core.HistoryMultipleActive"));
             }
-            if (activeCount > 1) throw new InvalidDataException(L.Get("Core.HistoryMultipleActive"));
             foreach (BatteryHistoryGap gap in value.Gaps)
                 if (gap == null || gap.ObservedAt == DateTime.MinValue || String.IsNullOrWhiteSpace(gap.Reason) || gap.Reason.Length > 512)
                     throw new InvalidDataException(L.Get("Core.HistoryGapInvalid"));

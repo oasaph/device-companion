@@ -16,9 +16,12 @@ namespace DeviceCompanion
         private const string Option = "--render-tray-strip";
         private const int Width = 280, Height = 64, Slot = 64, Gap = 8;
 
-        private static readonly (int Stage, int Battery, bool Charging)[] States =
+        private static readonly (int Stage, ModePalette.BatteryGauge? Mouse, ModePalette.BatteryGauge? Headset)[] States =
         {
-            (0, -1, false), (3, 55, false), (1, 15, true), (3, 100, false)
+            (0, null, null),
+            (3, new ModePalette.BatteryGauge(55, false), new ModePalette.BatteryGauge(90, false)),
+            (1, new ModePalette.BatteryGauge(15, true), null),
+            (3, new ModePalette.BatteryGauge(100, false), null)
         };
 
         internal static bool TryRun(string[] args, out int exit)
@@ -54,7 +57,7 @@ namespace DeviceCompanion
                 {
                     var state = States[index];
                     // The shipped icon is 32 px; each slot doubles it so the strip stays legible at document width.
-                    using (var icon = ModePalette.RenderIcon(state.Stage, state.Battery, state.Charging))
+                    using (var icon = ModePalette.RenderIcon(state.Stage, state.Mouse, state.Headset))
                         context.DrawImage(icon, new Rect(0, 0, 32, 32), new Rect(index * (Slot + Gap), 0, Slot, Slot));
                 }
             }

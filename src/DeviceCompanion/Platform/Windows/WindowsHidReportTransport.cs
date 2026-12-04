@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-only
+﻿// SPDX-License-Identifier: AGPL-3.0-only
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
@@ -15,10 +15,13 @@ namespace DeviceCompanion
         private readonly WindowsHidNative native;
         private SafeFileHandle handle;
         private SafeFileHandle eventHandle;
-        private IntPtr ioBuffer;
+        private IntPtr readBuffer;
+        private IntPtr writeBuffer;
         private IntPtr overlapped;
-        private const int reportBytes = 65;
-        private readonly byte[] nativeReport = new byte[reportBytes];
+        private readonly int readBytes;
+        private readonly int writeBytes;
+        private readonly byte[] nativeRead;
+        private readonly byte[] nativeWrite;
         public HidEndpoint Endpoint { get; }
         public object SessionIdentity { get; } = new object();
         public bool RequiresContinuousSessionForWrites => false;
@@ -27,33 +30,46 @@ namespace DeviceCompanion
         {
             Endpoint = endpoint;
             this.native = native ?? WindowsHidNative.Instance;
+            // Windows always frames a report with a leading ID byte, zero when
+            // the collection is unnumbered; the endpoint sizes exclude it.
+            readBytes = endpoint.InputPayloadBytes + 1;
+            writeBytes = endpoint.OutputPayloadBytes + 1;
+            nativeRead = new byte[readBytes];
+            nativeWrite = new byte[writeBytes];
             try
             {
-                handle = this.native.CreateFile(endpoint.NativePath, 0xc0000000, 0, 0x40000000);
+                // The IF-603 dongle is opened exclusively so no other tool can
+                // interleave settings writes. Numbered HID++ receivers are also
+                // held by Logitech's agent, so they must permit sharing.
+                uint share = endpoint.NumberedReports ? 3u : 0u;
+                handle = this.native.CreateFile(endpoint.NativePath, 0xc0000000, share, 0x40000000);
                 if (handle.IsInvalid) throw this.native.Error(L.Get("Device.OpenTransport"));
                 ValidateDevice(handle, endpoint, this.native);
                 (backend ?? new WindowsHidBackend(this.native)).RevalidateMetadata(endpoint);
                 eventHandle = this.native.CreateEvent();
                 if (eventHandle.IsInvalid) throw this.native.Error(L.Get("Device.CreateEvent"));
-                ioBuffer = Marshal.AllocHGlobal(reportBytes);
+                readBuffer = Marshal.AllocHGlobal(readBytes);
+                writeBuffer = Marshal.AllocHGlobal(writeBytes);
                 overlapped = Marshal.AllocHGlobal(Marshal.SizeOf(typeof(Native.Overlapped)));
             }
             catch { Dispose(); throw; }
         }
         public bool TryReadPayload(Span<byte> destination, int timeoutMilliseconds)
         {
-            if (!Transfer(false, timeoutMilliseconds, true)) return false;
-            Marshal.Copy(ioBuffer, nativeReport, 0, reportBytes);
-            HidReportFraming.DecodeWindows(nativeReport, destination);
+            if (destination.Length != Endpoint.InputPayloadBytes) throw new ArgumentException(nameof(destination));
+            if (!Transfer(false, timeoutMilliseconds, true, readBuffer, readBytes)) return false;
+            Marshal.Copy(readBuffer, nativeRead, 0, readBytes);
+            if (Endpoint.NumberedReports) HidReportFraming.DecodeNumbered(nativeRead, destination);
+            else HidReportFraming.DecodeWindows(nativeRead, destination);
             return true;
         }
         public void WritePayload(ReadOnlySpan<byte> payload, int timeoutMilliseconds)
         {
-            if (payload.Length != 64) throw new ArgumentException(nameof(payload));
-            nativeReport[0] = 0;
-            payload.CopyTo(nativeReport.AsSpan(1));
-            Marshal.Copy(nativeReport, 0, ioBuffer, reportBytes);
-            Transfer(true, timeoutMilliseconds, false);
+            if (payload.Length != Endpoint.OutputPayloadBytes) throw new ArgumentException(nameof(payload));
+            nativeWrite[0] = Endpoint.ReportId;
+            payload.CopyTo(nativeWrite.AsSpan(1));
+            Marshal.Copy(nativeWrite, 0, writeBuffer, writeBytes);
+            Transfer(true, timeoutMilliseconds, false, writeBuffer, writeBytes);
         }
         public void Dispose()
         {
@@ -61,17 +77,18 @@ namespace DeviceCompanion
             if (handle != null) handle.Dispose();
             if (eventHandle != null) eventHandle.Dispose();
             if (overlapped != IntPtr.Zero) { Marshal.FreeHGlobal(overlapped); overlapped = IntPtr.Zero; }
-            if (ioBuffer != IntPtr.Zero) { Marshal.FreeHGlobal(ioBuffer); ioBuffer = IntPtr.Zero; }
+            if (readBuffer != IntPtr.Zero) { Marshal.FreeHGlobal(readBuffer); readBuffer = IntPtr.Zero; }
+            if (writeBuffer != IntPtr.Zero) { Marshal.FreeHGlobal(writeBuffer); writeBuffer = IntPtr.Zero; }
         }
-        internal bool Transfer(bool write, int timeout, bool idle)
+        internal bool Transfer(bool write, int timeout, bool idle, IntPtr buffer, int length)
         {
             if (!native.ResetEvent(eventHandle)) throw native.Error(L.Get("Device.ResetEvent"));
             Native.Overlapped state = new Native.Overlapped();
             state.Event = eventHandle.DangerousGetHandle();
             Marshal.StructureToPtr(state, overlapped, false);
             uint transferred;
-            bool completed = write ? native.WriteFile(handle, ioBuffer, (uint)reportBytes, out transferred, overlapped) :
-                native.ReadFile(handle, ioBuffer, (uint)reportBytes, out transferred, overlapped);
+            bool completed = write ? native.WriteFile(handle, buffer, (uint)length, out transferred, overlapped) :
+                native.ReadFile(handle, buffer, (uint)length, out transferred, overlapped);
             if (!completed)
             {
                 int error = native.LastError;
@@ -96,8 +113,8 @@ namespace DeviceCompanion
                 else if (!native.GetOverlappedResult(handle, overlapped, out transferred, false))
                     throw native.Error(L.Get(write ? "Device.WriteCompletion" : "Device.ReadCompletion"));
             }
-            if (transferred != reportBytes)
-                throw new InvalidDataException(L.Get("Device.IncompleteReport", reportBytes));
+            if (transferred != length)
+                throw new InvalidDataException(L.Get("Device.IncompleteReport", length));
             return true;
         }
         internal static void ValidateDevice(SafeFileHandle device, HidEndpoint identity, WindowsHidNative native)
@@ -115,12 +132,40 @@ namespace DeviceCompanion
                 if (native.HidP_GetCaps(preparsed, out caps) != 0x00110000)
                     throw new IOException(L.Get("Device.DecodeCapabilities"));
                 if (caps.UsagePage != identity.UsagePage || caps.Usage != identity.Usage || caps.InputBytes != identity.InputPayloadBytes + 1 ||
-                    caps.OutputBytes != identity.OutputPayloadBytes + 1 || caps.FeatureBytes != 0 || identity.ReportId != 0)
+                    caps.OutputBytes != identity.OutputPayloadBytes + 1 || caps.FeatureBytes != identity.FeaturePayloadBytes)
                     throw new IOException(L.Get("Device.UnsupportedCollection"));
-                ValidateReportIds(preparsed, 0, caps.InputButtonCaps, caps.InputValueCaps, native);
-                ValidateReportIds(preparsed, 1, caps.OutputButtonCaps, caps.OutputValueCaps, native);
+                if (identity.ReportId == 0)
+                {
+                    ValidateReportIds(preparsed, 0, caps.InputButtonCaps, caps.InputValueCaps, native);
+                    ValidateReportIds(preparsed, 1, caps.OutputButtonCaps, caps.OutputValueCaps, native);
+                }
+                else if (!Numbered(preparsed, 0, caps.InputButtonCaps, caps.InputValueCaps, native) &&
+                    !Numbered(preparsed, 1, caps.OutputButtonCaps, caps.OutputValueCaps, native))
+                    throw new IOException(L.Get("Device.UnsupportedCollection"));
             }
             finally { native.HidD_FreePreparsedData(preparsed); }
+        }
+        private static bool Numbered(IntPtr preparsed, int reportType, ushort buttons, ushort values, WindowsHidNative native)
+        {
+            if (buttons == 0 && values == 0) return false;
+            int count = Math.Max((int)buttons, (int)values);
+            IntPtr buffer = Marshal.AllocHGlobal(checked(count * 72));
+            try
+            {
+                for (int kind = 0; kind < 2; kind++)
+                {
+                    ushort expected = kind == 0 ? buttons : values;
+                    if (expected == 0) continue;
+                    ushort actual = expected;
+                    int status = kind == 0 ? native.HidP_GetButtonCaps(reportType, buffer, ref actual, preparsed) :
+                        native.HidP_GetValueCaps(reportType, buffer, ref actual, preparsed);
+                    if (status != 0x00110000 || actual != expected) throw new IOException(L.Get("Device.ValidateReportIds"));
+                    for (int i = 0; i < actual; i++)
+                        if (Marshal.ReadByte(buffer, i * 72 + 2) != 0) return true;
+                }
+                return false;
+            }
+            finally { Marshal.FreeHGlobal(buffer); }
         }
         private static void ValidateReportIds(IntPtr preparsed, int reportType, ushort buttons, ushort values, WindowsHidNative native)
         {

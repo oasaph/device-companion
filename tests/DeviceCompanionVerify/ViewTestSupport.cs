@@ -53,7 +53,7 @@ namespace DeviceCompanion
             internal FilePickerOpenOptions OpenOptions;
             internal override bool CanSave(TopLevel owner) => SaveAvailable;
             internal override bool CanOpen(TopLevel owner) => OpenAvailable;
-            internal override Task<bool> Confirm(Window owner, string title, string message, string accept = null)
+            internal override Task<bool> Confirm(Window owner, string title, string message, string accept = null, string cancel = null)
             { Confirmations++; return Confirmation(); }
             internal override Task Message(Window owner, string title, string message)
             { Messages.Add((title, message)); return Task.CompletedTask; }

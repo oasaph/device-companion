@@ -1,4 +1,4 @@
-# Device Companion documentation
+﻿# Device Companion documentation
 
 [Project overview](../README.md)
 
@@ -13,11 +13,12 @@ Start with the task you want to complete. User instructions describe the current
 | Resolve missing readings, disabled Apply or access errors | [Troubleshooting](user-guide.md#troubleshoot-a-connection) |
 | Understand what has actually been tested | [Verification status](verification.md) |
 
-Only the Hrebos Osiris IF-603 is registered. Linux is experimental and has not passed native runtime/physical-device verification. Hardware settings writes remain experimental on both platforms.
+The Hrebos Osiris IF-603 mouse and the Logitech G535 headset are registered; each runs its own session, so both can report at once. The headset exposes battery and charging, plus write-only mic passthrough and auto-off settings. Linux is experimental and has not passed native runtime/physical-device verification. Hardware settings writes remain experimental on both platforms.
 
 ## Build and extend
 
 - [Build and verify](development.md): prerequisites, commands, artifacts, tests and capture tooling.
+- [Code of conduct](../CODE_OF_CONDUCT.md): community expectations and the private enforcement contact.
 - [Linux distribution](linux-distribution.md): planned package-manager channels, their policy
   constraints and the order to add them; none is implemented yet.
 - [Architecture and extensions](architecture.md): platform boundaries, device drivers, safety contracts and translations.

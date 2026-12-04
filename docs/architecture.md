@@ -77,13 +77,15 @@ All native files are under [`Platform/Windows/`](../src/DeviceCompanion/Platform
 
 `HidEndpoint` carries native path, physical grouping identity, observed USB metadata and report schema. A path is a locator, not sufficient evidence of model compatibility. `PeripheralInputIdentity` separately describes a mouse input collection and its required capabilities.
 
-The IF-603 control match requires all of these properties:
+Two control models are registered, each with its own matcher, worker and handle. The IF-603 control match requires all of these properties:
 
 - USB bus and either cable `A8A4:2255` or receiver `A8A5:2255`.
 - Interface `02`, usage page `FF01`, usage `0010`.
 - Report ID zero, 64-byte input payload, 64-byte output payload and no feature payload.
 
 The input tester matches interface `00`, a mouse with relative X/Y and the three main buttons, and a nonempty physical identity. The selected control device's physical identity binds the tester to that device rather than combining every matching mouse.
+
+The Logitech G535 match requires USB bus, VID `046D`, PID `0AC4`, numbered reports, and application usage `FF43:0202` or `000C:0001`. On the tested receiver only `FF43:0202` declares an output report: input and output are 20 bytes each under report ID `11`, and the consumer collection has no output. The headset exposes no settings surface, so it reports battery and charging only.
 
 The paired Bluetooth LE HID mode is separate from the USB control paths. It registers standard mouse, consumer and keyboard collections under VID `2717`/PID `32B0`; Windows also reports a Bluetooth HID service. No `FF01`/`0010` vendor collection is registered, so there is no control transport to open. The registry matches the Bluetooth mouse collection for input observation only, and Bluetooth settings writes are rejected at the identity and protocol guards. Bluetooth fallback is used when no cable or receiver candidate exists, or after an open receiver control channel does not report the mouse online while a matching Bluetooth input collection is present.
 
@@ -96,6 +98,9 @@ The transport contract exposes **64-byte protocol payloads** to the IF-603 drive
 | Windows native HID | 65 bytes including leading zero report ID; strip only validated framing | 65 bytes including leading zero report ID |
 | Linux native hidraw | Exactly 64 unnumbered bytes; do not strip byte zero | Prefix the 64-byte payload with a zero report ID for a 65-byte write |
 | Shared IF-603 driver | 64-byte payload beginning with its protocol marker | 64-byte protocol payload |
+| Windows native HID (G535) | 20 bytes including report ID `11`; strip the ID byte | 20 bytes including report ID `11` |
+| Linux native hidraw (G535) | Numbered frame; a short reply is zero-padded to the declared payload | Report ID `11` followed by a 19-byte payload |
+| Shared G535 driver | 19-byte payload `FF 05 0D <mV hi> <mV lo> <state> 00…` | Same 19-byte payload after the report ID |
 
 Malformed lengths, report IDs or schemas are rejected rather than repaired by guessing. Each native open creates a new `SessionIdentity` object. It is not a device-node string, persistent serial number or substitute for `PhysicalId`.
 
@@ -107,7 +112,11 @@ Windows report I/O owns exclusive handles and drains overlapped completion/cance
 
 Monitor events run on the worker. Subscribers must dispatch presentation work to the UI thread, not block the worker waiting for UI work. Snapshot presentation consumes the `SnapshotReceived` event, not an awaited request result as a second update: a newer notification can already have arrived when that task resumes.
 
-`PeripheralRegistry` rejects overlapping model matches and mixed-model candidates instead of resolving them by registration order. The IF-603 selection policy prefers a single cable over receivers, rejects multiple cables, and rejects multiple receivers when no cable is selected. The app selects one peripheral, not a simultaneous multi-device dashboard. Opening a driver transfers ownership of its validated transport; failure during construction disposes that transport.
+`PeripheralRegistry` rejects overlapping model matches and mixed-model candidates instead of resolving them by registration order. The IF-603 selection policy prefers a single cable over receivers, rejects multiple cables, and rejects multiple receivers when no cable is selected. Opening a driver transfers ownership of its validated transport; failure during construction disposes that transport.
+
+`HeadsetMonitor` is a second, independent worker. It probes the vendor collection first, sends the HID++ 1.0 charge query (`11 FF 05 0D`, 20-byte output report), and accepts the reply `11 FF 05 0D <mV> <state>`. State `01` is discharging and `03` is charging; millivolts map through the G535 knots (4175/3817/3766/3730/3664/3310 mV to 100/50/30/20/5/0 %) with linear interpolation, and a value below 3310 mV is not reported as a percentage. The two monitors share no handle, thread or failure domain: a mouse error cannot stall headset reads and vice versa.
+
+The microphone must be captured by an application for passthrough to be audible; the headset does not monitor continuously. Mic passthrough (`04 1D <0–100>`) and auto-off (`05 2D <0|1|2|5|10|15|30>`) are write-only: the receiver echoes the applied byte but exposes no readback. Writes are queued to the headset worker and executed between reads, so they never interleave with a battery query; the client validates both ranges before queueing, and the UI labels the values as suggested defaults rather than current device state. When the headset is powered off, the receiver still answers with a HID++ error frame (`FF FF 05 0D <error>`). The driver recognizes it as an offline state immediately instead of waiting for the read timeout, and the monitor retries quietly until the headset returns. The receiver's consumer collection (`000C:0001`) declares Volume Decrement/Increment button usages (`00EA`/`00E9`) and emits them while the wheel turns; the app does not consume that collection, and no mute usage is declared.
 
 `MouseMonitor` publishes a Bluetooth input-only connection when no control device can be opened, or when an open receiver control channel does not report the mouse online, and a matching BLE mouse collection is present. It carries the physical identity so the input tester can bind, but it creates no `IPeripheralDriver`, reads no vendor telemetry and clears the active model on Bluetooth disconnect. A cable or receiver that reports the mouse online takes precedence.
 
@@ -154,7 +163,7 @@ Localization resources and invariant device/schema values remain separate. [`L.c
 
 ## Extend models only with evidence
 
-The registry/driver contracts make in-repository model additions possible; they do not imply universal HID support or a drop-in external plug-in API. Current Windows and Linux enumeration filters explicitly recognize the IF-603 USB identities, and the Linux transport also checks the IF-603 schema. **Registering a new definition alone is not enough to make a different device discoverable.**
+The registry/driver contracts make in-repository model additions possible; they do not imply universal HID support or a drop-in external plug-in API. Current Windows and Linux enumeration filters explicitly recognize the IF-603 and G535 USB identities, and each transport revalidates the schema it belongs to. **Registering a new definition alone is not enough to make a different device discoverable.**
 
 A model addition must address the complete path:
 

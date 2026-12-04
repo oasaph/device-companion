@@ -19,6 +19,7 @@ namespace DeviceCompanion
         internal static void Run()
         {
             TestCases.Run("windows-hid.discovery.selection", Selection);
+            TestCases.Run("windows-hid.discovery.locked-endpoint", LockedEndpoint);
             TestCases.Run("windows-hid.discovery.input-fields", InputFields);
             TestCases.Run("windows-hid.discovery.bluetooth-input", BluetoothInput);
             TestCases.Run("windows-hid.discovery.raw-mouse-interface", RawMouseInterface);
@@ -75,6 +76,24 @@ namespace DeviceCompanion
             native.Failure = ""; native.Vendor = 0xa8a4;
             Throws<IOException>(() => backend.Enumerate());
             Check(native.Preparsed.Count == 0 && native.Handles.All(h => h.IsClosed), "path/attribute mismatch closes probe");
+        }
+        private static void LockedEndpoint()
+        {
+            const string Second = @"\\?\hid#vid_a8a5&pid_2255&mi_02#second";
+            using var native = new Fake();
+            native.Paths.Clear();
+            native.Paths.Add(Control);
+            native.Paths.Add(Second);
+            native.LockedPath = Control;
+            var backend = new WindowsHidBackend(native);
+            var endpoints = backend.Enumerate();
+            Check(endpoints.Count == 1 && endpoints[0].NativePath == Second,
+                "a collection held exclusively by another owner is skipped, not fatal");
+            Check(native.Opens.Count(open => open.Item1 == Control && open.Item2 == 0) == 1, "the locked collection is attempted once");
+            Check(native.Handles.All(handle => handle.IsClosed) && native.Preparsed.Count == 0 && native.Destroyed == 1,
+                "locked probe closes and releases the enumeration");
+            native.LockedPath = null;
+            Check(backend.Enumerate().Count == 2, "released collections enumerate again");
         }
         private static void InputFields()
         {
@@ -294,6 +313,7 @@ namespace DeviceCompanion
         private sealed class Fake : WindowsHidNative, IDisposable
         {
             internal string Failure = "";
+            internal string LockedPath;
             internal readonly List<string> Paths = new() { Control };
             internal Guid Container = Guid.Parse("12770853-2674-4cb1-a21d-5b74976ec670");
             internal ushort Vendor = 0xa8a5, Product = 0x2255, Revision = 7;
@@ -319,7 +339,11 @@ namespace DeviceCompanion
                 var handle = new SafeFileHandle(pointer, false); Handles.Add(handle); return handle;
             }
             internal override SafeFileHandle CreateFile(string path, uint access, uint share, uint flags)
-            { Opens.Add((path, access, share, flags)); error = 5; return device = Handle(Failure == "file"); }
+            {
+                Opens.Add((path, access, share, flags));
+                if (access == 0 && String.Equals(path, LockedPath, StringComparison.OrdinalIgnoreCase)) { error = 32; return device = Handle(true); }
+                error = 5; return device = Handle(Failure == "file");
+            }
             internal override SafeFileHandle CreateEvent() { Events++; error = 5; return eventHandle = Handle(Failure == "event"); }
             internal override void HidD_GetHidGuid(out Guid guid) => guid = Guid.Empty;
             internal override IntPtr SetupDiGetClassDevs(ref Guid guid) { error = 5; return new IntPtr(Failure == "class" ? -1 : 17); }
