@@ -22,4 +22,4 @@
 - [ ] A `builtin.*` config change has a matching compiled codec, tests and stated verification limits.
 - [ ] `docs/device-plugins.md` or the user guide reflects any user-visible device behavior.
 - [ ] No personal paths, serials or private descriptors are committed.
-- [ ] I have read and agree to the [Code of Conduct](CODE_OF_CONDUCT.md).
+- [ ] I have read and agree to the [Code of Conduct](../CODE_OF_CONDUCT.md).

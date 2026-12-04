@@ -239,5 +239,6 @@
   "Shell.DescriptorFile": "Descriptor file: {0}",
   "Shell.DescriptorReadOnlyNote": "Read-only descriptor: battery and charging only. No settings writes and no input observation.",
   "Shell.DevicesFolderError": "Could not open the devices folder",
-  "Shell.PluginBuiltIn": "Built-in profile · verified on hardware"
+  "Shell.PluginBuiltIn": "Built-in profile · verified on hardware",
+  "Shell.DescriptorPollNote": "Reads on the normal reconciliation interval; pause Live updates to stop automatic polls."
 }

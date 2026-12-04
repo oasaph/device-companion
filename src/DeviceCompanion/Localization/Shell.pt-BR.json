@@ -239,5 +239,6 @@
   "Shell.DescriptorFile": "Arquivo descritor: {0}",
   "Shell.DescriptorReadOnlyNote": "Descritor somente leitura: apenas bateria e carregamento. Sem gravação de configurações e sem observação de entrada.",
   "Shell.DevicesFolderError": "Não foi possível abrir a pasta de dispositivos",
-  "Shell.PluginBuiltIn": "Perfil embutido · verificado em hardware"
+  "Shell.PluginBuiltIn": "Perfil embutido · verificado em hardware",
+  "Shell.DescriptorPollNote": "Lê no intervalo normal de reconciliação; pause as atualizações ao vivo para parar as consultas automáticas."
 }

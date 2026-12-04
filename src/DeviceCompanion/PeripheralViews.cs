@@ -715,6 +715,7 @@ namespace DeviceCompanion
                 Ui.Text(L.Get("Shell.DescriptorFile", definition.SourceFile), 13, Ui.Muted),
                 panelStatus,
                 Ui.Text(L.Get("Shell.DescriptorReadOnlyNote"), 13, Ui.Muted),
+                Ui.Text(L.Get("Shell.DescriptorPollNote"), 13, Ui.Muted),
                 Ui.Button(L.Get("Shell.OpenDevicesFolder"), () => openDevicesFolder(Session))));
         }
 

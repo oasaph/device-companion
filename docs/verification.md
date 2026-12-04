@@ -317,6 +317,27 @@ with the platform and connection.
 - MSI install/repair/upgrade remains verified by `tools/windows/verify-package.ps1` in CI, not
   repeated on this desktop.
 
+## Peripheral platform pivot and generic profiles (2026-12-04)
+
+The shell, device model and configuration format were generalized: built-in profiles and user descriptors now share one validated JSON format, one session contract and one rendered view per profile.
+
+### Evidence from this run
+
+- Windows regression suite: **293 passed; 0 failed** (headless; no hardware reads or settings writes).
+- Linux Release build: 0 errors, 0 warnings; Linux verifier build used by `verify-linux.sh`.
+- Device-config gate: `verify.ps1 -ValidateConfigs` and `verify-linux.sh --validate-configs` validate **2 built-in configs**; CI runs the same steps on both matrix legs, and a `device-config.repo` regression validates the repository copy locally.
+- Generic shell (headless, three profiles: pointer, audio, keyboard descriptor): three chips/cards/panels, unseen profiles hidden, seen-offline retention, selected-session history and diagnostics rows, descriptor history and low-battery tracking, one tray row per seen session, gauge ordering by profile order, stage badge from the pointer, Device support rows for built-ins/accepted/rejected files, and a support-report device list with descriptor contents excluded.
+- Config and loader: strict parser rejections (unknown/duplicate fields, schema/protocol/context, capability sets, index/mask/shift/query/prefix bounds, duplicate IDs, reserved built-in IDs, 32-file and 64 KiB limits, missing directory).
+- Descriptor protocol: exact payload decode, invalid sentinel, prefix and charging-map mismatch, one write per poll, timeout → offline, recovery, admission detection and built-in shadowing.
+- Issue forms: bug and device-support YAML parsed by a subset reader; `device`/`device-category`/connection options and the chooser link asserted; `IssuePrefill` emits the `device` parameter inside the timeline URL budget; conduct file and links asserted.
+- Pointer type rename: sweep clean; suite count returned to the previous baseline.
+
+### Limits of this run
+
+- No physical hardware was connected during this change (no IF-603, no G535 receiver), so the built-in live check and screenshot recapture could not run. Scripted transports and the existing recorded evidence stand in; hardware behavior is unchanged by design (the codecs still run the same protocol).
+- Descriptor support is read-only battery/charging. No descriptor was verified against physical third-party hardware, and no keyboard/controller built-in driver exists or is claimed.
+- Linux remains cross-built and packaged, not physically verified.
+
 ## Remaining validation gaps
 
 - Native Linux runtime/UI, permissions, hardware HID and physical evdev checks.

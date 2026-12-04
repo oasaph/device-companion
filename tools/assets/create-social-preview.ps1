@@ -53,7 +53,7 @@ try {
     $graphics.FillRectangle($accentBrush, $left - 40, $titleTop + 8, 8, 150)
     $graphics.DrawString($title, $titleFont, $titleBrush, [single]$left, [single]$titleTop)
     $graphics.DrawString(
-        'Open-source mouse companion for the Hrebos Osiris IF-603',
+        'Open-source peripheral companion for the Hrebos Osiris IF-603 and Logitech G535',
         $subtitleFont, $subtitleBrush,
         (New-Object Drawing.RectangleF ([single]$left), ([single]$subtitleTop), ([single]$textColumn), ([single]($factTop - $subtitleTop - 8))))
     $graphics.DrawString(

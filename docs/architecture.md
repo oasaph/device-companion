@@ -1,6 +1,6 @@
 ﻿# Architecture
 
-Device Companion is one Avalonia desktop application with shared device logic and compile-selected Windows/Linux backends. It currently registers only the Hrebos Osiris IF-603. This page explains the implementation boundaries and the safeguards that a contribution must preserve; it does not establish hardware validation for a new platform or model.
+Device Companion is one Avalonia desktop application with shared device logic and compile-selected Windows/Linux backends. It ships two built-in profiles — the Hrebos Osiris IF-603 pointer and the Logitech G535 audio device — and admits read-only JSON descriptors for other HID devices. This page explains the implementation boundaries and the safeguards that a contribution must preserve; it does not establish hardware validation for a new platform or model.
 
 Return to the [documentation index](README.md) or [project README](../README.md). See [development](development.md) for build/tool commands and [verification](verification.md) for evidence and remaining validation limits.
 
@@ -17,17 +17,25 @@ Return to the [documentation index](README.md) or [project README](../README.md)
 
 Both targets use Avalonia 12.2.1 and x64. Windows Forms is enabled only for Windows native input integration; application screens are code-built Avalonia controls. The standalone Windows investigation utilities also use Windows Forms. Linux build scripts target the app/verifier projects rather than the Windows-capture solution.
 
-`DeviceCompanionVerify` references the app assembly and has friend access to its internals. `PassiveCapture` also has friend access for structured discovery. Public APIs are not expanded merely to make tests possible. `src/DeviceCompanion` is the application root, not a device implementation; model-specific code lives under `Devices/If603`, with future models beside it. Application and test code use the `DeviceCompanion` namespace; embedded localization resources use `DeviceCompanion.Localization.*`.
+`DeviceCompanionVerify` references the app assembly and has friend access to its internals. `PassiveCapture` also has friend access for structured discovery. Public APIs are not expanded merely to make tests possible. `src/DeviceCompanion` is the application root, not a device implementation; model-specific codec code lives under `Devices/If603` and `Devices/Headset`, reviewed configs under `devices/`, and the generic profile/session/plugin layers under `Devices/Config`, `Devices/Sessions` and `Devices/Plugins`. Application and test code use the `DeviceCompanion` namespace; embedded localization resources use `DeviceCompanion.Localization.*`.
 
 ## Follow the shared device path
 
 ```mermaid
 flowchart TD
-    UI["Avalonia UI"] --> Monitor["MouseMonitor"]
+    UI["Avalonia UI: one view per profile"] --> Host["PeripheralHost"]
+    Host --> Pointer["PointerSession"]
+    Host --> Audio["AudioSession"]
+    Host --> Descriptor["DescriptorSession"]
+    Pointer --> Monitor["PointerMonitor"]
     Monitor --> Registry["PeripheralRegistry"]
     Registry --> Definition["PeripheralDefinition / IPeripheralDriver"]
     Definition --> Driver["If603Definition / MouseDevice / Protocol"]
+    Audio --> Headset["HeadsetMonitor"]
+    Headset --> Codec["HeadsetDevice / g535 codec"]
+    Descriptor --> Query["declared query + reply layout"]
     Registry --> HID["IHidBackend / IHidReportTransport"]
+    Descriptor --> HID
     HID --> Windows["Windows HID"]
     HID --> Linux["Linux hidraw"]
     UI --> Input["IMouseObservationSource"]
@@ -45,13 +53,66 @@ These are responsibilities inside the project, not independent processes or a pl
 | [`Devices/Transport/HidEndpoint.cs`](../src/DeviceCompanion/Devices/Transport/HidEndpoint.cs) | Structured endpoint/input identity, backend/transport contracts and normalized framing helpers. |
 | [`Devices/Transport/HidReportDescriptor.cs`](../src/DeviceCompanion/Devices/Transport/HidReportDescriptor.cs) | Bounded HID report descriptor parsing used to establish a schema, not to infer protocol commands. |
 | [`Devices/If603/`](../src/DeviceCompanion/Devices/If603/) | IF-603 identity, firmware restrictions, packet codecs, notifications, backups and guarded write/readback policy. |
-| [`MouseMonitor.cs`](../src/DeviceCompanion/MouseMonitor.cs) | Sole worker ownership of its selected driver, request serialization and notification/reconciliation orchestration. |
+| [`PointerMonitor.cs`](../src/DeviceCompanion/PointerMonitor.cs) | Sole worker ownership of its selected driver, request serialization and notification/reconciliation orchestration. |
+| [`Devices/Sessions/`](../src/DeviceCompanion/Devices/Sessions/) | `IPeripheralSession` plus the pointer and audio adapters that give every profile one state and one `Changed` event. |
+| [`Devices/PeripheralHost.cs`](../src/DeviceCompanion/Devices/PeripheralHost.cs) | Creates one session per profile, fans out lifecycle calls and owns profile ordering. |
+| [`Devices/Config/`](../src/DeviceCompanion/Devices/Config/) | `DeviceConfig`, the single strict JSON validator, the embedded-config catalog and the descriptor decoder. |
+| [`Devices/Plugins/`](../src/DeviceCompanion/Devices/Plugins/) | User descriptor loading, the read-only session and its diagnostics. |
 | [`Input/`](../src/DeviceCompanion/Input/) | Observation contracts, input state, Raw Input/evdev decoding helpers and mapping-controller interface. |
 | [`InputProfiles.cs`](../src/DeviceCompanion/InputProfiles.cs) | Persisted settings/profile models and pure mapping/press-state helpers. |
 | `MainWindow` partials, `Ui`, `InputTester`, `BatteryHistoryView` | Shell, dashboard, settings/preferences, common controls and presentation. |
 | `AppPaths`, `BatteryHistory`, `Diagnostics`, `Localization/` | Local storage, history continuity, bounded support reporting and translated resources. |
 
 Shared transport contracts live under `Devices/Transport`; native I/O implementations live under `Platform/Windows` and `Platform/Linux`.
+
+## Render profiles, not device kinds
+
+The shell never switches on a device kind. `PeripheralHost` exposes `Profiles` in registration order: the two built-in profiles first, then user descriptors sorted by display name and persisted ID. For each profile the shell builds one chip, one Overview card and one Settings panel:
+
+| Profile surface | Built-in pointer | Built-in audio | Descriptor |
+| --- | --- | --- | --- |
+| `IPeripheralSession.Profile` | `If603Definition` | `HeadsetDefinition` | `DescriptorDefinition` |
+| `IPointerSession` | present | absent | absent |
+| `IAudioSession` | absent | present | absent |
+| Settings | DPI/polling editor | mic passthrough / auto-off | read-only note and folder action |
+| Artwork | brand drawing | brand drawing | drawn category glyph |
+
+A profile is "seen" when it was added by the user and either connected in this session or left history behind; unseen profiles have no chip, card, panel or tray row. A seen offline profile keeps its place and states that it is offline. History recording, low-battery notifications, the tray gauge, diagnostics rows and the support-report device list are shell responsibilities driven by `PeripheralSessionState`, so a descriptor gets them without any extra code.
+
+## One config format, two codecs
+
+`devices/if603.json` and `devices/g535.json` are embedded resources and the source of truth for identity, category, capabilities, matching rules and UI ranges. `DeviceConfigCatalog` parses them through `DeviceConfigLoader.Parse` at first use and exposes the constructed `If603Definition` and `HeadsetDefinition`. A missing or invalid embedded resource throws `InvalidDataException` naming the resource and reason.
+
+`DeviceConfigLoader.Parse` is the only schema implementation. The same method validates built-in and user files; the `allowBuiltIn` flag governs which protocols, fields and capability sets are legal:
+
+| Context | Protocol | Required sections |
+| --- | --- | --- |
+| Built-in pointer | `builtin.if603` | matches, input identities, pointer ranges, exact capability set |
+| Built-in audio | `builtin.g535` | matches with unique priorities, audio ranges, exact capability set |
+| User descriptor | `descriptor.v1` | battery read; no built-in-only fields |
+
+The protocol bytes stay compiled. `builtin.if603` selects `MouseDevice`/`Protocol`; `builtin.g535` selects the HID++ charge codec and voltage curve. There is no scripting or assembly loading in a config.
+
+## Treat descriptors as data
+
+`PeripheralPluginLoader` reads only top-level `*.json` files from the data directory, in ordinal file order, rejecting reparse points, files above 64 KiB and anything past the 32-file limit without reading it. Each accepted file becomes a `DescriptorDefinition`; each rejected file becomes a `PluginIssue` carrying only a base file name and a reason code, never content or a full path.
+
+`DescriptorSession` runs one worker, sends the declared query once per poll, accepts only replies with the declared prefix, and decodes percentage and charging with the declared masks and shifts. It has no settings path, no input observation and no write other than that query. A timeout, open failure or invalid reply closes the handle, writes `plugin-read-failed` once per streak, marks the device offline and retries after three seconds; recovery writes `plugin-recovered`.
+
+The loader and session never resolve URLs, read paths from the descriptor, spawn processes, load assemblies or write outside the data directory. Descriptor file names and contents are excluded from support reports.
+
+## Resolve identity by precedence
+
+- Built-in profiles match first. A descriptor that also matches a built-in endpoint is ignored there and logs `plugin-shadowed` once.
+- Two descriptors claiming the same endpoint keep it closed and log `plugin-ambiguous`; the app never guesses.
+- A descriptor matches USB only and exactly one declared rule must match every declared value: vendor ID, product ID, interface, usage page, usage, report ID and payload sizes. The physical path is not part of the identity.
+- Admission uses the existing `DeviceCandidate` flow with `ModelId = plugin.<id>`; accept/decline persistence and the manual Add path are unchanged.
+
+## Keep persisted ids stable
+
+`hrebos.osiris-if603`, `logitech.g535` and `plugin.<descriptor-id>` are persisted keys in `AddedDevices`/`DeclinedDevices`, battery history and diagnostics. Renaming a built-in ID would orphan history and admission decisions, so it is not allowed. A user descriptor cannot reuse a built-in ID; the loader rejects it as `duplicate-id`.
+
+The pointer codec, input-observation and mapping types (`MouseDevice`, `IMouseObservationSource`, `MouseObservationStatus`, `MouseAction`, `MouseInput`) stay pointer-specific. They describe input mapping behaviour, not the generic peripheral boundary, and renaming them would imply a generality the implementation does not have.
 
 ## Separate OS services from model capabilities
 
@@ -85,7 +146,7 @@ Two control models are registered, each with its own matcher, worker and handle.
 
 The input tester matches interface `00`, a mouse with relative X/Y and the three main buttons, and a nonempty physical identity. The selected control device's physical identity binds the tester to that device rather than combining every matching mouse.
 
-The Logitech G535 match requires USB bus, VID `046D`, PID `0AC4`, numbered reports, and application usage `FF43:0202` or `000C:0001`. On the tested receiver only `FF43:0202` declares an output report: input and output are 20 bytes each under report ID `11`, and the consumer collection has no output. The headset exposes no settings surface, so it reports battery and charging only.
+The Logitech G535 match requires USB bus, VID `046D`, PID `0AC4`, numbered reports, and application usage `FF43:0202` or `000C:0001`. On the tested receiver only `FF43:0202` declares an output report: input and output are 20 bytes each under report ID `11`, and the consumer collection has no output. The headset has no settings readback surface: mic passthrough and auto-off are write-only, and only the echo of the applied value confirms a write.
 
 The paired Bluetooth LE HID mode is separate from the USB control paths. It registers standard mouse, consumer and keyboard collections under VID `2717`/PID `32B0`; Windows also reports a Bluetooth HID service. No `FF01`/`0010` vendor collection is registered, so there is no control transport to open. The registry matches the Bluetooth mouse collection for input observation only, and Bluetooth settings writes are rejected at the identity and protocol guards. Bluetooth fallback is used when no cable or receiver candidate exists, or after an open receiver control channel does not report the mouse online while a matching Bluetooth input collection is present.
 
@@ -108,7 +169,7 @@ Windows report I/O owns exclusive handles and drains overlapped completion/cance
 
 ## Serialize telemetry and settings operations
 
-`MouseMonitor` owns its `IPeripheralDriver` on one worker. UI requests enter its queue; callers do not concurrently read the same transport. Apply requests freeze caller-owned arrays and snapshot identity before crossing the thread boundary.
+`PointerMonitor` owns its `IPeripheralDriver` on one worker. UI requests enter its queue; callers do not concurrently read the same transport. Apply requests freeze caller-owned arrays and snapshot identity before crossing the thread boundary.
 
 Monitor events run on the worker. Subscribers must dispatch presentation work to the UI thread, not block the worker waiting for UI work. Snapshot presentation consumes the `SnapshotReceived` event, not an awaited request result as a second update: a newer notification can already have arrived when that task resumes.
 
@@ -118,7 +179,7 @@ Monitor events run on the worker. Subscribers must dispatch presentation work to
 
 The microphone must be captured by an application for passthrough to be audible; the headset does not monitor continuously. Mic passthrough (`04 1D <0–100>`) and auto-off (`05 2D <0|1|2|5|10|15|30>`) are write-only: the receiver echoes the applied byte but exposes no readback. Writes are queued to the headset worker and executed between reads, so they never interleave with a battery query; the client validates both ranges before queueing, and the UI labels the values as suggested defaults rather than current device state. When the headset is powered off, the receiver still answers with a HID++ error frame (`FF FF 05 0D <error>`). The driver recognizes it as an offline state immediately instead of waiting for the read timeout, and the monitor retries quietly until the headset returns. The receiver's consumer collection (`000C:0001`) declares Volume Decrement/Increment button usages (`00EA`/`00E9`) and emits them while the wheel turns; the app does not consume that collection, and no mute usage is declared.
 
-`MouseMonitor` publishes a Bluetooth input-only connection when no control device can be opened, or when an open receiver control channel does not report the mouse online, and a matching BLE mouse collection is present. It carries the physical identity so the input tester can bind, but it creates no `IPeripheralDriver`, reads no vendor telemetry and clears the active model on Bluetooth disconnect. A cable or receiver that reports the mouse online takes precedence.
+`PointerMonitor` publishes a Bluetooth input-only connection when no control device can be opened, or when an open receiver control channel does not report the mouse online, and a matching BLE mouse collection is present. It carries the physical identity so the input tester can bind, but it creates no `IPeripheralDriver`, reads no vendor telemetry and clears the active model on Bluetooth disconnect. A cable or receiver that reports the mouse online takes precedence.
 
 Receiver connectivity uses validated ED replies/events and connection generations; cached battery data is not proof that the mouse is online. Cable snapshots establish availability through successful firmware/settings/battery reads and do not issue receiver-only ED queries. The driver routes supported notifications independently of command replies while preserving receive order. Displayed DPI changes do not synthesize an editable settings packet.
 
