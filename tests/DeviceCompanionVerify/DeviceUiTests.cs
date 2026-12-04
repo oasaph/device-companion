@@ -38,6 +38,7 @@ namespace DeviceCompanion
             TestCases.Run("history.descriptor-battery", DescriptorBattery);
             TestCases.Run("shell.device-support-card", DeviceSupportCard);
             TestCases.Run("shell.support-report-devices", SupportReportDevices);
+            TestCases.Run("shell.seen-from-history", SeenFromHistory);
         }
 
         private static void Check(bool value, string message)
@@ -500,6 +501,18 @@ namespace DeviceCompanion
             Check(!json.Contains("00A1010000000000", StringComparison.Ordinal), "raw descriptor queries never reach the report");
         }
 
+        private static void SeenFromHistory()
+        {
+            // Stored history makes a profile seen before any session event, so
+            // startup selection runs against an already-created history view.
+            using var fixture = new ShellFixture(seedHistory: true);
+            Pump(() => fixture.MouseView.Card.IsVisible);
+            Check(ViewTestSupport.Field<string>(fixture.Window, "selectedSessionId") == fixture.Model.Id,
+                "startup selects the profile that already has history");
+            Check(fixture.History.Snapshot().Samples.Any(sample => sample.ModelId == fixture.Model.Id && sample.Percent == 80),
+                "seeded history survives startup");
+        }
+
         private static void TrayStatus()
         {
             string app = AppIdentity.Name;
@@ -777,7 +790,7 @@ namespace DeviceCompanion
 
             internal ShellFixture(bool addMouse = true, bool addHeadset = false, bool connectHeadset = false,
                 int headsetPercent = 90, bool headsetCharging = true, bool declineHeadset = false,
-                DescriptorFixtureSession descriptor = null, PluginIssue[] issues = null)
+                DescriptorFixtureSession descriptor = null, PluginIssue[] issues = null, bool seedHistory = false)
             {
                 Directory.CreateDirectory(root);
                 SettingsPath = System.IO.Path.Combine(root, "settings.json");
@@ -792,6 +805,14 @@ namespace DeviceCompanion
                 MouseBackend.Pending.Enqueue(new TestDriver(Model));
                 monitor = new PointerMonitor(new PeripheralRegistry(MouseBackend, Model));
                 if (connectHeadset) Headset.Script(headsetPercent, headsetCharging);
+                if (seedHistory)
+                {
+                    using (var seeded = new BatteryHistoryStore(root))
+                    {
+                        seeded.Observe(new BatteryReading { ModelId = Model.Id, Percent = 80, Charging = false, ObservedAt = DateTime.UtcNow });
+                        seeded.Flush();
+                    }
+                }
                 History = new BatteryHistoryStore(root);
                 Window = new MainWindow(settings, false, TestHosts.Create(Model, monitor, Headset,
                     descriptor == null ? null : new IPeripheralSession[] { descriptor }, Issues), History,
