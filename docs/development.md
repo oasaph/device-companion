@@ -78,6 +78,8 @@ bash tools/linux/package.sh 2.0.0
 
 [`tools/linux/package-native.sh`](../tools/linux/package-native.sh) builds `.deb` and `.rpm` installers from the same publish directory with `dpkg-deb` and `rpmbuild`; it does not rebuild the app or write the source archive. [`tools/linux/verify-package.sh`](../tools/linux/verify-package.sh) checks their metadata, required paths, desktop entry, device rules and that both payloads are byte-identical. The release workflow runs both on its `ubuntu-24.04` job after installing `rpm` and `cpio`; no container or extra runtime is involved. Both packages install `/opt/device-companion`, `/usr/bin/device-companion`, the desktop entry, the icon and the scoped udev rule.
 
+Package-manager channels beyond these release assets are planned in [Linux distribution](linux-distribution.md); none is implemented or tested on a pristine distribution.
+
 For locked restoration of the Linux verifier and its project reference, with the selected SDK on `PATH`:
 
 ```bash

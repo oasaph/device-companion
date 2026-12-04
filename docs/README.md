@@ -18,6 +18,8 @@ Only the Hrebos Osiris IF-603 is registered. Linux is experimental and has not p
 ## Build and extend
 
 - [Build and verify](development.md): prerequisites, commands, artifacts, tests and capture tooling.
+- [Linux distribution](linux-distribution.md): planned package-manager channels, their policy
+  constraints and the order to add them; none is implemented yet.
 - [Architecture and extensions](architecture.md): platform boundaries, device drivers, safety contracts and translations.
 - [Documentation conventions](documentation-style.md): audience, organization and writing rules, with primary-source guidance.
 
