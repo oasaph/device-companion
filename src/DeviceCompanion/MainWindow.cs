@@ -116,8 +116,6 @@ namespace DeviceCompanion
             }
             views = this.host.Profiles.Select(profile => viewsByProfile[profile.Id]).ToArray();
             foreach (IPeripheralSession session in this.host.Sessions) WireSession(session);
-            SeedSeenDevices();
-            NormalizeDeviceSelection();
 
             tray = closeToTray ? new TrayIcon() : null;
             pauseMenu = closeToTray ? new NativeMenuItem() : null;
@@ -130,6 +128,10 @@ namespace DeviceCompanion
             profiles = new ProfileEditor(settings.Profiles);
             historyView = new BatteryHistoryView(history, Selected?.Profile.Id, this.dialogs, this.diagnostics);
             historyView.ShowModelLabel = false;
+            // Selection needs the history view it updates; stored history makes a
+            // profile seen before the first session event arrives.
+            SeedSeenDevices();
+            NormalizeDeviceSelection();
             diagnosticsView = new DiagnosticsView(this.diagnostics, CreateSupportJson, () => Refresh(false),
                 null, null, () => IssuePrefill.Create(PrimaryPointer?.Transport ?? PointerTransport.Unknown, DeviceSummary()));
             refresh = Ui.Button(L.Get("Shell.Refresh"), async () => await Refresh(false));

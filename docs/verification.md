@@ -331,10 +331,13 @@ The shell, device model and configuration format were generalized: built-in prof
 - Descriptor protocol: exact payload decode, invalid sentinel, prefix and charging-map mismatch, one write per poll, timeout → offline, recovery, admission detection and built-in shadowing.
 - Issue forms: bug and device-support YAML parsed by a subset reader; `device`/`device-category`/connection options and the chooser link asserted; `IssuePrefill` emits the `device` parameter inside the timeline URL budget; conduct file and links asserted.
 - Pointer type rename: sweep clean; suite count returned to the previous baseline.
+- Live hardware check (2026-12-04, after the pivot): the config-driven IF-603 profile matched the receiver endpoint and read `transport=WirelessReceiver`, `firmware=YJX.co.mouse…`, `battery=93`, `stage=3`, `dpi=1600`, `poll-code=3` with no settings write. The G535 vendor collection (`FF43:0202`, report 17, 19-byte payloads) enumerated alongside it; both built-in profiles were visible in the running app.
+- Screenshots recaptured from the running Windows build at 1060×800 in English: `overview-dark.png`, `overview-light.png`, `input-tester.png` and `device-support.png`; the tray strip and social card were regenerated from the same build.
+- Startup regression found and fixed while capturing: a profile with stored history made the app select it before the history view existed, throwing a null reference at launch. Selection now runs after the history view is constructed, and `shell.seen-from-history` covers the path. Suite count after the fix: **294 passed; 0 failed**.
 
 ### Limits of this run
 
-- No physical hardware was connected during this change (no IF-603, no G535 receiver), so the built-in live check and screenshot recapture could not run. Scripted transports and the existing recorded evidence stand in; hardware behavior is unchanged by design (the codecs still run the same protocol).
+- The live check is read-only; no settings write was performed during this change. The capture machine had the IF-603 receiver and the G535 connected; cable behavior was not re-exercised.
 - Descriptor support is read-only battery/charging. No descriptor was verified against physical third-party hardware, and no keyboard/controller built-in driver exists or is claimed.
 - Linux remains cross-built and packaged, not physically verified.
 

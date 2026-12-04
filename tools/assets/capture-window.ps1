@@ -1,4 +1,4 @@
-param(
+﻿param(
     [string]$Title = 'Device Companion',
     [Parameter(Mandatory = $true)][string]$Output
 )
@@ -78,7 +78,8 @@ if (-not $native::ClientToScreen($handle, [ref]$origin)) {
     [Console]::Error.WriteLine("Could not map the client origin of window 0x{0:x} to the screen." -f $handle.ToInt64())
     exit 1
 }
-$target = [IO.Path]::GetFullPath((Join-Path (Get-Location).ProviderPath $Output))
+$target = if ([IO.Path]::IsPathRooted($Output)) { [IO.Path]::GetFullPath($Output) }
+    else { [IO.Path]::GetFullPath((Join-Path (Get-Location).ProviderPath $Output)) }
 $directory = Split-Path $target -Parent
 if ($directory -and -not (Test-Path -LiteralPath $directory)) { New-Item -ItemType Directory -Force -Path $directory | Out-Null }
 $bitmap = New-Object Drawing.Bitmap $width, $height
