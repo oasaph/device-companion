@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-only
+﻿// SPDX-License-Identifier: AGPL-3.0-only
 using System;
 using System.Diagnostics;
 using Avalonia;
@@ -154,6 +154,7 @@ namespace DeviceCompanion
             systemMotion = PlatformServices.Current.SystemMotionAllowed;
             if (!source.TryStart(physicalId, out var failure))
             {
+                ObservationStatus = failure;
                 stopMessage = L.Get("InputPlatform." + failure);
                 reconnectAt = now() + 1000;
                 RenderState();
@@ -179,8 +180,11 @@ namespace DeviceCompanion
             dirty = true;
         }
 
+        internal MouseObservationStatus ObservationStatus { get; private set; }
+
         private void SourceStatus(MouseObservationStatus value)
         {
+            ObservationStatus = value;
             if (!pageActive) return;
             if (!source.IsRunning && IsTesting)
             {
@@ -200,6 +204,7 @@ namespace DeviceCompanion
             projection.Reset(); telemetry.Stop(); state.InvalidateButtonKnowledge();
             bool stopped = source.TryStop(out var failure);
             IsTesting = source.IsRunning;
+            ObservationStatus = stopped ? MouseObservationStatus.Stopped : failure;
             stopMessage = stopped ? L.Get("Views.Tester.Retained") : L.Get("InputPlatform." + failure);
             if (!disposing) RenderState();
             if (wasTesting && !IsTesting) TestingChanged?.Invoke(false);

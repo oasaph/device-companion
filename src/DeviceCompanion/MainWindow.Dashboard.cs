@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-only
+﻿// SPDX-License-Identifier: AGPL-3.0-only
 using System;
 using System.IO;
 using System.Linq;
@@ -48,7 +48,7 @@ namespace DeviceCompanion
                 !String.Equals(connectionPhysicalId, reading.PhysicalId, StringComparison.Ordinal);
             bool transportChanged = transport != reading.Transport;
             connection = reading.State; transport = reading.Transport; connectionModelId = reading.ModelId; connectionPhysicalId = reading.PhysicalId; diagnostics.SetConnection(connection);
-            if (transportChanged) diagnostics.Record("transport", transport.ToString(), TransportName());
+            if (transportChanged) diagnostics.Write(DiagnosticLevel.Info, "transport", "changed", transport.ToString(), TransportName());
             if (!changed && (connection != MouseConnectionState.MouseOnline || current)) return;
             current = false; stale = true; if (modelChanged || transportChanged || connection != MouseConnectionState.MouseOnline) history.MarkGap("Mouse connection: " + connection + " / " + transport);
             if (reading.Transport == MouseTransport.Bluetooth)
@@ -110,7 +110,12 @@ namespace DeviceCompanion
             bool low = HasCapability(PeripheralCapabilities.Battery) && battery.Percent >= 0 && battery.Percent <= settings.LowBatteryThreshold && !battery.Charging;
             lowBattery.Text = low ? L.Get("Shell.BatteryLowBody", battery.Percent) : "";
             lowBattery.IsVisible = low;
-            if (low && !lowNotified) { lowNotified = true; batteryNotification.ShowNotification(L.Get("Shell.BatteryLowTitle", model.DisplayName), L.Get("Shell.BatteryLowBody", battery.Percent)); }
+            if (low && !lowNotified)
+            {
+                lowNotified = true;
+                try { batteryNotification.ShowNotification(L.Get("Shell.BatteryLowTitle", model.DisplayName), L.Get("Shell.BatteryLowBody", battery.Percent)); }
+                catch (Exception error) { diagnostics.Write(DiagnosticLevel.Warning, "notification", "failed", DiagnosticFault.Detail(error), L.Get("Views.Diagnostics.NotificationFailed", DiagnosticFault.Reason(error))); }
+            }
             else if (battery.Charging || battery.Percent > settings.LowBatteryThreshold + 5) lowNotified = false;
         }
         private void UpdateTray(int mode)

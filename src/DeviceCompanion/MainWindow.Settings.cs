@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-only
+﻿// SPDX-License-Identifier: AGPL-3.0-only
 using System;
 using System.IO;
 using System.Linq;
@@ -55,8 +55,8 @@ namespace DeviceCompanion
         private async Task SaveMappings()
         {
             if (!PlatformServices.Current.SupportsMappings) return;
-            try { var next = new CompanionSettings { Language = settings.Language, Enabled = mappings.IsChecked == true, LowBatteryThreshold = (int)(threshold.Value ?? settings.LowBatteryThreshold), Profiles = profiles.ReadProfiles(), ReconciliationSeconds = settings.ReconciliationSeconds, LiveUpdates = settings.LiveUpdates, ProfileFeedback = feedback.IsChecked == true }; next.Save(settingsPath ?? CompanionSettings.SettingsPath); settings = next; ConfigureInput(); profileDirty = false; saveProfiles.IsEnabled = false; lowNotified = false; profileFeedback.Text = L.Get(settings.Enabled ? "Shell.ProfilesSavedEnabled" : "Shell.ProfilesSavedPaused"); }
-            catch (Exception e) { await dialogs.Message(this, L.Get("Shell.ProfilesError"), L.Get("Shell.ProfilesErrorBody", e.Message)); }
+            try { var next = new CompanionSettings { Language = settings.Language, Enabled = mappings.IsChecked == true, LowBatteryThreshold = (int)(threshold.Value ?? settings.LowBatteryThreshold), Profiles = profiles.ReadProfiles(), ReconciliationSeconds = settings.ReconciliationSeconds, LiveUpdates = settings.LiveUpdates, ProfileFeedback = feedback.IsChecked == true }; next.Save(settingsPath ?? CompanionSettings.SettingsPath); settings = next; ConfigureInput(); profileDirty = false; saveProfiles.IsEnabled = false; lowNotified = false; profileFeedback.Text = L.Get(settings.Enabled ? "Shell.ProfilesSavedEnabled" : "Shell.ProfilesSavedPaused"); diagnostics.Write(DiagnosticLevel.Info, "settings", "mappings-saved", "enabled=" + (settings.Enabled ? "on" : "off") + " profiles=" + settings.Profiles.Count, L.Get("Views.Diagnostics.MappingsSaved", settings.Enabled ? "on" : "off", settings.Profiles.Count)); }
+            catch (Exception e) { diagnostics.Write(DiagnosticLevel.Warning, "settings", "save-failed", DiagnosticFault.Detail(e) + " field=mappings", L.Get("Views.Diagnostics.SettingsSaveFailed", "mappings")); await dialogs.Message(this, L.Get("Shell.ProfilesError"), L.Get("Shell.ProfilesErrorBody", e.Message)); }
         }
         private void ConfigureHardwareFields(PeripheralDefinition model)
         {
@@ -117,11 +117,33 @@ namespace DeviceCompanion
             confirming = true; UpdateActions(); bool accepted;
             try { accepted = await dialogs.Confirm(this, L.Get("Shell.ApplyTitle", editorModel.DisplayName), L.Get("Shell.ApplyBody", TransportName(), FormatDpi(requested), selectedStage, rate.SelectedItem), L.Get("Shell.WriteSettings")); }
             finally { confirming = false; UpdateActions(); }
-            if (!accepted || exiting) { if (exiting) await Exit(); return; }
+            if (!accepted || exiting)
+            {
+                if (!accepted && !exiting) diagnostics.Write(DiagnosticLevel.Info, "settings", "write-declined", "write declined", L.Get("Views.Diagnostics.WriteDeclined"));
+                if (exiting) await Exit();
+                return;
+            }
             if (!EditorMatches() || !ReferenceEquals(expected, editorSnapshot)) { await dialogs.Message(this, L.Get("Shell.SettingsChanged"), L.Get("Shell.ChangedDuringConfirmation")); return; }
             busy = writing = true; UpdateActions(); hardwareStatus.Text = L.Get("Shell.Writing");
-            try { reloadEditor = true; await monitor.ApplyAsync(expected, requested, selectedStage, selectedRate); await dialogs.Message(this, L.Get("Shell.WriteVerified"), L.Get("Shell.WriteVerifiedBody")); }
-            catch (Exception e) { snapshot = editorSnapshot = null; current = false; stale = true; reloadEditor = false; UpdateTray(0); await dialogs.Message(this, L.Get("Shell.WriteUnconfirmed"), L.Get("Shell.WriteUnconfirmedBody", e.Message)); }
+            diagnostics.Write(DiagnosticLevel.Info, "settings", "write-started", "stage=" + selectedStage + " polling=" + selectedRate + " presets=" + requested.Length,
+                L.Get("Views.Diagnostics.WriteStarted", selectedStage, selectedRate, requested.Length));
+            long writeStarted = Environment.TickCount64;
+            try
+            {
+                reloadEditor = true;
+                await monitor.ApplyAsync(expected, requested, selectedStage, selectedRate);
+                long elapsed = Math.Max(0, Environment.TickCount64 - writeStarted);
+                diagnostics.NoteSettingsWrite(true);
+                diagnostics.Write(DiagnosticLevel.Info, "settings", "write-verified", "elapsed=" + elapsed, L.Get("Views.Diagnostics.WriteVerified", elapsed));
+                await dialogs.Message(this, L.Get("Shell.WriteVerified"), L.Get("Shell.WriteVerifiedBody"));
+            }
+            catch (Exception e)
+            {
+                long elapsed = Math.Max(0, Environment.TickCount64 - writeStarted);
+                diagnostics.NoteSettingsWrite(false);
+                diagnostics.Write(DiagnosticLevel.Warning, "settings", "write-failed", DiagnosticFault.Detail(e) + " elapsed=" + elapsed, L.Get("Views.Diagnostics.WriteFailed", elapsed));
+                snapshot = editorSnapshot = null; current = false; stale = true; reloadEditor = false; UpdateTray(0); await dialogs.Message(this, L.Get("Shell.WriteUnconfirmed"), L.Get("Shell.WriteUnconfirmedBody", e.Message));
+            }
             finally { busy = writing = false; UpdateActions(); if (exiting) await Exit(); }
         }
     }

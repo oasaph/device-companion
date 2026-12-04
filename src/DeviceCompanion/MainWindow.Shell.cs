@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-only
+﻿// SPDX-License-Identifier: AGPL-3.0-only
 using System;
 using System.IO;
 using System.Linq;
@@ -80,7 +80,7 @@ namespace DeviceCompanion
             TrayIcon.SetIcons(Application.Current, new TrayIcons { tray });
         }
         private void Post(Action action) { Dispatcher.UIThread.Post(() => { if (!closing) action(); }); }
-        public void ActivateExisting() { Show(); WindowState = WindowState.Normal; Activate(); if (navigation.SelectedIndex == 4) tester.EnsureObserving(); }
+        public void ActivateExisting() { Show(); WindowState = WindowState.Normal; Activate(); diagnostics.Write(DiagnosticLevel.Info, "session", "activated", "window activated", L.Get("Views.Diagnostics.SessionActivated")); if (navigation.SelectedIndex == 4) tester.EnsureObserving(); }
         private void HideWindow() { tester.StopTesting(); if (closeToTray) Hide(); else WindowState = WindowState.Minimized; }
         private async Task Exit()
         {
@@ -95,6 +95,8 @@ namespace DeviceCompanion
             profileToast.Dispose();
 #endif
             if (tray != null) { TrayIcon.SetIcons(Application.Current, null); tray.Dispose(); }
+            diagnostics.Write(DiagnosticLevel.Info, "lifecycle", "exit", "exiting", L.Get("Views.Diagnostics.SessionExit"));
+            diagnostics.MarkCleanExit();
             if (shutdown != null) shutdown();
             else if (Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop) desktop.Shutdown();
         }

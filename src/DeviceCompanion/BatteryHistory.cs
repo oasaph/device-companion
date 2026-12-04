@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-only
+﻿// SPDX-License-Identifier: AGPL-3.0-only
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -73,6 +73,7 @@ namespace DeviceCompanion
         private bool disposed;
         public event EventHandler Changed;
         public string LastError { get; private set; }
+        internal string LastErrorReason { get; private set; } = "";
 
         public BatteryHistoryStore(string directory = null) : this(directory, delegate { return DateTime.UtcNow; }) { }
 
@@ -84,12 +85,13 @@ namespace DeviceCompanion
             data = NewHistory();
             LastError = "";
             if (!File.Exists(path)) return;
+            bool oversized = false;
             try
             {
                 BatteryHistorySnapshot loaded;
                 using (FileStream stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read))
                 {
-                    if (stream.Length > 32 * 1024 * 1024) throw new InvalidDataException(L.Get("Core.HistoryTooLarge"));
+                    if (stream.Length > 32 * 1024 * 1024) { oversized = true; throw new InvalidDataException(L.Get("Core.HistoryTooLarge")); }
                     loaded = (BatteryHistorySnapshot)new DataContractJsonSerializer(typeof(BatteryHistorySnapshot)).ReadObject(stream);
                 }
                 Validate(loaded);
@@ -116,6 +118,7 @@ namespace DeviceCompanion
                 data = NewHistory();
                 preserveOriginal = true;
                 LastError = L.Get("Core.HistoryLoadFailed", path, ex.Message);
+                LastErrorReason = oversized ? "too-large" : "load";
             }
         }
 
@@ -235,7 +238,7 @@ namespace DeviceCompanion
                 catch (Exception ex)
                 {
                     if (!IsStorageException(ex)) throw;
-                    SetError(L.Get("Core.HistoryPreserveFailed", ex.Message));
+                    SetError(L.Get("Core.HistoryPreserveFailed", ex.Message), "preserve");
                     return;
                 }
             }
@@ -264,14 +267,14 @@ namespace DeviceCompanion
                 else File.Move(temporary, path);
                 dirty = false;
                 lastSave = Now();
-                if (LastError.Length != 0) SetError("");
+                if (LastError.Length != 0) SetError("", "");
             }
             catch (Exception ex)
             {
                 if (!IsStorageException(ex)) throw;
                 // Throttle retry writes too; observations continue safely in memory.
                 lastSave = Now();
-                SetError(L.Get("Core.HistorySaveFailed", ex.Message));
+                SetError(L.Get("Core.HistorySaveFailed", ex.Message), "save");
             }
             finally
             {
@@ -342,7 +345,7 @@ namespace DeviceCompanion
         {
             return ex is IOException || ex is InvalidDataException || ex is UnauthorizedAccessException || ex is SerializationException || ex is System.Xml.XmlException || ex is System.Security.SecurityException;
         }
-        private void SetError(string message) { LastError = message; NotifyChanged(); }
+        private void SetError(string message, string reason) { LastError = message; LastErrorReason = reason; NotifyChanged(); }
         private void NotifyChanged() { EventHandler handler = Changed; if (handler != null) handler(this, EventArgs.Empty); }
         private void EnsureOpen() { if (disposed) throw new ObjectDisposedException("BatteryHistoryStore"); }
         public void Dispose()

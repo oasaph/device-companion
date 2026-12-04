@@ -1,4 +1,4 @@
-# Device Companion
+﻿# Device Companion
 
 Open-source companion for the **Hrebos Osiris IF-603** mouse — battery and charging, DPI stages, polling rate, a live input tester, battery history and per-app mappings. **Local-first: no account, no cloud, no telemetry.** Windows first, Linux experimental.
 
@@ -59,7 +59,7 @@ See [verification status](docs/verification.md) for the exact tests and remainin
 
 ## Your data
 
-Settings, profiles, battery history and backups stay on your computer. Support reports can be previewed and exported locally, and nothing is uploaded automatically. The app ships **English** and **Português (Brasil)**, defaulting to your system language. Data locations, upgrade migration and privacy: [local data and privacy](docs/user-guide.md#local-data-and-privacy).
+Settings, profiles, battery history and backups stay on your computer. Support reports can be previewed and exported locally, and nothing is uploaded automatically; a report carries the full session log at every severity, and an unexpected shutdown is flagged on the next start. The app ships **English** and **Português (Brasil)**, defaulting to your system language. Data locations, upgrade migration and privacy: [local data and privacy](docs/user-guide.md#local-data-and-privacy).
 
 ## Build and contribute
 

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-only
+﻿// SPDX-License-Identifier: AGPL-3.0-only
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -22,6 +22,7 @@ namespace DeviceCompanion
     {
         private readonly BatteryHistoryStore store;
         private readonly ViewDialogs dialogs;
+        private readonly IDiagnosticSink diagnostics;
         private string modelId;
         private readonly TextBlock modelLabel = Ui.Text("", foreground: Ui.Muted);
         private readonly ComboBox range = new ComboBox { ItemsSource = new[] { L.Get("Views.History.Day"), L.Get("Views.History.Week"), L.Get("Views.History.Month") }, SelectedIndex = 0, HorizontalAlignment = HorizontalAlignment.Stretch };
@@ -41,9 +42,10 @@ namespace DeviceCompanion
         public BatteryHistoryView(BatteryHistoryStore store, string modelId = null)
             : this(store, modelId, ViewDialogs.Default) { }
 
-        internal BatteryHistoryView(BatteryHistoryStore store, string modelId, ViewDialogs dialogs)
+        internal BatteryHistoryView(BatteryHistoryStore store, string modelId, ViewDialogs dialogs, IDiagnosticSink diagnostics = null)
         {
             this.store = store ?? throw new ArgumentNullException(nameof(store));
+            this.diagnostics = diagnostics;
             this.dialogs = dialogs ?? throw new ArgumentNullException(nameof(dialogs));
             this.modelId = modelId ?? PeripheralRegistry.Default.Models[0].Id;
             AutomationProperties.SetName(chart, L.Get("Views.History.ChartName"));
@@ -284,6 +286,7 @@ namespace DeviceCompanion
             }
             catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is System.Security.SecurityException)
             {
+                diagnostics?.Write(DiagnosticLevel.Warning, "history", "export-failed", DiagnosticFault.Detail(ex), L.Get("Views.Diagnostics.HistoryExportFailed", DiagnosticFault.Reason(ex)));
                 await dialogs.Message(owner, L.Get("Views.History.ExportFailed"), L.Get("Views.History.ExportError", ex.Message));
             }
         }

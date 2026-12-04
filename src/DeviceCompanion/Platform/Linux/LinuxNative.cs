@@ -51,9 +51,10 @@ namespace DeviceCompanion
             return new HidAccessException(key, error);
         }
     }
-    internal sealed class HidAccessException : IOException
+    internal sealed class HidAccessException : IOException, INativeErrorCode
     {
         internal int NativeError { get; }
+        int INativeErrorCode.ErrorCode => NativeError;
         internal HidAccessException(string key, int error) : base(L.Get(key), new Win32Exception(error)) { NativeError = error; }
     }
 }

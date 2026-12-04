@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-only
+﻿// SPDX-License-Identifier: AGPL-3.0-only
 using System;
 using System.IO;
 using System.Linq;
@@ -23,7 +23,7 @@ namespace DeviceCompanion
             var startupStatus = Ui.Text("", 14, Ui.Muted); bool restoring = false;
             try { startup.IsChecked = startupRegistration.Enabled; startupStatus.Text = L.Get(PlatformServices.Current.CloseToTray ? "Shell.StartupMoved" : "Desktop.LinuxStartupMoved"); }
             catch (Exception e) { startup.IsEnabled = false; startupStatus.Text = L.Get("Shell.StartupUnavailable", e.Message); }
-            startup.IsCheckedChanged += async delegate { if (restoring) return; try { startupRegistration.SetEnabled(startup.IsChecked == true); startupStatus.Text = startup.IsChecked == true ? L.Get(PlatformServices.Current.CloseToTray ? "Shell.StartupEnabled" : "Desktop.LinuxStartupEnabled", AppIdentity.Name) : L.Get("Shell.StartupDisabled"); diagnostics.Record("startup", startup.IsChecked == true ? "Session launch enabled" : "Session launch disabled", startupStatus.Text); } catch (Exception e) { restoring = true; startup.IsChecked = startup.IsChecked != true; restoring = false; await dialogs.Message(this, L.Get("Shell.StartupError"), e.Message); } };
+            startup.IsCheckedChanged += async delegate { if (restoring) return; try { startupRegistration.SetEnabled(startup.IsChecked == true); startupStatus.Text = startup.IsChecked == true ? L.Get(PlatformServices.Current.CloseToTray ? "Shell.StartupEnabled" : "Desktop.LinuxStartupEnabled", AppIdentity.Name) : L.Get("Shell.StartupDisabled"); diagnostics.Write(DiagnosticLevel.Info, "signin", startup.IsChecked == true ? "enabled" : "disabled", startup.IsChecked == true ? "session launch enabled" : "session launch disabled", startupStatus.Text); } catch (Exception e) { restoring = true; startup.IsChecked = startup.IsChecked != true; restoring = false; diagnostics.Write(DiagnosticLevel.Warning, "settings", "save-failed", DiagnosticFault.Detail(e) + " field=signin", L.Get("Views.Diagnostics.SettingsSaveFailed", "signin")); await dialogs.Message(this, L.Get("Shell.StartupError"), e.Message); } };
             string[] languages = { "system", "en", "pt-BR" };
             var language = new ComboBox {
                 ItemsSource = new[] { L.Get("Shell.LanguageSystem"), L.Get("Shell.LanguageEnglish"), L.Get("Shell.LanguagePortuguese") },
@@ -45,6 +45,7 @@ namespace DeviceCompanion
                     restoringLanguage = true;
                     language.SelectedIndex = Math.Max(0, Array.IndexOf(languages, settings.Language));
                     restoringLanguage = false;
+                    diagnostics.Write(DiagnosticLevel.Warning, "settings", "save-failed", DiagnosticFault.Detail(e) + " field=language", L.Get("Views.Diagnostics.SettingsSaveFailed", "language"));
                     await dialogs.Message(this, L.Get("Shell.LanguageError"), e.Message);
                 }
             };
@@ -69,6 +70,7 @@ namespace DeviceCompanion
                     restoringTheme = true;
                     theme.SelectedIndex = Math.Max(0, Array.IndexOf(themes, settings.Theme));
                     restoringTheme = false;
+                    diagnostics.Write(DiagnosticLevel.Warning, "settings", "save-failed", DiagnosticFault.Detail(e) + " field=theme", L.Get("Views.Diagnostics.SettingsSaveFailed", "theme"));
                     await dialogs.Message(this, L.Get("Shell.ThemeError"), e.Message);
                 }
             };
@@ -84,12 +86,12 @@ namespace DeviceCompanion
         private async Task SaveAlert()
         {
             try { var persisted = CompanionPreferences.SaveAlert((int)(threshold.Value ?? settings.LowBatteryThreshold), settingsPath); settings.LowBatteryThreshold = persisted.LowBatteryThreshold; lowNotified = false; await dialogs.Message(this, L.Get("Shell.AlertSaved"), L.Get("Shell.AlertSavedBody")); }
-            catch (Exception e) { await dialogs.Message(this, L.Get("Shell.AlertError"), e.Message); }
+            catch (Exception e) { diagnostics.Write(DiagnosticLevel.Warning, "settings", "save-failed", DiagnosticFault.Detail(e) + " field=alert", L.Get("Views.Diagnostics.SettingsSaveFailed", "alert")); await dialogs.Message(this, L.Get("Shell.AlertError"), e.Message); }
         }
         private async Task SaveLive()
         {
             try { var persisted = CompanionPreferences.SaveLive(live.IsChecked == true, (int)(interval.Value ?? settings.ReconciliationSeconds), settingsPath); settings.ReconciliationSeconds = persisted.ReconciliationSeconds; settings.LiveUpdates = persisted.LiveUpdates; monitor.Configure(settings.LiveUpdates, settings.ReconciliationSeconds); if (!settings.LiveUpdates) { history.MarkGap("Live updates paused"); current = false; stale = true; PresentConnection(); status.Text = L.Get("Shell.LivePausedStatus"); } UpdateActions(); }
-            catch (Exception e) { savingLive = true; live.IsChecked = settings.LiveUpdates; interval.Value = settings.ReconciliationSeconds; savingLive = false; await dialogs.Message(this, L.Get("Shell.LiveError"), e.Message); }
+            catch (Exception e) { savingLive = true; live.IsChecked = settings.LiveUpdates; interval.Value = settings.ReconciliationSeconds; savingLive = false; diagnostics.Write(DiagnosticLevel.Warning, "settings", "save-failed", DiagnosticFault.Detail(e) + " field=live", L.Get("Views.Diagnostics.SettingsSaveFailed", "live")); await dialogs.Message(this, L.Get("Shell.LiveError"), e.Message); }
         }
     }
 }
