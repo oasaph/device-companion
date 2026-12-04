@@ -68,8 +68,10 @@ submission.
   all pass, with `license/cla` green. Labels `Azure-Pipeline-Passed`, `Validation-Completed` and
   `New-Package` are set; merge waits on a volunteer moderator's approval.
 - Submission is repeatable: [`winget-submit.yml`](../workflows/winget-submit.yml) fires when a
-  release is published and re-runs one version on demand; it regenerates and validates the manifests
-  from [`packaging/windows/winget`](../../packaging/windows/winget), and opens the pull request; it
+  release is published and re-runs one version on demand; the release pipeline also dispatches it
+  explicitly, because a release created with `GITHUB_TOKEN` raises no workflow-starting event. It
+  regenerates and validates the manifests from
+  [`packaging/windows/winget`](../../packaging/windows/winget), and opens the pull request; it
   needs the `WINGET_PKGS_TOKEN` secret and an existing fork of the upstream repository. A re-run for a
   version that was already submitted is skipped, and the CLA agreement stays a manual legal act.
 - Do not advertise the `winget install` command in the README or the site until the package is

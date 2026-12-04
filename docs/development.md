@@ -338,7 +338,10 @@ gh workflow run winget-submit.yml -f version=<version>
 [`winget-manifests.ps1`](../tools/windows/winget-manifests.ps1), validates them with
 `winget validate --manifest`, and opens a pull request against `microsoft/winget-pkgs` from the
 owner's fork with the `New package:` or `New version:` title the repository expects. A version that
-was already submitted is detected and skipped, so a re-run is a no-op. The workflow needs the
+was already submitted is detected and skipped, so a re-run is a no-op. Because
+[`release.yml`](../.github/workflows/release.yml) creates the release with `GITHUB_TOKEN`, that
+release raises no workflow-starting event; the publish job dispatches the submission explicitly, and
+`workflow_dispatch` is exempt from that suppression. The workflow needs the
 `WINGET_PKGS_TOKEN` secret (classic token, `public_repo` scope); without it the manifests are still
 generated, validated and attached to the run for a manual submission. Record channel state in
 [`.github/promotion/channels.md`](../.github/promotion/channels.md).
