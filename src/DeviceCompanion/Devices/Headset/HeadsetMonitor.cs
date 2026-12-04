@@ -19,6 +19,7 @@ namespace DeviceCompanion
         }
         private static readonly TimeSpan RetryDelay = TimeSpan.FromSeconds(3);
         private readonly IHidBackend backend;
+        private readonly HeadsetDefinition definition;
         private readonly object gate = new object();
         private readonly TaskCompletionSource<bool> stopped = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
         private readonly Queue<Command> commands = new Queue<Command>();
@@ -64,9 +65,10 @@ namespace DeviceCompanion
 
         public HeadsetMonitor() : this(PlatformServices.Current.Hid, null) { }
 
-        internal HeadsetMonitor(IHidBackend backend, IDiagnosticSink diagnostics = null)
+        internal HeadsetMonitor(IHidBackend backend, IDiagnosticSink diagnostics = null, HeadsetDefinition definition = null)
         {
             this.backend = backend ?? throw new ArgumentNullException(nameof(backend));
+            this.definition = definition ?? DeviceConfigCatalog.G535;
             this.diagnostics = diagnostics;
         }
 
@@ -115,9 +117,9 @@ namespace DeviceCompanion
         // never interleave with a pending query on the same handle.
         internal Task ApplyAsync(int micPassthrough, int autoOffMinutes)
         {
-            if (micPassthrough < HeadsetSettings.MicPassthroughMinimum || micPassthrough > HeadsetSettings.MicPassthroughMaximum)
+            if (micPassthrough < definition.Audio.MicPassthroughMinimum || micPassthrough > definition.Audio.MicPassthroughMaximum)
                 throw new ArgumentOutOfRangeException(nameof(micPassthrough));
-            if (!HeadsetSettings.IsAutoOff(autoOffMinutes)) throw new ArgumentOutOfRangeException(nameof(autoOffMinutes));
+            if (!definition.Audio.IsAutoOff(autoOffMinutes)) throw new ArgumentOutOfRangeException(nameof(autoOffMinutes));
             var command = new Command
             {
                 MicPercent = micPassthrough,
@@ -246,11 +248,11 @@ namespace DeviceCompanion
         private bool Admit()
         {
             DeviceAdmission value = admission;
-            if (value == null || value.IsAccepted(HeadsetDefinition.Instance.Id)) return true;
+            if (value == null || value.IsAccepted(definition.Id)) return true;
             try
             {
-                if (HeadsetDefinition.Instance.Candidates(backend).Count != 0)
-                    value.Detect(new DeviceCandidate(HeadsetDefinition.Instance.Id, HeadsetDefinition.Instance.DisplayName, HeadsetDefinition.Instance.Manufacturer));
+                if (definition.Candidates(backend).Count != 0)
+                    value.Detect(new DeviceCandidate(definition.Id, definition.DisplayName, definition.Manufacturer));
             }
             catch (Exception) { }
             return false;
@@ -259,20 +261,20 @@ namespace DeviceCompanion
         private HeadsetReading Open()
         {
             Exception failure = null;
-            foreach (HidEndpoint endpoint in HeadsetDefinition.Instance.Candidates(backend))
+            foreach (HidEndpoint endpoint in definition.Candidates(backend))
             {
                 IHidReportTransport transport = null;
                 try
                 {
                     transport = backend.Open(endpoint);
-                    var candidate = new HeadsetDevice(transport);
+                    var candidate = new HeadsetDevice(transport, definition);
                     HeadsetReading reading = candidate.Read(HeadsetDefinition.ReadTimeoutMilliseconds);
                     transport = null;
                     device = candidate;
                     failureLogged = false;
                     Log(DiagnosticLevel.Info, "headset", "opened",
-                        "model=" + HeadsetDefinition.Instance.Id + " usage=" + endpoint.UsagePage.ToString("x4") + ":" + endpoint.Usage.ToString("x4"),
-                        L.Get("Views.Diagnostics.HeadsetOpened", HeadsetDefinition.Instance.DisplayName));
+                        "model=" + definition.Id + " usage=" + endpoint.UsagePage.ToString("x4") + ":" + endpoint.Usage.ToString("x4"),
+                        L.Get("Views.Diagnostics.HeadsetOpened", definition.DisplayName));
                     Raise(ConnectionChanged, Connected(true));
                     return reading;
                 }
@@ -298,9 +300,9 @@ namespace DeviceCompanion
             Raise(ConnectionChanged, Connected(false));
         }
 
-        private static HeadsetConnection Connected(bool connected) => new HeadsetConnection
+        private HeadsetConnection Connected(bool connected) => new HeadsetConnection
         {
-            ModelId = HeadsetDefinition.Instance.Id,
+            ModelId = definition.Id,
             Connected = connected,
             ObservedAt = DateTime.UtcNow
         };
@@ -311,8 +313,8 @@ namespace DeviceCompanion
             device = null;
             if (current != null)
             {
-                Log(DiagnosticLevel.Info, "headset", "closed", "model=" + HeadsetDefinition.Instance.Id,
-                    L.Get("Views.Diagnostics.HeadsetClosed", HeadsetDefinition.Instance.DisplayName));
+                Log(DiagnosticLevel.Info, "headset", "closed", "model=" + definition.Id,
+                    L.Get("Views.Diagnostics.HeadsetClosed", definition.DisplayName));
                 current.Dispose();
             }
         }

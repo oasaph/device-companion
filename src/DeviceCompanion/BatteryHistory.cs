@@ -14,8 +14,8 @@ namespace DeviceCompanion
         [DataMember(IsRequired = true)] public int Percent;
         [DataMember(IsRequired = true)] public bool Charging;
         [DataMember(IsRequired = true)] public string Source;
-        [DataMember] public string ModelId = If603Definition.Instance.Id;
-        [OnDeserializing] private void InitializeModel(StreamingContext context) { ModelId = If603Definition.Instance.Id; }
+        [DataMember] public string ModelId = DeviceConfigCatalog.If603.Id;
+        [OnDeserializing] private void InitializeModel(StreamingContext context) { ModelId = DeviceConfigCatalog.If603.Id; }
         internal BatteryHistorySample Copy() { return (BatteryHistorySample)MemberwiseClone(); }
     }
 
@@ -32,8 +32,8 @@ namespace DeviceCompanion
         [DataMember(IsRequired = true)] public double ObservedSeconds;
         [DataMember(IsRequired = true)] public string State;
         [DataMember(IsRequired = true)] public string Reason;
-        [DataMember] public string ModelId = If603Definition.Instance.Id;
-        [OnDeserializing] private void InitializeModel(StreamingContext context) { ModelId = If603Definition.Instance.Id; }
+        [DataMember] public string ModelId = DeviceConfigCatalog.If603.Id;
+        [OnDeserializing] private void InitializeModel(StreamingContext context) { ModelId = DeviceConfigCatalog.If603.Id; }
         public int PercentagePoints { get { return EndPercent - StartPercent; } }
         internal BatteryChargeSession Copy() { return (BatteryChargeSession)MemberwiseClone(); }
     }
@@ -132,7 +132,7 @@ namespace DeviceCompanion
         public void Observe(BatteryReading reading)
         {
             EnsureOpen();
-            string modelId = String.IsNullOrWhiteSpace(reading.ModelId) ? If603Definition.Instance.Id : reading.ModelId;
+            string modelId = String.IsNullOrWhiteSpace(reading.ModelId) ? DeviceConfigCatalog.If603.Id : reading.ModelId;
             if (reading.Percent < 0 || reading.Percent > 100 || reading.ObservedAt == DateTime.MinValue)
             {
                 MarkGap("Unknown battery reading", modelId);

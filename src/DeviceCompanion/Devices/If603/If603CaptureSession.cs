@@ -17,7 +17,7 @@ namespace DeviceCompanion
         private long pendingStart;
         private int pendingTimeout;
         public PointerTransport Transport { get; }
-        public If603CaptureSession() : this(PeripheralRegistry.Default.Discover(If603Definition.Instance)) { }
+        public If603CaptureSession() : this(PeripheralRegistry.Default.Discover(DeviceConfigCatalog.If603)) { }
         private If603CaptureSession(PeripheralCandidate candidate) : this(candidate, PeripheralRegistry.Default.OpenTransport(candidate)) { }
         internal If603CaptureSession(PeripheralCandidate candidate, IHidReportTransport transport)
         { hid = transport; Transport = candidate.Identity.Transport; }

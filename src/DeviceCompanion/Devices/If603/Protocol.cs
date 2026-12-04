@@ -149,7 +149,7 @@ namespace DeviceCompanion
             }
             return new PointerSnapshot
             {
-                Model = If603Definition.Instance,
+                Model = DeviceConfigCatalog.If603,
                 RawSettings = (byte[])payload.Clone(), Dpi = dpi,
                 ActiveStage = payload[12], PollingCode = payload[10], ObservedAt = DateTime.UtcNow
             };
@@ -181,7 +181,7 @@ namespace DeviceCompanion
 
         internal static void ValidateRequested(int[] dpi, int activeStage, int pollingCode)
         {
-            PeripheralSettings settings = If603Definition.Instance.Settings;
+            PeripheralSettings settings = DeviceConfigCatalog.If603.Settings;
             if (dpi == null || dpi.Length != settings.StageCount)
                 throw new ArgumentException(L.Get("Device.DpiCount"), "dpi");
             for (int i = 0; i < settings.StageCount; i++)

@@ -1,10 +1,10 @@
 ﻿// SPDX-License-Identifier: AGPL-3.0-only
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using Avalonia;
-using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Layout;
@@ -15,147 +15,87 @@ namespace DeviceCompanion
 {
     public sealed partial class MainWindow : Window
     {
-        // A reading, not a card: label, value, and one line of context. Nesting
-        // boxes inside the device card was the main source of visual noise.
-        private Control Metric(string label, TextBlock value, string caption) => Ui.Stat(value, label, caption);
         private Control Overview()
         {
-            var metrics = new WrapPanel();
-            Control[] values = { batteryMetric = Metric(L.Get("Shell.Battery"), batteryValue, L.Get("Shell.BatteryCaption")), dpiMetric = Metric(L.Get("Shell.Sensitivity"), dpiValue, L.Get("Shell.SensitivityCaption")), pollingMetric = Metric(L.Get("Shell.Polling"), rateValue, L.Get("Shell.PollingCaption")) };
-            foreach (var value in values) { metrics.Children.Add(value); }
-            metrics.SizeChanged += delegate
-            {
-                double width = metrics.Bounds.Width;
-                int columns = width >= 500 ? 3 : width >= 340 ? 2 : 1;
-                double tile = Math.Max(150, Math.Floor((width - 16 * (columns - 1)) / columns));
-                for (int i = 0; i < values.Length; i++)
-                    values[i].Margin = new Thickness(0, 0, i % columns == columns - 1 ? 0 : 16, 8);
-                foreach (var value in values) value.Width = tile;
-            };
-            lowBattery.IsVisible = false;
             deviceCards = new StackPanel { Spacing = 12 };
-            deviceCards.Children.Add(MouseCard(metrics));
-            deviceCards.Children.Add(HeadsetCard());
-            return Page(deviceCards, NoDevicesCard(), freshness, Ui.Row(refresh));
+            foreach (PeripheralView view in views) deviceCards.Children.Add(view.Card);
+            PointerView pointer = views.OfType<PointerView>().FirstOrDefault();
+            Control footer = pointer == null ? new StackPanel() : pointer.Footer;
+            return Page(deviceCards, NoDevicesCard(), footer);
         }
-        private void AcceptConnection(ConnectionReading reading)
+
+        private Control NoDevicesCard()
         {
-            bool modelChanged = connectionModelId != reading.ModelId;
-            bool changed = connection != reading.State || transport != reading.Transport || modelChanged ||
-                !String.Equals(connectionPhysicalId, reading.PhysicalId, StringComparison.Ordinal);
-            bool transportChanged = transport != reading.Transport;
-            connection = reading.State; transport = reading.Transport; connectionModelId = reading.ModelId; connectionPhysicalId = reading.PhysicalId; diagnostics.SetConnection(connection);
-            if (MouseConnected && !mouseSeen) { mouseSeen = true; BuildTrayMenu(); }
-            if (transportChanged) diagnostics.Write(DiagnosticLevel.Info, "transport", "changed", transport.ToString(), TransportName());
-            if (!changed && (connection != PointerConnectionState.PointerOnline || current)) return;
-            current = false; stale = true; if (modelChanged || transportChanged || connection != PointerConnectionState.PointerOnline) history.MarkGap("Mouse connection: " + connection + " / " + transport, MouseModelId);
-            if (reading.Transport == PointerTransport.Bluetooth)
+            noDevices = Ui.Card(Ui.Stack(
+                Ui.CardHeader(L.Get("Shell.NoDevicesTitle"), L.Get("Shell.NoDevicesBody")),
+                Ui.Button(L.Get("Shell.Refresh"), async () => await Refresh(false))));
+            return noDevices;
+        }
+
+        private Control HistoryEmptyCard()
+        {
+            historyEmpty = Ui.Card(Ui.Stack(
+                Ui.CardHeader(L.Get("Shell.NoDevicesTitle"), L.Get("Shell.NoDevicesBody")),
+                Ui.Button(L.Get("Shell.Refresh"), async () => await Refresh(false))));
+            return historyEmpty;
+        }
+
+        private Control InputTesterPage()
+        {
+            addPointerCard = Ui.Card(Ui.Stack(
+                Ui.CardHeader(L.Get("Shell.InputTester"), L.Get("Shell.AddPointerFirst")),
+                Ui.Button(L.Get("Shell.Refresh"), async () => await Refresh(false))));
+            var panel = new DockPanel();
+            DockPanel.SetDock(addPointerCard, Dock.Top);
+            panel.Children.Add(addPointerCard);
+            panel.Children.Add(tester);
+            return panel;
+        }
+
+        // Tooltip: up to three device lines plus a remainder count.
+        internal static string TrayStatusText(string app, IReadOnlyList<string> lines)
+        {
+            var shown = lines == null ? new List<string>() : lines.Where(line => !String.IsNullOrEmpty(line)).ToList();
+            if (shown.Count == 0) return L.Get("Shell.TrayConnecting", app);
+            if (shown.Count > 3)
             {
-                if (connection == PointerConnectionState.PointerOnline) tester.SetDevice(reading.PhysicalId);
-                else tester.SetDevice(null);
+                int more = shown.Count - 3;
+                shown = shown.Take(3).ToList();
+                shown.Add(L.Get("Shell.TrayMore", more));
             }
-            else if (modelChanged || transportChanged || connection != PointerConnectionState.PointerOnline) tester.SetDevice(null);
-            PresentConnection(); UpdateActions(); NormalizeDeviceSelection(); UpdateDeviceChrome();
+            return L.Get("Shell.TrayStatus", app, String.Join(" | ", shown));
         }
-        private void PresentConnection()
+
+        private static ModePalette.BatteryGauge Gauge(IPeripheralSession session)
         {
-            if (transport == PointerTransport.Bluetooth)
-            {
-                status.Text = L.Get(connection == PointerConnectionState.PointerOnline ? "Shell.BluetoothOnline" : "Shell.BluetoothOffline");
-                batteryValue.Text = "—"; dpiValue.Text = "—"; rateValue.Text = "—";
-                lowBattery.IsVisible = false;
-                details.Text = L.Get("Shell.BluetoothInputOnly");
-                UpdateTray(0); UpdateDeviceChrome();
-                return;
-            }
-            status.Text = connection switch { PointerConnectionState.PointerOffline => transport == PointerTransport.UsbCable ? L.Get("Shell.CableOffline") : L.Get("Shell.ReceiverOffline"), PointerConnectionState.ReceiverMissing => L.Get("Shell.Missing"), PointerConnectionState.ReceiverUnavailable => L.Get("Shell.Unavailable"), PointerConnectionState.PointerOnline => L.Get("Shell.OnlineRefreshing"), _ => L.Get("Shell.CheckingConnection") };
-            batteryValue.Text = battery.Percent < 0 ? "—" : L.Get("Shell.BatteryLastKnown", battery.Percent);
-            dpiValue.Text = snapshot == null || displayedStage < 1 || displayedStage > snapshot.Dpi.Length ? "—" : L.Get("Shell.DpiLastKnown", snapshot.Dpi[displayedStage - 1]); rateValue.Text = "—";
-            details.Text = L.Get("Shell.ConnectHelp"); UpdateTray(0); UpdateDeviceChrome();
+            PeripheralSessionState state = session.State;
+            return new ModePalette.BatteryGauge(state.Connected ? state.BatteryPercent : -1, state.Connected && state.Charging);
         }
-        private void AcceptSnapshot(PointerSnapshot value)
-        {
-            if (connection != PointerConnectionState.PointerOnline) return;
-            if (snapshot?.Model.Id != value.Model.Id) historyView.SetModel(value.Model.Id);
-            current = true; snapshot = value; transport = value.Transport; diagnostics.ReadSucceeded(); displayedStage = value.ActiveStage; battery = new BatteryReading { ModelId = value.Model.Id, Percent = value.BatteryPercent, Charging = value.Charging, ObservedAt = value.ObservedAt }; stale = false; lastRead = value.ObservedAt;
-            tester.SetDevice(value.PhysicalId);
-            if (reloadEditor || !hardwareDirty) FillEditor(value); reloadEditor = false; PresentSnapshot(); UpdateActions();
-            tester.UpdateDpiContext(settings.LiveUpdates && current && value.SupportsDpiNotifications, displayedStage, transport == PointerTransport.UsbCable);
-        }
-        private void AcceptStage(int value)
-        {
-            if (!current || snapshot == null || connection != PointerConnectionState.PointerOnline) return;
-            diagnostics.Stage(); displayedStage = value; stale = true; PresentSnapshot(); if (!hardwareDirty) { filling = true; stage.Value = value; filling = false; } UpdateActions();
-            tester.ObserveDpiStage(value);
-        }
-        private void AcceptBattery(BatteryReading value)
-        {
-            if (!current || snapshot == null || connection != PointerConnectionState.PointerOnline || (!string.IsNullOrEmpty(value.ModelId) && value.ModelId != snapshot.Model.Id)) return;
-            if (string.IsNullOrEmpty(value.ModelId)) value.ModelId = snapshot.Model.Id;
-            battery = value; diagnostics.Battery(value.IsNotification); history.Observe(value); PresentSnapshot();
-        }
-        private void PresentSnapshot()
-        {
-            var model = snapshot.Model;
-            modelName.Text = model.DisplayName;
-            status.Text = L.Get(battery.Charging ? "Shell.OnlineCharging" : "Shell.Online", TransportName());
-            batteryValue.Text = battery.Percent < 0 ? "—" : L.Get("Shell.Percent", battery.Percent);
-            dpiValue.Text = displayedStage < 1 || displayedStage > snapshot.Dpi.Length ? "—" : L.Get("Shell.Dpi", snapshot.Dpi[displayedStage - 1]);
-            rateValue.Text = snapshot.PollingCode < 1 || snapshot.PollingCode > model.Settings.PollingRates.Count ? "—" : L.Get("Shell.Hertz", model.Settings.PollingRates[snapshot.PollingCode - 1]);
-            details.Text = L.Get("Shell.DeviceReadings", TransportName(), displayedStage, model.Settings.StageCount, FormatDpi(snapshot.Dpi), snapshot.Firmware);
-            UpdateTray(displayedStage);
-            bool low = HasCapability(PeripheralCapabilities.Battery) && battery.Percent >= 0 && battery.Percent <= settings.LowBatteryThreshold && !battery.Charging;
-            lowBattery.Text = low ? L.Get("Shell.BatteryLowBody", battery.Percent) : "";
-            lowBattery.IsVisible = low;
-            if (low && !lowNotified)
-            {
-                lowNotified = true;
-                try { batteryNotification.ShowNotification(L.Get("Shell.BatteryLowTitle", model.DisplayName), L.Get("Shell.BatteryLowBody", battery.Percent)); }
-                catch (Exception error) { diagnostics.Write(DiagnosticLevel.Warning, "notification", "failed", DiagnosticFault.Detail(error), L.Get("Views.Diagnostics.NotificationFailed", DiagnosticFault.Reason(error))); }
-            }
-            else if (battery.Charging || battery.Percent > settings.LowBatteryThreshold + 5) lowNotified = false;
-            UpdateDeviceChrome();
-        }
+
         private void UpdateTray(int stage)
         {
-            // Every connected device owns a gauge half: a low headset must surface even
-            // while the mouse is healthy, and vice versa.
-            bool mouseReading = MouseConnected && current && snapshot != null;
-            ModePalette.BatteryGauge? mouseGauge = MouseConnected
-                ? new ModePalette.BatteryGauge(mouseReading ? battery.Percent : -1, mouseReading && battery.Charging)
-                : null;
-            ModePalette.BatteryGauge? headsetGauge = headsetConnected
-                ? new ModePalette.BatteryGauge(headsetReading.Percent, headsetReading.Charging)
-                : null;
-            // The stage number is a mouse reading; headset-only sessions keep the idle mark.
-            int iconStage = mouseReading ? stage : 0;
-            var state = (Stage: iconStage, Mouse: mouseGauge, Headset: headsetGauge);
+            // The first two seen battery sessions own the split gauge, in host order.
+            var battery = views.Where(view => Seen(view.Session) && (view.Profile.Capabilities & PeripheralCapabilities.Battery) != 0)
+                .Select(view => view.Session).Take(2).ToList();
+            ModePalette.BatteryGauge? first = battery.Count > 0 ? Gauge(battery[0]) : null;
+            ModePalette.BatteryGauge? second = battery.Count > 1 ? Gauge(battery[1]) : null;
+            var state = (Stage: stage, First: first, Second: second);
             if (!trayState.HasValue || !trayState.Value.Equals(state))
             {
-                if (tray != null) tray.Icon = ModePalette.CreateIcon(iconStage, mouseGauge, headsetGauge);
+                if (tray != null) tray.Icon = ModePalette.CreateIcon(stage, first, second);
                 trayState = state;
             }
-            UpdateStageTiles();
+            PointerView pointer = SelectedPointer;
+            pointer?.UpdateActions();
         }
-        private void UpdateStageTiles()
+
+        private string TrayLine(PeripheralView view)
         {
-            if (tileStage == displayedStage) return;
-            tileStage = displayedStage;
-            for (int i = 0; i < stageLabels.Length; i++)
-            {
-                bool selected = displayedStage == i + 1;
-                stageLabels[i].Text = L.Get(selected ? "Shell.StageActive" : "Shell.Stage", i + 1);
-                stageLabels[i].Foreground = selected ? Brushes.White : Ui.Ink;
-                stageCards[i].Background = selected ? Ui.Accent : Ui.Surface;
-            }
+            PeripheralSessionState state = view.Session.State;
+            if (state.Connected && state.BatteryPercent >= 0)
+                return L.Get(state.Charging ? "Shell.TrayDeviceCharging" : "Shell.TrayDeviceBattery",
+                    view.Profile.DisplayName, L.Get("Shell.Percent", state.BatteryPercent));
+            return L.Get("Shell.TrayDeviceOffline", view.Profile.DisplayName);
         }
-        private void UpdateFreshness()
-        {
-            string reading = lastRead == default ? L.Get("Shell.NoRead") : L.Get("Shell.ReadAge", Math.Max(0, (int)(DateTime.UtcNow - lastRead).TotalSeconds));
-            freshness.Text = L.Get(busy ? "Shell.FreshnessRefreshing" : "Shell.Freshness", reading, L.Get(settings.LiveUpdates ? "Shell.LiveOn" : "Shell.LivePaused"), L.Get(current ? "Shell.ReadingsCurrent" : "Shell.ReadingsLastKnown"));
-        }
-        private string TransportName() => L.Get(transport == PointerTransport.UsbCable ? "Shell.TransportUsb" : transport == PointerTransport.WirelessReceiver ? "Shell.TransportWireless" : transport == PointerTransport.Bluetooth ? "Shell.TransportBluetooth" : "Shell.TransportUnknown");
-        private static string FormatDpi(int[] values) => string.Join(" / ", values.Select(value => value.ToString(L.Culture)));
-        private bool HasCapability(PeripheralCapabilities capability) => ((snapshot?.Model ?? monitor.ActiveModel ?? editorModel).Capabilities & capability) != 0;
     }
 }

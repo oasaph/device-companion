@@ -219,7 +219,7 @@ namespace DeviceCompanion
                 settings.Profiles.Add(new AppProfile { Executable = "fixture.exe", SideBack = MouseAction.Copy }); settings.Save(Path);
                 var model = new Definition(); Device = new Driver(model); model.Device = Device;
                 monitor = new PointerMonitor(new PeripheralRegistry(new Backend(Device), model));
-                Window = new MainWindow(settings, false, monitor, new BatteryHistoryStore(root), new InputTester(new Source(), () => 0), null,
+                Window = new MainWindow(settings, false, TestHosts.Create(model, monitor), new BatteryHistoryStore(root), new InputTester(new Source(), () => 0), null,
                     false, () => { stopped = true; Window.Close(); }, Path, Startup, Dialogs);
                 Window.Show();
             }
@@ -241,10 +241,10 @@ namespace DeviceCompanion
             {
                 Directory.CreateDirectory(root);
                 var settings = new CompanionSettings { LiveUpdates = true };
-                settings.AddedDevices.Add(If603Definition.Instance.Id);
+                settings.AddedDevices.Add(DeviceConfigCatalog.If603.Id);
                 settings.Save(System.IO.Path.Combine(root, "settings.json"));
-                monitor = new PointerMonitor(new PeripheralRegistry(new BluetoothBackend(), If603Definition.Instance));
-                Window = new MainWindow(settings, false, monitor, new BatteryHistoryStore(root), new InputTester(new Source(), () => 0), null,
+                monitor = new PointerMonitor(new PeripheralRegistry(new BluetoothBackend(), DeviceConfigCatalog.If603));
+                Window = new MainWindow(settings, false, TestHosts.Create(DeviceConfigCatalog.If603, monitor), new BatteryHistoryStore(root), new InputTester(new Source(), () => 0), null,
                     false, () => { stopped = true; Window.Close(); }, System.IO.Path.Combine(root, "settings.json"), new StartupBoundary(), new DialogBoundary());
                 Window.Show();
             }
@@ -261,7 +261,7 @@ namespace DeviceCompanion
             public IHidReportTransport Open(HidEndpoint endpoint) => throw new InvalidOperationException("Bluetooth input has no control transport");
             public IReadOnlyList<PeripheralInputIdentity> EnumerateBluetoothInputs() => new[] {
                 new PeripheralInputIdentity("bluetooth-hid", Physical, HidBus.Bluetooth,
-                    If603Definition.BluetoothVendorId, If603Definition.BluetoothProductId, -1,
+                    DeviceConfigCatalog.BluetoothInput.VendorId, DeviceConfigCatalog.BluetoothInput.ProductId, -1,
                     true, true, true, true, true, true)
             };
         }
@@ -296,6 +296,9 @@ namespace DeviceCompanion
             public override string Id => "shell-fixture";
             public override string DisplayName => "Shell fixture";
             public override string Manufacturer => "Tests";
+        public override PeripheralCategory Category => PeripheralCategory.Pointer;
+        public override bool IsPlugin => false;
+        public override bool UseCategoryGlyph => false;
             public override PeripheralCapabilities Capabilities => PeripheralCapabilities.Battery | PeripheralCapabilities.Dpi | PeripheralCapabilities.Polling | PeripheralCapabilities.Settings | PeripheralCapabilities.InputTester;
             public override PeripheralSettings Settings { get; } = new(200, 8000, 100, 6, 125, 250, 500, 1000);
             public override IReadOnlyList<PeripheralTransportIdentity> SupportedTransports => new[] { identity };

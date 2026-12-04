@@ -305,5 +305,12 @@
   "Views.Diagnostics.HeadsetReadFailed": "Headset read failed ({0}); reconnecting.",
   "Views.Diagnostics.HeadsetBattery": "Headset battery: {0}%. {1}.",
   "Views.Diagnostics.HeadsetSettings": "Headset settings applied: mic passthrough {0}%, auto-off {1} min (0 = never).",
-  "Views.Diagnostics.DeviceRecovered": "Device read recovered."
+  "Views.Diagnostics.DeviceRecovered": "Device read recovered.",
+  "Views.History.DeviceConnection": "Device connection: {0} / {1}",
+  "Views.Diagnostics.PluginStarted": "Descriptor session started: {0}.",
+  "Views.Diagnostics.PluginTimeout": "The descriptor did not answer its query.",
+  "Views.Diagnostics.PluginAmbiguous": "More than one device profile matches {0}; it stays closed.",
+  "Views.Diagnostics.PluginShadowed": "{0} is already handled by a built-in profile.",
+  "Views.Diagnostics.PluginReadFailed": "Descriptor read failed: {0}.",
+  "Views.Diagnostics.PluginRecovered": "Descriptor read recovered: {0}."
 }

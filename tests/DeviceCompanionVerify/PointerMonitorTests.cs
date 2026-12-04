@@ -349,7 +349,7 @@ namespace DeviceCompanion
         private static void BluetoothInputConnection()
         {
             var backend = new BluetoothBackend();
-            var monitor = new PointerMonitor(new PeripheralRegistry(backend, If603Definition.Instance));
+            var monitor = new PointerMonitor(new PeripheralRegistry(backend, DeviceConfigCatalog.If603));
             using var signal = new ManualResetEventSlim();
             ConnectionReading observed = default;
             bool seen = false;
@@ -362,7 +362,7 @@ namespace DeviceCompanion
             try
             {
                 Wait(signal, "Bluetooth input-only connection");
-                Check(seen && observed.ModelId == If603Definition.Instance.Id && observed.PhysicalId == BluetoothBackend.Physical,
+                Check(seen && observed.ModelId == DeviceConfigCatalog.If603.Id && observed.PhysicalId == BluetoothBackend.Physical,
                     "Bluetooth fallback publishes model and physical identity without a control driver");
             }
             finally { Done(monitor.StopAsync()); }
@@ -397,6 +397,9 @@ namespace DeviceCompanion
             public override string Id => "hybrid-fixture";
             public override string DisplayName => "Hybrid fixture";
             public override string Manufacturer => "Test";
+        public override PeripheralCategory Category => PeripheralCategory.Pointer;
+        public override bool IsPlugin => false;
+        public override bool UseCategoryGlyph => false;
             public override PeripheralCapabilities Capabilities => PeripheralCapabilities.InputTester;
             public override PeripheralSettings Settings { get; } = new(100, 8000, 100, 1, 125);
             public override IReadOnlyList<PeripheralTransportIdentity> SupportedTransports => new[] { identity };
@@ -471,7 +474,7 @@ namespace DeviceCompanion
             public IHidReportTransport Open(HidEndpoint endpoint) => throw new InvalidOperationException("Bluetooth input has no control transport");
             public IReadOnlyList<PeripheralInputIdentity> EnumerateBluetoothInputs() => new[] {
                 new PeripheralInputIdentity("bluetooth-hid", Physical, HidBus.Bluetooth,
-                    If603Definition.BluetoothVendorId, If603Definition.BluetoothProductId, -1,
+                    DeviceConfigCatalog.BluetoothInput.VendorId, DeviceConfigCatalog.BluetoothInput.ProductId, -1,
                     true, true, true, true, true, true)
             };
         }
@@ -579,6 +582,9 @@ namespace DeviceCompanion
             public override string Id => "monitor-fixture";
             public override string DisplayName => "Monitor fixture";
             public override string Manufacturer => "Test";
+        public override PeripheralCategory Category => PeripheralCategory.Pointer;
+        public override bool IsPlugin => false;
+        public override bool UseCategoryGlyph => false;
             public override PeripheralCapabilities Capabilities => PeripheralCapabilities.Settings | PeripheralCapabilities.Battery | PeripheralCapabilities.Dpi;
             public override PeripheralSettings Settings { get; } = new(100, 8000, 100, 2, 125, 1000);
             public override IReadOnlyList<PeripheralTransportIdentity> SupportedTransports => new[] { identity };

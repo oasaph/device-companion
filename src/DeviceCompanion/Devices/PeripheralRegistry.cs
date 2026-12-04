@@ -7,7 +7,7 @@ namespace DeviceCompanion
 {
     public sealed class PeripheralRegistry
     {
-        public static PeripheralRegistry Default { get; } = new PeripheralRegistry(PlatformServices.Current.Hid, If603Definition.Instance);
+        public static PeripheralRegistry Default { get; } = new PeripheralRegistry(PlatformServices.Current.Hid, DeviceConfigCatalog.If603);
         public IReadOnlyList<PeripheralDefinition> Models { get; }
         private readonly IHidBackend backend;
         internal PeripheralRegistry(IHidBackend backend, params PeripheralDefinition[] models)

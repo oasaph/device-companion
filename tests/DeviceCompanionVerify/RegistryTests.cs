@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-only
+﻿// SPDX-License-Identifier: AGPL-3.0-only
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -56,7 +56,7 @@ namespace DeviceCompanion
                     Transport = transport,
                     Endpoints = cable ? new[] { receiver, transport.Endpoint, receiver with { NativePath = "second-receiver" } } : new[] { transport.Endpoint }
                 };
-                var registry = new PeripheralRegistry(backend, If603Definition.Instance);
+                var registry = new PeripheralRegistry(backend, DeviceConfigCatalog.If603);
                 using (IPeripheralDriver driver = registry.Open())
                 {
                     Check(backend.Enumerations == 1 && backend.Opens.SequenceEqual(new[] { transport.Endpoint }), "Opens only selected cable or sole receiver");
@@ -79,14 +79,14 @@ namespace DeviceCompanion
                 new[] { receiver, receiver with { NativePath = "second-receiver", PhysicalId = "second-usb" } } })
             {
                 var backend = new Backend { Endpoints = endpoints };
-                Reject<IOException>(() => new PeripheralRegistry(backend, If603Definition.Instance).Open());
+                Reject<IOException>(() => new PeripheralRegistry(backend, DeviceConfigCatalog.If603).Open());
                 Check(backend.Opens.Count == 0, "Ambiguous physical devices fail before native open");
             }
             var empty = new Backend { Endpoints = new[] { cable with { Usage = 0x11 }, cable with { InterfaceNumber = 0 } } };
-            Reject<ReceiverNotFoundException>(() => new PeripheralRegistry(empty, If603Definition.Instance).Open());
+            Reject<ReceiverNotFoundException>(() => new PeripheralRegistry(empty, DeviceConfigCatalog.If603).Open());
             Check(empty.Opens.Count == 0, "Unsupported collections never open");
             var overlap = new Backend { Endpoints = new[] { cable } };
-            Reject<IOException>(() => new PeripheralRegistry(overlap, If603Definition.Instance, new Model()).Open());
+            Reject<IOException>(() => new PeripheralRegistry(overlap, DeviceConfigCatalog.If603, new Model()).Open());
             Check(overlap.Opens.Count == 0, "Overlapping model identities cannot use registration order");
             var mixed = new Backend { Endpoints = new[] { cable, receiver } };
             Reject<IOException>(() => new PeripheralRegistry(mixed, new Model(0xa8a4), new Model(0xa8a5)).Open());
@@ -105,14 +105,14 @@ namespace DeviceCompanion
             {
                 var opened = new ScriptedHidTransport(changed);
                 var backend = new Backend { Endpoints = new[] { observed }, Transport = opened };
-                Reject<IOException>(() => new PeripheralRegistry(backend, If603Definition.Instance).Open());
+                Reject<IOException>(() => new PeripheralRegistry(backend, DeviceConfigCatalog.If603).Open());
                 Check(backend.Opens.SequenceEqual(new[] { observed }) && opened.DisposeCalls == 1 && opened.Writes.Count == 0 && opened.ReadAttempts == 0,
                     "Enumeration/open identity changes release exactly the opened handle before any protocol I/O");
                 opened.Complete();
             }
             var same = new ScriptedHidTransport(observed with { });
             var equal = new Backend { Endpoints = new[] { observed }, Transport = same };
-            using (IPeripheralDriver driver = new PeripheralRegistry(equal, If603Definition.Instance).Open())
+            using (IPeripheralDriver driver = new PeripheralRegistry(equal, DeviceConfigCatalog.If603).Open())
                 Check(!same.Disposed, "Equal endpoint values need not share a record instance");
             Check(same.DisposeCalls == 1, "Value-equal reopened transport ownership is preserved");
             same.Complete();
@@ -136,7 +136,7 @@ namespace DeviceCompanion
 
             var denied = new UnauthorizedAccessException("Synthetic backend permission refusal");
             var backendFailure = new Backend { Endpoints = new[] { candidateSource.Endpoint }, OpenFailure = denied };
-            Check(ReferenceEquals(Reject<UnauthorizedAccessException>(() => new PeripheralRegistry(backendFailure, If603Definition.Instance).Open()), denied) &&
+            Check(ReferenceEquals(Reject<UnauthorizedAccessException>(() => new PeripheralRegistry(backendFailure, DeviceConfigCatalog.If603).Open()), denied) &&
                 backendFailure.Opens.Count == 1, "Backend failure propagates without retry or fallback selection");
         }
 
@@ -144,10 +144,10 @@ namespace DeviceCompanion
         {
             var opened = new ScriptedHidTransport();
             var backend = new Backend { Transport = opened };
-            var registry = new PeripheralRegistry(backend, If603Definition.Instance);
+            var registry = new PeripheralRegistry(backend, DeviceConfigCatalog.If603);
             var unregistered = new PeripheralCandidate(opened.Endpoint, new Model(), opened.Candidate.Identity);
             Reject<IOException>(() => registry.Open(unregistered));
-            var unsupported = new PeripheralCandidate(opened.Endpoint with { InputPayloadBytes = 63 }, If603Definition.Instance, opened.Candidate.Identity);
+            var unsupported = new PeripheralCandidate(opened.Endpoint with { InputPayloadBytes = 63 }, DeviceConfigCatalog.If603, opened.Candidate.Identity);
             Reject<IOException>(() => registry.Open(unsupported));
             Check(backend.Opens.Count == 0 && !opened.Disposed, "Invalid candidates never acquire or close any native resource");
             opened.Complete();
@@ -167,15 +167,18 @@ namespace DeviceCompanion
             public override string Id => "fixture-model-" + vendor;
             public override string DisplayName => "Fixture model";
             public override string Manufacturer => "Fixture";
-            public override PeripheralCapabilities Capabilities => If603Definition.Instance.Capabilities;
-            public override PeripheralSettings Settings => If603Definition.Instance.Settings;
-            public override IReadOnlyList<PeripheralTransportIdentity> SupportedTransports => If603Definition.Instance.SupportedTransports;
+        public override PeripheralCategory Category => PeripheralCategory.Pointer;
+        public override bool IsPlugin => false;
+        public override bool UseCategoryGlyph => false;
+            public override PeripheralCapabilities Capabilities => DeviceConfigCatalog.If603.Capabilities;
+            public override PeripheralSettings Settings => DeviceConfigCatalog.If603.Settings;
+            public override IReadOnlyList<PeripheralTransportIdentity> SupportedTransports => DeviceConfigCatalog.If603.SupportedTransports;
             public override bool SupportsDpiNotifications(PointerTransport transport) => false;
             public override bool SupportsSettingsWrites(PointerTransport transport, string firmware) => false;
             internal override bool TryMatch(HidEndpoint endpoint, out PeripheralTransportIdentity identity)
             {
                 identity = null;
-                return (vendor == 0 || endpoint.VendorId == vendor) && If603Definition.Instance.TryMatch(endpoint, out identity);
+                return (vendor == 0 || endpoint.VendorId == vendor) && DeviceConfigCatalog.If603.TryMatch(endpoint, out identity);
             }
             internal override bool TryMatchInput(PeripheralInputIdentity input, out PointerTransport transport)
             { transport = PointerTransport.Unknown; return false; }

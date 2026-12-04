@@ -19,7 +19,6 @@ namespace DeviceCompanion
         private Grid sidebarRail;
         private Button sidebarToggle;
         private NativeMenu trayMenu = new NativeMenu();
-        private NativeMenuItem mouseTrayItem, headsetTrayItem;
 
         private void BuildShell()
         {
@@ -99,11 +98,12 @@ namespace DeviceCompanion
             pageTitle = Ui.Text("", 28);
             pageHeaderHost = new StackPanel { Spacing = 14, Margin = new Thickness(28, 0, 28, 16) };
             pageHeaderHost.Children.Add(pageTitle);
-            mouseChip = CreateDeviceChip(DeviceKind.Mouse, L.Get("Shell.DeviceTypeMouse"), "device-mouse");
-            headsetChip = CreateDeviceChip(DeviceKind.Headset, L.Get("Shell.DeviceTypeHeadset"), "device-headset");
-            deviceSwitcher = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10 };
-            deviceSwitcher.Children.Add(mouseChip.Button);
-            deviceSwitcher.Children.Add(headsetChip.Button);
+            deviceSwitcher = new WrapPanel { Orientation = Orientation.Horizontal };
+            foreach (PeripheralView view in views)
+            {
+                view.Chip.Margin = new Thickness(0, 0, 10, 6);
+                deviceSwitcher.Children.Add(view.Chip);
+            }
             pageHeaderHost.Children.Add(deviceSwitcher);
             Grid.SetRow(pageHeaderHost, 1);
             workspace.Children.Add(pageHeaderHost);
@@ -122,7 +122,7 @@ namespace DeviceCompanion
         private Control Page(params Control[] controls)
         {
             var body = new StackPanel { Spacing = 18 };
-            foreach (var control in controls) body.Children.Add(control);
+            foreach (Control control in controls) body.Children.Add(control);
             return Ui.Scroll(body);
         }
 
@@ -134,7 +134,6 @@ namespace DeviceCompanion
             if (pageTitle != null) pageTitle.Text = PageNames[pageIndex];
             pageHost.Content = pages[pageIndex];
             for (int i = 0; i < navButtons.Length; i++) navButtons[i].Classes.Set("selected", i == pageIndex);
-            RefreshDeviceAccess();
             UpdateDeviceChrome();
         }
 
@@ -186,75 +185,13 @@ namespace DeviceCompanion
             tray.Menu = trayMenu;
             tray.ToolTipText = L.Get("Shell.TrayConnecting", AppIdentity.Name);
             tray.Clicked += delegate { ActivateExisting(); };
-            UpdateTray(0);
+            UpdateTray(TrayStage());
             tray.IsVisible = true;
             TrayIcon.SetIcons(Application.Current, new TrayIcons { tray });
-        }
-
-        // Rebuilt on device visibility changes: an unseen device never gets a row.
-        private void BuildTrayMenu()
-        {
-            if (trayMenu == null) return;
-            trayMenu.Items.Clear();
-            mouseTrayItem = null;
-            headsetTrayItem = null;
-            void Add(string text, Action action)
-            {
-                var item = new NativeMenuItem(text);
-                item.Click += delegate { action(); };
-                trayMenu.Items.Add(item);
-            }
-            Add(L.Get("Shell.OpenApp", AppIdentity.Name), ActivateExisting);
-            if (mouseSeen)
-            {
-                mouseTrayItem = new NativeMenuItem("") { IsEnabled = false };
-                trayMenu.Items.Add(mouseTrayItem);
-            }
-            if (headsetSeen)
-            {
-                headsetTrayItem = new NativeMenuItem("") { IsEnabled = false };
-                trayMenu.Items.Add(headsetTrayItem);
-            }
-            trayMenu.Items.Add(new NativeMenuItemSeparator());
-            Add(L.Get("Shell.RefreshDevices"), async () => await Refresh(false));
-            if (pauseMenu != null) trayMenu.Items.Add(pauseMenu);
-            if (profileMenu != null) trayMenu.Items.Add(profileMenu);
-            Add(L.Get("Shell.BatteryHistory"), () => { ActivateExisting(); SelectPage(3); });
-            Add(L.Get("Shell.InputTester"), () => { ActivateExisting(); SelectPage(4); });
-            trayMenu.Items.Add(new NativeMenuItemSeparator());
-            Add(L.Get("Shell.Exit"), async () => { exiting = true; await Exit(); });
-            UpdateTrayText();
-        }
-
-        private void UpdateTrayText()
-        {
-            string mouseLine = MouseTrayLine();
-            string headsetLine = HeadsetTrayLine();
-            if (tray != null) tray.ToolTipText = TrayStatusText(AppIdentity.Name, mouseLine, headsetLine);
-            if (mouseTrayItem != null) mouseTrayItem.Header = L.Get("Shell.DeviceLine", L.Get("Shell.DeviceTypeMouse"), mouseLine);
-            if (headsetTrayItem != null) headsetTrayItem.Header = L.Get("Shell.DeviceLine", L.Get("Shell.DeviceTypeHeadset"), headsetLine);
         }
 
         private void Post(Action action) { Dispatcher.UIThread.Post(() => { if (!closing) action(); }); }
         public void ActivateExisting() { Show(); WindowState = WindowState.Normal; Activate(); diagnostics.Write(DiagnosticLevel.Info, "session", "activated", "window activated", L.Get("Views.Diagnostics.SessionActivated")); if (pageIndex == 4) tester.EnsureObserving(); }
         private void HideWindow() { tester.StopTesting(); if (closeToTray) Hide(); else WindowState = WindowState.Minimized; }
-        private async Task Exit()
-        {
-            if (closing || busy || confirming) return;
-            tester.StopTesting();
-            if (input != null && !input.BeginShutdown()) { status.Text = L.Get("Shell.ReleaseToExit"); ActivateExisting(); await Task.Delay(200); await Exit(); return; }
-            try { tester.Dispose(); }
-            catch (InvalidOperationException e) { exiting = false; ActivateExisting(); await Ui.Message(this, L.Get("Shell.CleanupTitle"), L.Get("Shell.CleanupBody", e.Message)); return; }
-            closing = true; await monitor.StopAsync(); await headset.StopAsync(); history.MarkGap("Application closed"); history.Flush(); timer.Stop();
-            historyView.Dispose(); diagnosticsView.Dispose(); input?.Dispose(); batteryNotification.Dispose(); history.Dispose();
-#if DEVICE_WINDOWS
-            profileToast.Dispose();
-#endif
-            if (tray != null) { TrayIcon.SetIcons(Application.Current, null); tray.Dispose(); }
-            diagnostics.Write(DiagnosticLevel.Info, "lifecycle", "exit", "exiting", L.Get("Views.Diagnostics.SessionExit"));
-            diagnostics.MarkCleanExit();
-            if (shutdown != null) shutdown();
-            else if (Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop) desktop.Shutdown();
-        }
     }
 }

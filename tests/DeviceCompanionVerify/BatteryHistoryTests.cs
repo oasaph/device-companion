@@ -62,25 +62,25 @@ namespace DeviceCompanion
                 var snapshot = store.Snapshot();
                 Check(snapshot.Sessions.Count == 2, "each model owns its own charge session");
                 Check(snapshot.Gaps.All(gap => gap.ModelId == null), "interleaved models are not an observation boundary");
-                Check(snapshot.Sessions[0].ModelId == If603Definition.Instance.Id &&
+                Check(snapshot.Sessions[0].ModelId == DeviceConfigCatalog.If603.Id &&
                     snapshot.Sessions[0].State == "Active" && snapshot.Sessions[0].ObservedSeconds == 180,
                     "mouse session keeps accumulating across headset observations");
                 Check(snapshot.Sessions[1].ModelId == otherModel && snapshot.Sessions[1].State == "Active" &&
                     snapshot.Sessions[1].ObservedSeconds == 0 && !snapshot.Sessions[1].StartAt.HasValue,
                     "headset starts its own session with an unknown charge start");
                 Check(snapshot.Samples.Count(sample => sample.ModelId == otherModel) == 1, "headset sample is recorded separately");
-                store.MarkGap("Mouse connection: PointerOffline / UsbCable", If603Definition.Instance.Id);
+                store.MarkGap("Mouse connection: PointerOffline / UsbCable", DeviceConfigCatalog.If603.Id);
                 BatteryHistorySnapshot scoped = store.Snapshot();
                 Check(scoped.Sessions[0].State == "Incomplete" && scoped.Sessions[1].State == "Active",
                     "a mouse gap closes only the mouse session");
-                Check(scoped.Gaps.Count(gap => gap.ModelId == If603Definition.Instance.Id) == 1 &&
+                Check(scoped.Gaps.Count(gap => gap.ModelId == DeviceConfigCatalog.If603.Id) == 1 &&
                     scoped.Gaps.All(gap => gap.ModelId != otherModel), "the gap carries the scoped model id");
             }
             using (var loaded = new BatteryHistoryStore(directory, clock.Now))
             {
                 var snapshot = loaded.Snapshot();
                 Check(snapshot.Sessions.Any(session => session.ModelId == otherModel), "model identity survives storage round trip");
-                Check(snapshot.Gaps.Any(gap => gap.ModelId == If603Definition.Instance.Id), "gap model identity survives storage round trip");
+                Check(snapshot.Gaps.Any(gap => gap.ModelId == DeviceConfigCatalog.If603.Id), "gap model identity survives storage round trip");
             }
         }
 

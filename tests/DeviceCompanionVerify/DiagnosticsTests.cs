@@ -20,8 +20,9 @@ namespace DeviceCompanion
             "LastFailureUtc", "LastReadLatencyMs", "SettingsWrites", "SettingsWriteFailures", "LiveUpdates",
             "MappingsEnabled", "ReconciliationSeconds", "ProfileCount", "BatteryPercent", "Charging",
             "TelemetryCurrent", "ActiveStage", "PollingCode", "Dpi", "Autostart", "CloseToTray", "TimelineCapacity",
-            "TimelineDropped", "JournalFailures", "Files", "BackupCount", "PreviousSession", "Timeline", "Exclusions"
+            "TimelineDropped", "JournalFailures", "Files", "BackupCount", "PreviousSession", "Timeline", "Exclusions", "Devices"
         };
+        private static readonly string[] DeviceProperties = { "Id", "Category", "Connected", "BatteryPercent", "Charging", "Transport" };
         private static readonly string[] TimelineProperties = { "Utc", "Level", "Kind", "Reason", "Detail" };
         private static readonly string[] PreviousProperties = { "StartedUtc", "EndedUtc", "CleanExit", "Timeline" };
 
@@ -50,6 +51,8 @@ namespace DeviceCompanion
         {
             Properties(root, ReportProperties);
             Check(root.GetProperty("Schema").GetInt32() == 2, "schema version changed");
+            Check(root.GetProperty("Devices").ValueKind == JsonValueKind.Array, "device list is not an array");
+            foreach (JsonElement device in root.GetProperty("Devices").EnumerateArray()) Properties(device, DeviceProperties);
             foreach (JsonElement item in root.GetProperty("Timeline").EnumerateArray())
                 Properties(item, TimelineProperties);
             JsonElement previous = root.GetProperty("PreviousSession");
@@ -89,7 +92,7 @@ namespace DeviceCompanion
                 ReconciliationSeconds = 45, Language = "pt-BR" };
             settings.Profiles.Add(new AppProfile { Executable = profile, Middle = MouseAction.Copy });
             var snapshot = new PointerSnapshot {
-                Model = If603Definition.Instance, DevicePath = path, PhysicalId = physical,
+                Model = DeviceConfigCatalog.If603, DevicePath = path, PhysicalId = physical,
                 SessionIdentity = session, Firmware = firmware,
                 RawFirmware = Encoding.UTF8.GetBytes(rawFirmware), RawSettings = Encoding.UTF8.GetBytes(rawSettings),
                 Dpi = new[] { 800, 1200, 1600, 2400, 4000, 8000 }, PollingCode = 2,
@@ -133,7 +136,7 @@ namespace DeviceCompanion
                     report.GetProperty("BatteryEvents").GetInt64() == 1 && report.GetProperty("UnavailableEvents").GetInt64() == 1, "counters changed or ordinary battery query counted as notification");
                 Check(report.GetProperty("MappingsEnabled").GetBoolean() && !report.GetProperty("LiveUpdates").GetBoolean() &&
                     report.GetProperty("ReconciliationSeconds").GetInt32() == 45 && report.GetProperty("ProfileCount").GetInt32() == 2, "safe preference summary lost");
-                Check(report.GetProperty("Language").GetString() == "pt-BR" && report.GetProperty("Model").GetString() == If603Definition.Instance.Id &&
+                Check(report.GetProperty("Language").GetString() == "pt-BR" && report.GetProperty("Model").GetString() == DeviceConfigCatalog.If603.Id &&
                     report.GetProperty("Autostart").GetBoolean() && report.GetProperty("CloseToTray").GetBoolean(), "startup context lost");
                 Check(report.GetProperty("BatteryPercent").GetInt32() == 70 && report.GetProperty("Charging").GetBoolean() &&
                     report.GetProperty("ActiveStage").GetInt32() == 4 && report.GetProperty("PollingCode").GetInt32() == 2 &&

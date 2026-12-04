@@ -31,8 +31,8 @@ namespace DeviceCompanion
             if (RuntimeInformation.ProcessArchitecture != Architecture.X64) throw new PlatformNotSupportedException(L.Get("Hid.Architecture"));
             try
             {
-                bool supported = If603Definition.Instance.TryMatch(endpoint, out _) ||
-                    (numbered && endpoint.VendorId == HeadsetDefinition.VendorId && endpoint.ProductId == HeadsetDefinition.ProductId);
+                bool supported = DeviceConfigCatalog.If603.TryMatch(endpoint, out _) ||
+                    (numbered && endpoint.VendorId == DeviceConfigCatalog.G535.VendorId && endpoint.ProductId == DeviceConfigCatalog.G535.ProductId);
                 if (!supported || String.IsNullOrEmpty(endpoint.PhysicalId))
                     throw new IOException(L.Get("Device.UnsupportedCollection"));
                 string key = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(endpoint.PhysicalId + "/" + endpoint.InterfaceNumber.ToString(CultureInfo.InvariantCulture))));
@@ -55,7 +55,7 @@ namespace DeviceCompanion
             if (LinuxNative.Descriptor(handle, 0x90044802, descriptor) != 0) throw LinuxNative.Error();
             if (BinaryPrimitives.ReadInt32LittleEndian(descriptor) != size) throw new IOException(L.Get("Device.IdentityChanged"));
             ReadOnlySpan<byte> report = descriptor.AsSpan(4, size);
-            HidReportSchema schema = endpoint.VendorId == HeadsetDefinition.VendorId && endpoint.ProductId == HeadsetDefinition.ProductId
+            HidReportSchema schema = endpoint.VendorId == DeviceConfigCatalog.G535.VendorId && endpoint.ProductId == DeviceConfigCatalog.G535.ProductId
                 ? HidReportDescriptor.ParseNumbered(report) : HidReportDescriptor.Parse(report);
             if (!LinuxDeviceDiscovery.TryGetUsbIdentity(LinuxDeviceDiscovery.OpenedSysPath(handle), out string physical,
                 out ushort vendor, out ushort product, out ushort revision, out int iface)) throw new IOException(L.Get("Device.IdentityChanged"));

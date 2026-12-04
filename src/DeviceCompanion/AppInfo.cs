@@ -22,8 +22,9 @@ namespace DeviceCompanion
         internal string Version { get; private set; } = "";
         internal string Platform { get; private set; } = "";
         internal string Connection { get; private set; } = "";
+        internal string Device { get; private set; } = "";
 
-        internal static IssuePrefill Create(PointerTransport transport) => new IssuePrefill
+        internal static IssuePrefill Create(PointerTransport transport, string device = null) => new IssuePrefill
         {
             Version = String.Join(" · ", NonEmpty(AppInfo.Version, AppInfo.Commit, AppInfo.Runtime)),
             Platform = PlatformName(),
@@ -33,20 +34,23 @@ namespace DeviceCompanion
                 PointerTransport.WirelessReceiver => WirelessReceiver,
                 PointerTransport.Bluetooth => Bluetooth,
                 _ => NoDevice
-            }
+            },
+            Device = String.IsNullOrEmpty(device) ? NoDevice : device
         };
 
         // Parameter ids match .github/ISSUE_TEMPLATE/bug_report.yml field ids; only the
         // `input` field is honoured by GitHub's form prefill.
         internal string Parameters() =>
-            String.IsNullOrEmpty(Version) ? String.Empty : "&version=" + Uri.EscapeDataString(Version);
+            String.IsNullOrEmpty(Version) ? String.Empty
+                : "&version=" + Uri.EscapeDataString(Version) + (String.IsNullOrEmpty(Device) ? String.Empty : "&device=" + Uri.EscapeDataString(Device));
 
         // Shown at the head of the prefilled timeline so the reporter can pick the values.
         internal string Facts()
         {
-            var parts = new List<string>(2);
+            var parts = new List<string>(3);
             if (!String.IsNullOrEmpty(Platform)) parts.Add("Platform: " + Platform);
             if (!String.IsNullOrEmpty(Connection)) parts.Add("Connection: " + Connection);
+            if (!String.IsNullOrEmpty(Device)) parts.Add("Device: " + Device);
             return String.Join(" · ", parts);
         }
 

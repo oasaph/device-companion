@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-only
+﻿// SPDX-License-Identifier: AGPL-3.0-only
 using System;
 using System.IO;
 
@@ -14,6 +14,9 @@ namespace DeviceCompanion
 #endif
         );
         internal static string DataDirectory => dataDirectory.Value;
+
+        // User descriptor files; only the Settings action creates it.
+        internal static string PluginDirectory => Path.Combine(DataDirectory, "devices");
 
         internal static string ResolveLinuxDataRoot(string xdg, string home) => Path.Combine(
             !string.IsNullOrEmpty(xdg) && Path.IsPathFullyQualified(xdg) ? xdg : Path.Combine(home, ".local", "share"), "DeviceCompanion");

@@ -42,11 +42,14 @@ namespace DeviceCompanion
         }
     }
 
-    public abstract class PeripheralDefinition
+    public abstract class PeripheralDefinition : IPeripheralProfile
     {
         public abstract string Id { get; }
         public abstract string DisplayName { get; }
         public abstract string Manufacturer { get; }
+        public abstract PeripheralCategory Category { get; }
+        public abstract bool IsPlugin { get; }
+        public abstract bool UseCategoryGlyph { get; }
         public abstract PeripheralCapabilities Capabilities { get; }
         public abstract PeripheralSettings Settings { get; }
         public abstract IReadOnlyList<PeripheralTransportIdentity> SupportedTransports { get; }

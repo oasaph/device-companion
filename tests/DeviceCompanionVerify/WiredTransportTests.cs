@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-only
+﻿// SPDX-License-Identifier: AGPL-3.0-only
 using System;
 using System.IO;
 using System.Linq;
@@ -46,7 +46,7 @@ namespace DeviceCompanion
                 inputModel == model && transport == PointerTransport.UsbCable, "Observed input collection uses model matcher");
             Check(!registry.TryMatchInput(input with { ProductId = 0x1234 }, out inputModel, out transport), "Unknown raw input stays unselected");
             var bluetooth = new PeripheralInputIdentity("fixture-bt", "fixture-bt-A", HidBus.Bluetooth,
-                If603Definition.BluetoothVendorId, If603Definition.BluetoothProductId, -1, true, true, true, true, true, true);
+                DeviceConfigCatalog.BluetoothInput.VendorId, DeviceConfigCatalog.BluetoothInput.ProductId, -1, true, true, true, true, true, true);
             Check(registry.TryMatchInput(bluetooth, out inputModel, out transport) &&
                 inputModel == model && transport == PointerTransport.Bluetooth, "Bluetooth mouse input uses the model matcher");
             Check(!registry.TryMatchInput(bluetooth with { VendorId = 0x1234 }, out inputModel, out transport) &&
@@ -176,7 +176,7 @@ namespace DeviceCompanion
             string cableFirmware = @"YJX.co.mouse\xAA\x02\x03220Nov  4 202510:53:55May  6 202415:15:45";
             Check(Protocol.SupportsSettingsWrites(PointerTransport.UsbCable, cableFirmware), "Captured cable firmware permits settings writes");
             Check(!Protocol.SupportsSettingsWrites(PointerTransport.Bluetooth, cableFirmware), "Bluetooth input has no settings write channel");
-            Check(!If603Definition.Instance.SupportsDpiNotifications(PointerTransport.Bluetooth), "Bluetooth input has no vendor DPI notifications");
+            Check(!DeviceConfigCatalog.If603.SupportsDpiNotifications(PointerTransport.Bluetooth), "Bluetooth input has no vendor DPI notifications");
             Check(!Protocol.SupportsSettingsWrites(PointerTransport.UsbCable, cableFirmware + "other") &&
                 !Protocol.SupportsSettingsWrites(PointerTransport.UsbCable, "YJX.co.mouse271220") &&
                 !Protocol.SupportsSettingsWrites(PointerTransport.WirelessReceiver, cableFirmware), "Changed or cross-transport firmware cannot enable writes");
@@ -254,12 +254,12 @@ namespace DeviceCompanion
             online.State = PointerConnectionState.PointerOffline;
             publish.Invoke(monitor, new object[] { online });
             Check(published == 3, "Cable offline transition must publish");
-            online.ModelId = If603Definition.Instance.Id;
+            online.ModelId = DeviceConfigCatalog.If603.Id;
             publish.Invoke(monitor, new object[] { online });
             Check(published == 4, "Model identity changes must publish even when state and transport are unchanged");
             BatteryState identifiedBattery = new BatteryState();
-            identifiedBattery.Observe(75, false, false, If603Definition.Instance.Id);
-            Check(identifiedBattery.Current.ModelId == If603Definition.Instance.Id, "Battery telemetry carries stable model identity");
+            identifiedBattery.Observe(75, false, false, DeviceConfigCatalog.If603.Id);
+            Check(identifiedBattery.Current.ModelId == DeviceConfigCatalog.If603.Id, "Battery telemetry carries stable model identity");
         }
 
 

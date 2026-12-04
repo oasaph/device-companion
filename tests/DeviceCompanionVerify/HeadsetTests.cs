@@ -117,25 +117,25 @@ namespace DeviceCompanion
 
         private static void DefinitionMatch()
         {
-            Check(HeadsetDefinition.Instance.TryMatch(Endpoint(), out int rank) && rank == 0, "vendor collection matches first");
-            Check(HeadsetDefinition.Instance.TryMatch(Endpoint(usagePage: 0x000c, usage: 0x0001), out rank) && rank == 1,
+            Check(DeviceConfigCatalog.G535.TryMatch(Endpoint(), out int rank) && rank == 0, "vendor collection matches first");
+            Check(DeviceConfigCatalog.G535.TryMatch(Endpoint(usagePage: 0x000c, usage: 0x0001), out rank) && rank == 1,
                 "consumer collection is a fallback candidate");
-            Check(!HeadsetDefinition.Instance.TryMatch(Endpoint(reportId: 0), out _), "unnumbered collection rejected");
-            Check(!HeadsetDefinition.Instance.TryMatch(Endpoint(output: 0), out _), "collection without output rejected");
-            Check(!HeadsetDefinition.Instance.TryMatch(Endpoint() with { ProductId = 0x0acb }, out _), "other product rejected");
-            Check(!HeadsetDefinition.Instance.TryMatch(Endpoint() with { Bus = HidBus.Bluetooth }, out _), "Bluetooth rejected");
+            Check(!DeviceConfigCatalog.G535.TryMatch(Endpoint(reportId: 0), out _), "unnumbered collection rejected");
+            Check(!DeviceConfigCatalog.G535.TryMatch(Endpoint(output: 0), out _), "collection without output rejected");
+            Check(!DeviceConfigCatalog.G535.TryMatch(Endpoint() with { ProductId = 0x0acb }, out _), "other product rejected");
+            Check(!DeviceConfigCatalog.G535.TryMatch(Endpoint() with { Bus = HidBus.Bluetooth }, out _), "Bluetooth rejected");
 
             var backend = new Backend();
             backend.Endpoints.Add(Endpoint(usagePage: 0x000c, usage: 0x0001));
             backend.Endpoints.Add(Endpoint());
-            var candidates = HeadsetDefinition.Instance.Candidates(backend);
+            var candidates = DeviceConfigCatalog.G535.Candidates(backend);
             Check(candidates.Count == 2 && candidates[0].UsagePage == 0xff43, "vendor collection is probed before the consumer one");
         }
 
         private static void DeviceRead()
         {
             var transport = new Scripted(Endpoint(), Payload(3850, 0x01));
-            using var device = new HeadsetDevice(transport);
+            using var device = new HeadsetDevice(transport, DeviceConfigCatalog.G535);
             HeadsetReading reading = device.Read(200);
             Check(reading.Percent == 54 && reading.Millivolts == 3850 && !reading.Charging, "reading decoded");
             Check(reading.ModelId == "logitech.g535", "model recorded");
@@ -145,14 +145,14 @@ namespace DeviceCompanion
             var ignored = new Scripted(Endpoint());
             ignored.Replies.Enqueue(new byte[19]);
             ignored.Replies.Enqueue(Payload(4069, 0x03));
-            using var second = new HeadsetDevice(ignored);
+            using var second = new HeadsetDevice(ignored, DeviceConfigCatalog.G535);
             Check(second.Read(200).Charging, "unrelated frame is skipped until the register reply");
         }
 
         private static void DeviceTimeout()
         {
             var transport = new Scripted(Endpoint());
-            using var device = new HeadsetDevice(transport);
+            using var device = new HeadsetDevice(transport, DeviceConfigCatalog.G535);
             Throws<TimeoutException>(() => device.Read(30));
             Check(transport.Writes.Count == 1, "query still sent before the timeout");
         }
@@ -162,7 +162,7 @@ namespace DeviceCompanion
             var error = new byte[19];
             error[0] = 0xff; error[1] = 0xff; error[2] = 0x05; error[3] = 0x0d; error[4] = 0x02;
             var transport = new Scripted(Endpoint(), error);
-            using var device = new HeadsetDevice(transport);
+            using var device = new HeadsetDevice(transport, DeviceConfigCatalog.G535);
             HeadsetOfflineException failure = Throws<HeadsetOfflineException>(() => device.Read(200));
             Check(DiagnosticFault.Reason(failure) == "offline", "offline maps to its own reason");
             Check(DiagnosticFault.Detail(failure).StartsWith("offline (hresult=0x"), "offline detail is invariant");
@@ -178,7 +178,7 @@ namespace DeviceCompanion
         private static void SettingWrites()
         {
             var transport = new Scripted(Endpoint(), Echo(0x04, 0x1d, 40), Echo(0x05, 0x2d, 30));
-            using var device = new HeadsetDevice(transport);
+            using var device = new HeadsetDevice(transport, DeviceConfigCatalog.G535);
             device.SetMicPassthrough(40);
             device.SetAutoOff(30);
             Check(transport.Writes.Count == 2, "one frame per setting");
@@ -274,7 +274,7 @@ namespace DeviceCompanion
                 ? (IHidReportTransport)new Scripted(headset, Payload(3730, 0x01))
                 : throw new System.IO.IOException("fixture mouse unavailable");
 
-            var registry = new PeripheralRegistry(backend, If603Definition.Instance);
+            var registry = new PeripheralRegistry(backend, DeviceConfigCatalog.If603);
             var mouseMonitor = new PointerMonitor(registry);
             var headsetMonitor = new HeadsetMonitor(backend);
             var read = new ManualResetEventSlim();

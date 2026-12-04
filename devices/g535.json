@@ -1,0 +1,40 @@
+{
+  "schemaVersion": 1,
+  "id": "logitech.g535",
+  "displayName": "Logitech G535",
+  "manufacturer": "Logitech",
+  "category": "audio",
+  "protocol": "builtin.g535",
+  "capabilities": ["battery", "settings"],
+  "matches": [
+    {
+      "priority": 0,
+      "vendorId": 1133,
+      "productId": 2756,
+      "interface": 0,
+      "usagePage": 65347,
+      "usage": 514,
+      "reportId": 17,
+      "inputBytes": 6,
+      "outputBytes": 3,
+      "featureBytes": 0
+    },
+    {
+      "priority": 1,
+      "vendorId": 1133,
+      "productId": 2756,
+      "interface": 0,
+      "usagePage": 12,
+      "usage": 1,
+      "reportId": 17,
+      "inputBytes": 6,
+      "outputBytes": 3,
+      "featureBytes": 0
+    }
+  ],
+  "audio": {
+    "micPassthroughMinimum": 0,
+    "micPassthroughMaximum": 100,
+    "autoOffMinutes": [0, 1, 2, 5, 10, 15, 30]
+  }
+}

@@ -88,32 +88,32 @@ namespace DeviceCompanion
         {
             using var fixture = new ShellFixture(addHeadset: true, connectHeadset: true, headsetPercent: 90, headsetCharging: false);
             var window = fixture.Window;
-            Pump(() => ShowsText(window, "IF-603") && ShowsText(window, HeadsetDefinition.Instance.DisplayName));
-            Check(ViewTestSupport.Field<Control>(window, "mouseCard").IsVisible, "the mouse card is visible while the mouse is online");
-            Check(ViewTestSupport.Field<Control>(window, "headsetCard").IsVisible, "the headset card is visible while the headset is online");
+            Pump(() => ShowsText(window, "IF-603") && ShowsText(window, DeviceConfigCatalog.G535.DisplayName));
+            Check(fixture.MouseView.Card.IsVisible, "the mouse card is visible while the mouse is online");
+            Check(fixture.HeadsetView.Card.IsVisible, "the headset card is visible while the headset is online");
             Check(!ViewTestSupport.Field<Control>(window, "noDevices").IsVisible, "connected devices never show the empty card");
-            Check(ShowsText(window, L.Get("Shell.DeviceTypeMouse")) && ShowsText(window, L.Get("Shell.DeviceTypeHeadset")),
-                "each card states the device type");
+            Check(ShowsText(window, L.Get("Shell.CategoryPointer")) && ShowsText(window, L.Get("Shell.CategoryAudio")),
+                "each card states the device category");
             Check(ShowsText(window, L.Get("Shell.HeadsetTransport")), "the headset card names its transport");
             Check(!Controls<TextBlock>(window).Any(block => block.Text.Contains("Supported devices", StringComparison.OrdinalIgnoreCase)),
                 "supported-device copy is gone from the shell");
 
             Navigate(window, 1);
-            Button headsetChip = VisualButton(window, "device-headset");
+            Button headsetChip = VisualButton(window, "device-chip-" + DeviceConfigCatalog.G535.Id);
             Check(headsetChip.IsVisible, "a seen headset owns a switcher chip");
-            Click(VisualButton(window, "device-mouse"));
-            Pump(() => ViewTestSupport.Field<Control>(window, "settingsMousePanel").IsVisible);
-            Check(!ViewTestSupport.Field<Control>(window, "settingsHeadsetPanel").IsVisible, "selecting the mouse hides the headset fields");
+            Click(VisualButton(window, "device-chip-" + fixture.Model.Id));
+            Pump(() => fixture.MouseView.SettingsPanel.IsVisible);
+            Check(!fixture.HeadsetView.SettingsPanel.IsVisible, "selecting the mouse hides the headset fields");
             Click(headsetChip);
-            Pump(() => ViewTestSupport.Field<Control>(window, "settingsHeadsetPanel").IsVisible);
-            Check(!ViewTestSupport.Field<Control>(window, "settingsMousePanel").IsVisible, "selecting the headset hides the mouse fields");
+            Pump(() => fixture.HeadsetView.SettingsPanel.IsVisible);
+            Check(!fixture.MouseView.SettingsPanel.IsVisible, "selecting the headset hides the mouse fields");
             Check(ShowsText(window, L.Get("Shell.MicPassthrough")) && ShowsText(window, L.Get("Shell.AutoOff")),
                 "headset settings are reachable from its chip");
 
             fixture.Headset.Disconnect();
             Pump(() => AutomationProperties.GetName(headsetChip).EndsWith(L.Get("Shell.DeviceOffline"), StringComparison.Ordinal));
-            Check(ViewTestSupport.Field<Control>(window, "headsetCard").IsVisible, "a seen headset keeps its card while offline");
-            Check(ViewTestSupport.Field<Control>(window, "mouseCard").IsVisible, "the mouse card survives a headset disconnect");
+            Check(fixture.HeadsetView.Card.IsVisible, "a seen headset keeps its card while offline");
+            Check(fixture.MouseView.Card.IsVisible, "the mouse card survives a headset disconnect");
             Check(!ViewTestSupport.Field<Control>(window, "noDevices").IsVisible, "a seen device is not an empty shell");
             Check(headsetChip.IsVisible, "a seen-but-offline headset keeps its chip");
         }
@@ -164,26 +164,26 @@ namespace DeviceCompanion
                 store.Observe(clock.Reading(89, false));
                 clock.Advance(60);
                 BatteryReading headset = clock.Reading(90, true);
-                headset.ModelId = HeadsetDefinition.Instance.Id;
+                headset.ModelId = DeviceConfigCatalog.G535.Id;
                 store.Observe(headset);
                 clock.Advance(60);
                 store.Observe(clock.Reading(88, false));
                 BatteryHistorySnapshot snapshot = store.Snapshot();
                 Check(snapshot.Samples.Count == 3, "both devices record samples");
-                Check(snapshot.Samples.Count(sample => sample.ModelId == HeadsetDefinition.Instance.Id) == 1,
+                Check(snapshot.Samples.Count(sample => sample.ModelId == DeviceConfigCatalog.G535.Id) == 1,
                     "the headset sample stays in its own series");
                 BatteryChargeSession session = snapshot.Sessions.Single();
-                Check(session.ModelId == HeadsetDefinition.Instance.Id && session.State == "Active", "the headset owns the only charge session");
-                store.MarkGap("Mouse connection: PointerOffline / UsbCable", If603Definition.Instance.Id);
+                Check(session.ModelId == DeviceConfigCatalog.G535.Id && session.State == "Active", "the headset owns the only charge session");
+                store.MarkGap("Mouse connection: PointerOffline / UsbCable", DeviceConfigCatalog.If603.Id);
                 Check(store.Snapshot().Sessions.Single().State == "Active", "a mouse gap never clears the headset session");
-                var view = new BatteryHistoryView(store, HeadsetDefinition.Instance.Id);
+                var view = new BatteryHistoryView(store, DeviceConfigCatalog.G535.Id);
                 try
                 {
-                    Check(HasText(view, L.Get("Views.History.Model", HeadsetDefinition.Instance.DisplayName)), "history labels the selected headset");
+                    Check(HasText(view, L.Get("Views.History.Model", DeviceConfigCatalog.G535.DisplayName)), "history labels the selected headset");
                     Check(ViewTestSupport.Field<TextBlock>(view, "latestLevel").Text == L.Get("Views.History.Percent", 90),
                         "history reads only the selected device series");
                     BatteryHistorySnapshot scoped = store.Snapshot();
-                    scoped.Samples.RemoveAll(sample => sample.ModelId != HeadsetDefinition.Instance.Id);
+                    scoped.Samples.RemoveAll(sample => sample.ModelId != DeviceConfigCatalog.G535.Id);
                     Check(scoped.Samples.Count == 1 && scoped.Samples[0].Percent == 90, "the headset series holds only headset samples");
                 }
                 finally { view.Dispose(); }
@@ -237,7 +237,7 @@ namespace DeviceCompanion
             using var headsetCandidate = new ManualResetEventSlim();
             admission.CandidateDetected += candidate =>
             {
-                if (candidate.ModelId == HeadsetDefinition.Instance.Id) headsetCandidate.Set();
+                if (candidate.ModelId == DeviceConfigCatalog.G535.Id) headsetCandidate.Set();
                 else mouseCandidate.Set();
             };
             var mouseBackend = new CountedBackend();
@@ -258,14 +258,14 @@ namespace DeviceCompanion
                 Check(mouseBackend.Opens == 0, "an unadded mouse is never opened");
                 Check(headsetBackend.Opens == 0, "an unadded headset is never opened");
 
-                admission.Decline(HeadsetDefinition.Instance.Id);
+                admission.Decline(DeviceConfigCatalog.G535.Id);
                 headset.Configure(true, 30);
                 Thread.Sleep(150);
                 Check(headsetBackend.Opens == 0, "a declined headset stays unopened across a retry interval");
 
                 admission.Accept(model.Id);
                 Wait(() => mouseBackend.Opens >= 1, "accepting the mouse wakes its monitor");
-                admission.Accept(HeadsetDefinition.Instance.Id);
+                admission.Accept(DeviceConfigCatalog.G535.Id);
                 Wait(() => headsetBackend.Opens >= 1, "accepting the headset wakes its monitor");
             }
             finally
@@ -281,34 +281,38 @@ namespace DeviceCompanion
             var window = fixture.Window;
             Pump(() => ShowsText(window, "IF-603"));
             Navigate(window, 1);
-            Check(!ViewTestSupport.Field<Control>(window, "settingsHeadsetPanel").IsVisible, "an unseen headset has no settings panel");
+            Check(!fixture.HeadsetView.SettingsPanel.IsVisible, "an unseen headset has no settings panel");
             Check(!ViewTestSupport.Field<Control>(window, "settingsEmpty").IsVisible, "the seen mouse keeps the empty state away");
-            Check(!VisualButton(window, "device-headset").IsVisible, "an unseen headset has no switcher chip");
-            Check(!ViewTestSupport.Field<Control>(window, "headsetCard").IsVisible, "an unseen headset has no overview card");
+            Check(!VisualButton(window, "device-chip-" + DeviceConfigCatalog.G535.Id).IsVisible, "an unseen headset has no switcher chip");
+            Check(!fixture.HeadsetView.Card.IsVisible, "an unseen headset has no overview card");
             var diagnostics = ViewTestSupport.Field<DiagnosticsView>(window, "diagnosticsView");
-            Check(ViewTestSupport.Field<TextBlock>(diagnostics, "headsetDevice").Text.Length == 0, "an unseen headset has no diagnostics row");
-            Check(ViewTestSupport.Field<NativeMenuItem>(window, "headsetTrayItem") == null, "an unseen headset has no tray row");
+            Check(!DiagnosticsRows(diagnostics).Any(row => row.Contains(DeviceConfigCatalog.G535.DisplayName, StringComparison.Ordinal)),
+                "an unseen headset has no diagnostics row");
+            Check(!TrayItems(window).ContainsKey(DeviceConfigCatalog.G535.Id), "an unseen headset has no tray row");
 
-            ViewTestSupport.Field<DeviceAdmission>(window, "admission").Accept(HeadsetDefinition.Instance.Id);
+            fixture.Dialogs.Answers.Enqueue(true);
+            ViewTestSupport.Field<DeviceAdmission>(window, "admission").Detect(new DeviceCandidate(DeviceConfigCatalog.G535.Id,
+                DeviceConfigCatalog.G535.DisplayName, DeviceConfigCatalog.G535.Manufacturer));
+            Pump(() => CompanionSettings.Load(fixture.SettingsPath).AddedDevices.Contains(DeviceConfigCatalog.G535.Id));
             fixture.Headset.Script(90, true);
             fixture.Headset.Publish();
-            Pump(() => ViewTestSupport.Field<Control>(window, "headsetCard").IsVisible);
+            Pump(() => fixture.HeadsetView.Card.IsVisible);
             fixture.Headset.Disconnect();
-            Pump(() => AutomationProperties.GetName(VisualButton(window, "device-headset")).EndsWith(L.Get("Shell.DeviceOffline"), StringComparison.Ordinal));
-            Check(ViewTestSupport.Field<Control>(window, "headsetCard").IsVisible, "a seen headset keeps its card while offline");
+            Pump(() => AutomationProperties.GetName(VisualButton(window, "device-chip-" + DeviceConfigCatalog.G535.Id)).EndsWith(L.Get("Shell.DeviceOffline"), StringComparison.Ordinal));
+            Check(fixture.HeadsetView.Card.IsVisible, "a seen headset keeps its card while offline");
 
             Navigate(window, 1);
-            Button chip = VisualButton(window, "device-headset");
+            Button chip = VisualButton(window, "device-chip-" + DeviceConfigCatalog.G535.Id);
             Check(chip.IsVisible, "a seen device keeps its offline chip");
-            Check(AutomationProperties.GetName(chip) == L.Get("Shell.DeviceChoice", HeadsetDefinition.Instance.DisplayName, L.Get("Shell.DeviceOffline")),
+            Check(AutomationProperties.GetName(chip) == L.Get("Shell.DeviceChoice", DeviceConfigCatalog.G535.DisplayName, L.Get("Shell.DeviceOffline")),
                 "the offline chip announces its state");
             Click(chip);
-            Pump(() => ViewTestSupport.Field<Control>(window, "settingsHeadsetPanel").IsVisible);
+            Pump(() => fixture.HeadsetView.SettingsPanel.IsVisible);
             Check(ShowsText(window, L.Get("Shell.HeadsetNotConnected")), "the offline headset settings state is explicit");
-            Check(ViewTestSupport.Field<TextBlock>(diagnostics, "headsetDevice").Text.Contains(L.Get("Shell.DeviceOffline")),
+            Check(DiagnosticsRows(diagnostics).Any(row => row.Contains(L.Get("Shell.DeviceOffline"), StringComparison.Ordinal)),
                 "diagnostics lists the offline headset");
-            NativeMenuItem headsetRow = ViewTestSupport.Field<NativeMenuItem>(window, "headsetTrayItem");
-            Check(headsetRow != null && headsetRow.Header.Contains(HeadsetDefinition.Instance.DisplayName), "the tray gains a headset row once seen");
+            Check(TrayItems(window).TryGetValue(DeviceConfigCatalog.G535.Id, out NativeMenuItem headsetRow) &&
+                headsetRow.Header.Contains(DeviceConfigCatalog.G535.DisplayName, StringComparison.Ordinal), "the tray gains a headset row once seen");
         }
 
         private static void DeviceDecisions()
@@ -317,18 +321,18 @@ namespace DeviceCompanion
             try
             {
                 string path = Path.Combine(directory, "settings.json");
-                var settings = new CompanionSettings { AddedDevices = { If603Definition.Instance.Id }, DeclinedDevices = { HeadsetDefinition.Instance.Id } };
+                var settings = new CompanionSettings { AddedDevices = { DeviceConfigCatalog.If603.Id }, DeclinedDevices = { DeviceConfigCatalog.G535.Id } };
                 settings.Save(path);
                 CompanionSettings loaded = CompanionSettings.Load(path);
-                Check(loaded.AddedDevices.SequenceEqual(new[] { If603Definition.Instance.Id }), "added devices round trip");
-                Check(loaded.DeclinedDevices.SequenceEqual(new[] { HeadsetDefinition.Instance.Id }), "declined devices round trip");
+                Check(loaded.AddedDevices.SequenceEqual(new[] { DeviceConfigCatalog.If603.Id }), "added devices round trip");
+                Check(loaded.DeclinedDevices.SequenceEqual(new[] { DeviceConfigCatalog.G535.Id }), "declined devices round trip");
 
-                var duplicate = new CompanionSettings { AddedDevices = { If603Definition.Instance.Id, If603Definition.Instance.Id } };
+                var duplicate = new CompanionSettings { AddedDevices = { DeviceConfigCatalog.If603.Id, DeviceConfigCatalog.If603.Id } };
                 Check(Throws<InvalidDataException>(() => duplicate.Save(path)) != null, "duplicate ids are rejected");
                 var conflicting = new CompanionSettings
                 {
-                    AddedDevices = { If603Definition.Instance.Id },
-                    DeclinedDevices = { If603Definition.Instance.Id }
+                    AddedDevices = { DeviceConfigCatalog.If603.Id },
+                    DeclinedDevices = { DeviceConfigCatalog.If603.Id }
                 };
                 Check(Throws<InvalidDataException>(() => conflicting.Save(path)) != null, "an id cannot be both added and declined");
 
@@ -341,7 +345,7 @@ namespace DeviceCompanion
                 Dispatcher.UIThread.RunJobs();
                 var saved = CompanionSettings.Load(fixture.SettingsPath);
                 Check(saved.AddedDevices.Contains(definition.Id), "saving profile mappings keeps added devices");
-                Check(saved.DeclinedDevices.Contains(HeadsetDefinition.Instance.Id), "saving profile mappings keeps declined devices");
+                Check(saved.DeclinedDevices.Contains(DeviceConfigCatalog.G535.Id), "saving profile mappings keeps declined devices");
 #endif
             }
             finally { Directory.Delete(directory, true); }
@@ -353,26 +357,26 @@ namespace DeviceCompanion
             {
                 accept.Dialogs.Answers.Enqueue(true);
                 Pump(() => ShowsText(accept.Window, "IF-603"));
-                DeviceCandidate candidate = new DeviceCandidate(HeadsetDefinition.Instance.Id, HeadsetDefinition.Instance.DisplayName, HeadsetDefinition.Instance.Manufacturer);
+                DeviceCandidate candidate = new DeviceCandidate(DeviceConfigCatalog.G535.Id, DeviceConfigCatalog.G535.DisplayName, DeviceConfigCatalog.G535.Manufacturer);
                 accept.Admission.Detect(candidate);
                 Pump(() => accept.Dialogs.Confirms.Count == 1);
                 var confirm = accept.Dialogs.Confirms[0];
                 Check(confirm.Title == L.Get("Shell.AddDeviceTitle"), "the add dialog has its own title");
                 Check(confirm.Body == L.Get("Shell.AddDeviceBody", candidate.DisplayName), "the add dialog names the device");
                 Check(confirm.Accept == L.Get("Shell.AddDevice") && confirm.Cancel == L.Get("Shell.NotNow"), "the add dialog offers add and not-now");
-                Pump(() => CompanionSettings.Load(accept.SettingsPath).AddedDevices.Contains(HeadsetDefinition.Instance.Id));
-                Check(!CompanionSettings.Load(accept.SettingsPath).DeclinedDevices.Contains(HeadsetDefinition.Instance.Id), "accepting clears any decline");
+                Pump(() => CompanionSettings.Load(accept.SettingsPath).AddedDevices.Contains(DeviceConfigCatalog.G535.Id));
+                Check(!CompanionSettings.Load(accept.SettingsPath).DeclinedDevices.Contains(DeviceConfigCatalog.G535.Id), "accepting clears any decline");
                 Pump(() => accept.Headset.Reads > 0);
             }
             using (var decline = new ShellFixture(addHeadset: false))
             {
                 decline.Dialogs.Answers.Enqueue(false);
                 Pump(() => ShowsText(decline.Window, "IF-603"));
-                decline.Admission.Detect(new DeviceCandidate(HeadsetDefinition.Instance.Id, HeadsetDefinition.Instance.DisplayName, HeadsetDefinition.Instance.Manufacturer));
+                decline.Admission.Detect(new DeviceCandidate(DeviceConfigCatalog.G535.Id, DeviceConfigCatalog.G535.DisplayName, DeviceConfigCatalog.G535.Manufacturer));
                 Pump(() => decline.Dialogs.Confirms.Count == 1);
-                Pump(() => CompanionSettings.Load(decline.SettingsPath).DeclinedDevices.Contains(HeadsetDefinition.Instance.Id));
+                Pump(() => CompanionSettings.Load(decline.SettingsPath).DeclinedDevices.Contains(DeviceConfigCatalog.G535.Id));
                 Check(decline.Headset.Reads == 0, "a declined device is never read");
-                Check(!ViewTestSupport.Field<Control>(decline.Window, "headsetCard").IsVisible, "a declined device stays unseen");
+                Check(!decline.HeadsetView.Card.IsVisible, "a declined device stays unseen");
 
                 Navigate(decline.Window, 1);
                 var rows = ViewTestSupport.Field<StackPanel>(decline.Window, "deviceAccessRows");
@@ -380,8 +384,8 @@ namespace DeviceCompanion
                 Check(ShowsText(decline.Window, L.Get("Shell.DeviceAccess")), "the device access card explains the decline");
                 Button add = rows.Children.OfType<Grid>().SelectMany(grid => grid.Children).OfType<Button>().Single();
                 Click(add);
-                Pump(() => CompanionSettings.Load(decline.SettingsPath).AddedDevices.Contains(HeadsetDefinition.Instance.Id));
-                Check(!CompanionSettings.Load(decline.SettingsPath).DeclinedDevices.Contains(HeadsetDefinition.Instance.Id), "the manual add clears the decline");
+                Pump(() => CompanionSettings.Load(decline.SettingsPath).AddedDevices.Contains(DeviceConfigCatalog.G535.Id));
+                Check(!CompanionSettings.Load(decline.SettingsPath).DeclinedDevices.Contains(DeviceConfigCatalog.G535.Id), "the manual add clears the decline");
                 Pump(() => decline.Headset.Reads > 0);
             }
         }
@@ -389,16 +393,22 @@ namespace DeviceCompanion
         private static void TrayStatus()
         {
             string app = AppIdentity.Name;
-            string mouseLine = L.Get("Shell.TrayDeviceBattery", If603Definition.Instance.DisplayName, L.Get("Shell.Percent", 89));
-            string headsetLine = L.Get("Shell.TrayDeviceCharging", HeadsetDefinition.Instance.DisplayName, L.Get("Shell.Percent", 90));
-            Check(MainWindow.TrayStatusText(app, mouseLine, headsetLine) == L.Get("Shell.TrayStatus", app, mouseLine + " | " + headsetLine),
+            string mouseLine = L.Get("Shell.TrayDeviceBattery", DeviceConfigCatalog.If603.DisplayName, L.Get("Shell.Percent", 89));
+            string headsetLine = L.Get("Shell.TrayDeviceCharging", DeviceConfigCatalog.G535.DisplayName, L.Get("Shell.Percent", 90));
+            Check(MainWindow.TrayStatusText(app, new[] { mouseLine, headsetLine }) == L.Get("Shell.TrayStatus", app, mouseLine + " | " + headsetLine),
                 "both device lines join into one tooltip");
-            string offline = L.Get("Shell.TrayDeviceOffline", If603Definition.Instance.DisplayName);
-            Check(MainWindow.TrayStatusText(app, offline, headsetLine) == L.Get("Shell.TrayStatus", app, offline + " | " + headsetLine),
+            string offline = L.Get("Shell.TrayDeviceOffline", DeviceConfigCatalog.If603.DisplayName);
+            Check(MainWindow.TrayStatusText(app, new[] { offline, headsetLine }) == L.Get("Shell.TrayStatus", app, offline + " | " + headsetLine),
                 "an offline device keeps its explicit line");
-            Check(MainWindow.TrayStatusText(app, "", headsetLine) == L.Get("Shell.TrayStatus", app, headsetLine), "an unseen device contributes no line");
-            Check(MainWindow.TrayStatusText(app, "", "") == L.Get("Shell.TrayConnecting", app), "no seen device reports connecting");
+            Check(MainWindow.TrayStatusText(app, new[] { "", headsetLine }) == L.Get("Shell.TrayStatus", app, headsetLine), "an unseen device contributes no line");
+            Check(MainWindow.TrayStatusText(app, Array.Empty<string>()) == L.Get("Shell.TrayConnecting", app), "no seen device reports connecting");
         }
+
+        private static IEnumerable<string> DiagnosticsRows(DiagnosticsView view) =>
+            ViewTestSupport.Field<StackPanel>(view, "deviceRows").Children.OfType<TextBlock>().Select(block => block.Text);
+
+        private static Dictionary<string, NativeMenuItem> TrayItems(MainWindow window) =>
+            ViewTestSupport.Field<Dictionary<string, NativeMenuItem>>(window, "trayDeviceItems");
 
         private static T Throws<T>(Action action) where T : Exception
         {
@@ -414,7 +424,7 @@ namespace DeviceCompanion
             internal DateTime Now() => Value;
             internal void Advance(int seconds) { Value = Value.AddSeconds(seconds); }
             internal BatteryReading Reading(int percent, bool charging) =>
-                new BatteryReading { ModelId = If603Definition.Instance.Id, Percent = percent, Charging = charging, IsNotification = false, ObservedAt = Value };
+                new BatteryReading { ModelId = DeviceConfigCatalog.If603.Id, Percent = percent, Charging = charging, IsNotification = false, ObservedAt = Value };
         }
 
         private sealed class ManualClock : IDisposable
@@ -433,6 +443,9 @@ namespace DeviceCompanion
             public override string Id => "device-ui-mouse";
             public override string DisplayName => "IF-603";
             public override string Manufacturer => "Tests";
+        public override PeripheralCategory Category => PeripheralCategory.Pointer;
+        public override bool IsPlugin => false;
+        public override bool UseCategoryGlyph => false;
             public override PeripheralCapabilities Capabilities => PeripheralCapabilities.Battery | PeripheralCapabilities.Dpi |
                 PeripheralCapabilities.Polling | PeripheralCapabilities.Settings | PeripheralCapabilities.InputTester;
             public override PeripheralSettings Settings { get; } = new(100, 8000, 100, 6, 125, 250, 500, 1000);
@@ -574,7 +587,7 @@ namespace DeviceCompanion
             // Only an admitted device is read; the accept event is the wake-up.
             private void TryRead()
             {
-                if (admission == null || !admission.IsAccepted(HeadsetDefinition.Instance.Id)) return;
+                if (admission == null || !admission.IsAccepted(DeviceConfigCatalog.G535.Id)) return;
                 Reads++;
                 if (connected) Publish();
             }
@@ -588,10 +601,10 @@ namespace DeviceCompanion
 
             internal void Publish()
             {
-                Connection?.Invoke(new HeadsetConnection { ModelId = HeadsetDefinition.Instance.Id, Connected = true, ObservedAt = DateTime.UtcNow });
+                Connection?.Invoke(new HeadsetConnection { ModelId = DeviceConfigCatalog.G535.Id, Connected = true, ObservedAt = DateTime.UtcNow });
                 Reading?.Invoke(new HeadsetReading
                 {
-                    ModelId = HeadsetDefinition.Instance.Id, Percent = percent, Charging = charging,
+                    ModelId = DeviceConfigCatalog.G535.Id, Percent = percent, Charging = charging,
                     Millivolts = 4069, ObservedAt = DateTime.UtcNow
                 });
             }
@@ -600,7 +613,7 @@ namespace DeviceCompanion
             {
                 connected = false;
                 percent = -1;
-                Connection?.Invoke(new HeadsetConnection { ModelId = HeadsetDefinition.Instance.Id, Connected = false, ObservedAt = DateTime.UtcNow });
+                Connection?.Invoke(new HeadsetConnection { ModelId = DeviceConfigCatalog.G535.Id, Connected = false, ObservedAt = DateTime.UtcNow });
             }
         }
 
@@ -646,6 +659,8 @@ namespace DeviceCompanion
             internal readonly MainWindow Window;
             internal readonly string SettingsPath;
             internal DeviceAdmission Admission => ViewTestSupport.Field<DeviceAdmission>(Window, "admission");
+            internal PeripheralView MouseView => Window.Views.Single(view => view.Profile.Id == Model.Id);
+            internal PeripheralView HeadsetView => Window.Views.Single(view => view.Profile.Id == DeviceConfigCatalog.G535.Id);
 
             internal ShellFixture(bool addMouse = true, bool addHeadset = false, bool connectHeadset = false,
                 int headsetPercent = 90, bool headsetCharging = true, bool declineHeadset = false)
@@ -654,15 +669,15 @@ namespace DeviceCompanion
                 SettingsPath = System.IO.Path.Combine(root, "settings.json");
                 var settings = new CompanionSettings { LiveUpdates = true };
                 if (addMouse) settings.AddedDevices.Add(Model.Id);
-                if (addHeadset) settings.AddedDevices.Add(HeadsetDefinition.Instance.Id);
-                if (declineHeadset) settings.DeclinedDevices.Add(HeadsetDefinition.Instance.Id);
+                if (addHeadset) settings.AddedDevices.Add(DeviceConfigCatalog.G535.Id);
+                if (declineHeadset) settings.DeclinedDevices.Add(DeviceConfigCatalog.G535.Id);
                 settings.Save(SettingsPath);
                 MouseBackend.Pending.Enqueue(new TestDriver(Model));
                 monitor = new PointerMonitor(new PeripheralRegistry(MouseBackend, Model));
                 if (connectHeadset) Headset.Script(headsetPercent, headsetCharging);
-                Window = new MainWindow(settings, false, monitor, new BatteryHistoryStore(root),
+                Window = new MainWindow(settings, false, TestHosts.Create(Model, monitor, Headset), new BatteryHistoryStore(root),
                     new InputTester(new SilentSource(), () => 0), null, false,
-                    () => { stopped = true; Window.Close(); }, SettingsPath, new StartupBoundary(), Dialogs, null, Headset);
+                    () => { stopped = true; Window.Close(); }, SettingsPath, new StartupBoundary(), Dialogs);
                 Window.Show();
             }
 

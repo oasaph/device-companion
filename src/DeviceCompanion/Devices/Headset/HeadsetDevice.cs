@@ -34,11 +34,13 @@ namespace DeviceCompanion
         private const byte Charging = 0x03;
         private const byte Discharging = 0x01;
         private readonly IHidReportTransport transport;
+        private readonly HeadsetDefinition definition;
         private readonly byte[] query;
 
-        internal HeadsetDevice(IHidReportTransport transport)
+        internal HeadsetDevice(IHidReportTransport transport, HeadsetDefinition definition)
         {
             this.transport = transport ?? throw new ArgumentNullException(nameof(transport));
+            this.definition = definition ?? throw new ArgumentNullException(nameof(definition));
             query = new byte[transport.Endpoint.OutputPayloadBytes];
             // HID++ 1.0 register 0x05, parameter 0x0d: charge level.
             query[0] = 0xff;
@@ -64,7 +66,7 @@ namespace DeviceCompanion
                 if (!TryReadBattery(reply, out int millivolts, out bool charging)) continue;
                 return new HeadsetReading
                 {
-                    ModelId = HeadsetDefinition.Instance.Id,
+                    ModelId = definition.Id,
                     Percent = HeadsetBatteryCurve.Percent(millivolts),
                     Charging = charging,
                     Millivolts = millivolts,
@@ -77,14 +79,14 @@ namespace DeviceCompanion
         // it back. They are write-only: no query exposes the current value.
         internal void SetMicPassthrough(int percent)
         {
-            if (percent < HeadsetSettings.MicPassthroughMinimum || percent > HeadsetSettings.MicPassthroughMaximum)
+            if (percent < definition.Audio.MicPassthroughMinimum || percent > definition.Audio.MicPassthroughMaximum)
                 throw new ArgumentOutOfRangeException(nameof(percent));
             ApplySetting(0x04, 0x1d, (byte)percent);
         }
 
         internal void SetAutoOff(int minutes)
         {
-            if (!HeadsetSettings.IsAutoOff(minutes)) throw new ArgumentOutOfRangeException(nameof(minutes));
+            if (!definition.Audio.IsAutoOff(minutes)) throw new ArgumentOutOfRangeException(nameof(minutes));
             ApplySetting(0x05, 0x2d, (byte)minutes);
         }
 

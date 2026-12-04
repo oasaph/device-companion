@@ -25,19 +25,19 @@ namespace DeviceCompanion
         {
             string root = Path.Combine(Path.GetTempPath(), "device-companion-window-" + Guid.NewGuid().ToString("N"));
             var backend = new EmptyBackend();
-            var monitor = new PointerMonitor(new PeripheralRegistry(backend, If603Definition.Instance));
+            var monitor = new PointerMonitor(new PeripheralRegistry(backend, DeviceConfigCatalog.If603));
             var source = new Source();
             var tester = new InputTester(source, () => 0);
             var mapping = new Mapping();
             var settings = new CompanionSettings { Enabled = true, LiveUpdates = true };
-            settings.AddedDevices.Add(If603Definition.Instance.Id);
+            settings.AddedDevices.Add(DeviceConfigCatalog.If603.Id);
             settings.Profiles.Add(new AppProfile { Executable = "preserve.exe", SideBack = MouseAction.Copy });
             MainWindow window = null;
             bool stopped = false;
             try
             {
                 var history = new BatteryHistoryStore(root);
-                window = new MainWindow(settings, true, monitor, history, tester,
+                window = new MainWindow(settings, true, TestHosts.Create(DeviceConfigCatalog.If603, monitor), history, tester,
 #if DEVICE_WINDOWS
                     mapping,
 #else

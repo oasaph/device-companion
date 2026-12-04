@@ -13,11 +13,12 @@ namespace DeviceCompanion
         private readonly object gate = new object();
         private string devicePath;
         private readonly PointerTransport transport;
+        private readonly PeripheralDefinition model;
         private readonly IHidReportTransport hid;
         private readonly Func<PointerSnapshot, string> saveBackup;
         private readonly Func<long> monotonicMilliseconds;
         private IDiagnosticSink diagnostics;
-        public PeripheralDefinition Model => If603Definition.Instance;
+        public PeripheralDefinition Model => model;
         DeviceConnectionState IPeripheralDriver.Connection => Connection;
         BatteryState IPeripheralDriver.Battery => Battery;
         StageNotificationOrder IPeripheralDriver.Notifications => Notifications;
@@ -95,7 +96,7 @@ namespace DeviceCompanion
             return true;
         }
 
-        public MouseDevice() : this(PeripheralRegistry.Default.Discover(If603Definition.Instance)) { }
+        public MouseDevice() : this(PeripheralRegistry.Default.Discover(DeviceConfigCatalog.If603)) { }
 
         private MouseDevice(PeripheralCandidate candidate) : this(candidate, PeripheralRegistry.Default.OpenTransport(candidate)) { }
 
@@ -104,7 +105,8 @@ namespace DeviceCompanion
         {
             try
             {
-                if (!ReferenceEquals(candidate.Model, Model) || !Model.TryMatch(reportTransport.Endpoint, out _) ||
+                model = candidate.Model;
+                if (!model.TryMatch(reportTransport.Endpoint, out _) ||
                     candidate.Endpoint != reportTransport.Endpoint)
                     throw new InvalidOperationException(L.Get("Device.UnknownSnapshotModel"));
                 devicePath = candidate.Endpoint.NativePath;
