@@ -198,8 +198,6 @@
   "Shell.HeadsetApplyFailed": "Não aplicado: {0}",
   "Shell.HeadsetDisconnected": "Conecte o headset para alterar estas configurações.",
   "Shell.MicPassthroughNote": "A passagem só é audível enquanto um aplicativo estiver usando o microfone.",
-  "Shell.DeviceTypeMouse": "Mouse",
-  "Shell.DeviceTypeHeadset": "Headset",
   "Shell.DeviceOnline": "Conectado",
   "Shell.DeviceOffline": "Não conectado",
   "Shell.DeviceChoice": "{0}, {1}",
@@ -240,5 +238,6 @@
   "Shell.NoPlugins": "Nenhum arquivo descritor instalado.",
   "Shell.DescriptorFile": "Arquivo descritor: {0}",
   "Shell.DescriptorReadOnlyNote": "Descritor somente leitura: apenas bateria e carregamento. Sem gravação de configurações e sem observação de entrada.",
-  "Shell.DevicesFolderError": "Não foi possível abrir a pasta de dispositivos"
+  "Shell.DevicesFolderError": "Não foi possível abrir a pasta de dispositivos",
+  "Shell.PluginBuiltIn": "Perfil embutido · verificado em hardware"
 }

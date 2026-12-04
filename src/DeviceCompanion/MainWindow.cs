@@ -197,6 +197,9 @@ namespace DeviceCompanion
         internal StackPanel DeviceCards => deviceCards;
         internal StackPanel SettingsPanels => settingsPanels;
         internal WrapPanel DeviceSwitcher => deviceSwitcher;
+        // Read-only summary for headless tray assertions.
+        internal (int Stage, int? FirstPercent, int? SecondPercent)? TraySummary =>
+            trayState.HasValue ? (trayState.Value.Stage, trayState.Value.First?.Percent, trayState.Value.Second?.Percent) : null;
 
         private PeripheralHost CreateDefaultHost()
         {

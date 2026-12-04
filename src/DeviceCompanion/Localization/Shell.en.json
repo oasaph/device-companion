@@ -198,8 +198,6 @@
   "Shell.HeadsetApplyFailed": "Not applied: {0}",
   "Shell.HeadsetDisconnected": "Connect the headset to change these settings.",
   "Shell.MicPassthroughNote": "Sidetone is only audible while an application is using the microphone.",
-  "Shell.DeviceTypeMouse": "Mouse",
-  "Shell.DeviceTypeHeadset": "Headset",
   "Shell.DeviceOnline": "Connected",
   "Shell.DeviceOffline": "Not connected",
   "Shell.DeviceChoice": "{0}, {1}",
@@ -240,5 +238,6 @@
   "Shell.NoPlugins": "No descriptor files installed.",
   "Shell.DescriptorFile": "Descriptor file: {0}",
   "Shell.DescriptorReadOnlyNote": "Read-only descriptor: battery and charging only. No settings writes and no input observation.",
-  "Shell.DevicesFolderError": "Could not open the devices folder"
+  "Shell.DevicesFolderError": "Could not open the devices folder",
+  "Shell.PluginBuiltIn": "Built-in profile · verified on hardware"
 }

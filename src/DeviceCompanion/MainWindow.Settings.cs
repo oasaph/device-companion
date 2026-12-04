@@ -37,6 +37,13 @@ namespace DeviceCompanion
         private Control DeviceSupportCard()
         {
             var rows = new StackPanel { Spacing = 8 };
+            foreach (PeripheralView builtIn in views.Where(view => !view.Profile.IsPlugin))
+            {
+                var row = new StackPanel { Spacing = 2 };
+                row.Children.Add(Ui.Text(builtIn.Profile.DisplayName, 14));
+                row.Children.Add(Ui.Text(PeripheralView.CategoryLabel(builtIn.Profile.Category) + " · " + L.Get("Shell.PluginBuiltIn"), 12, Ui.Muted));
+                rows.Children.Add(row);
+            }
             var plugins = views.Where(view => view.Profile.IsPlugin).ToList();
             if (plugins.Count == 0) rows.Children.Add(Ui.Text(L.Get("Shell.NoPlugins"), 13, Ui.Muted));
             foreach (PeripheralView view in plugins)

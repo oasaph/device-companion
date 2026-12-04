@@ -14,6 +14,7 @@ internal static class Verify
             if (DesktopPlatformTests.TryRunChild(args, out int childExit)) return childExit;
             if (DesktopLifecycleTests.TryRunChild(args, out childExit)) return childExit;
             if (TrayStripRenderer.TryRun(args, out int stripExit)) return stripExit;
+            if (DeviceConfigValidation.TryRun(args, out int configExit)) return configExit;
             string resultsDirectory = ParseArguments(args);
             L.Configure("system");
             TestCases.Run("protocol", ProtocolChecks);
@@ -38,6 +39,8 @@ internal static class Verify
             TestCases.Suite("window", WindowLifecycleTests.Run);
             TestCases.Suite("shell-behavior", ShellBehaviorTests.Run);
             TestCases.Suite("device-ui", DeviceUiTests.Run);
+            TestCases.Suite("device-config", ConfigTests.Run);
+            TestCases.Suite("device-plugins", PluginProtocolTests.Run);
             TestCases.Suite("application-behavior", ApplicationBehaviorTests.Run);
             TestCases.Suite("desktop-lifecycle", DesktopLifecycleTests.Run);
             TestCases.Suite("history-view", BatteryHistoryViewTests.Run);

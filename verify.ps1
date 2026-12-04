@@ -1,7 +1,17 @@
-param([switch]$LiveRead, [switch]$HardwareRoundtrip, [ValidateSet('Debug', 'Release')][string]$Configuration = 'Release', [switch]$NoBuild, [switch]$Coverage, [string]$ResultsDirectory)
+﻿param([switch]$LiveRead, [switch]$HardwareRoundtrip, [ValidateSet('Debug', 'Release')][string]$Configuration = 'Release', [switch]$NoBuild, [switch]$Coverage, [switch]$ValidateConfigs, [string]$ResultsDirectory)
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'tools\build\sdk.ps1')
 $dotnet = Get-CompanionDotNet
+if ($ValidateConfigs) {
+    Push-Location $PSScriptRoot
+    try {
+        & $dotnet build tests/DeviceCompanionVerify/DeviceCompanionVerify.csproj -p:DevicePlatform=Windows --configuration $Configuration --nologo
+        if ($LASTEXITCODE -ne 0) { throw "Device config validation build failed ($LASTEXITCODE)." }
+    } finally { Pop-Location }
+    $verifier = Join-Path $PSScriptRoot "artifacts\bin\Windows\DeviceCompanionVerify\$Configuration\net10.0-windows\win-x64\DeviceCompanionVerify.exe"
+    & $verifier --validate-device-configs (Join-Path $PSScriptRoot 'devices')
+    exit $LASTEXITCODE
+}
 if ($Coverage -and ($LiveRead -or $HardwareRoundtrip)) { throw 'Coverage runs are nonhardware only.' }
 if (!$ResultsDirectory) { $ResultsDirectory = Join-Path $PSScriptRoot 'artifacts/test-results/Windows' }
 $ResultsDirectory = [IO.Path]::GetFullPath($ResultsDirectory)

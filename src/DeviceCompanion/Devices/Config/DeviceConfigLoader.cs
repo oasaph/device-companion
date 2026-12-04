@@ -53,7 +53,7 @@ namespace DeviceCompanion
                 // User files must never smuggle in a built-in-only field.
                 string[] allowed = allowBuiltIn
                     ? new[] { "schemaVersion", "id", "displayName", "manufacturer", "category", "protocol", "capabilities", "matches", "inputMatches", "pointer", "audio", "battery" }
-                    : new[] { "schemaVersion", "id", "displayName", "manufacturer", "category", "protocol", "matches", "battery" };
+                    : new[] { "schemaVersion", "id", "displayName", "manufacturer", "category", "protocol", "capabilities", "matches", "inputMatches", "pointer", "audio", "battery" };
                 fields.RequireOnly(allowed);
                 if (!allowBuiltIn)
                 {

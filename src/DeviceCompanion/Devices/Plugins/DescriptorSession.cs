@@ -79,7 +79,19 @@ namespace DeviceCompanion
         }
 
         public void AttachDiagnostics(IDiagnosticSink sink) => diagnostics = sink;
-        public void SetAdmission(DeviceAdmission admission) => this.admission = admission;
+
+        public void SetAdmission(DeviceAdmission admission)
+        {
+            this.admission = admission;
+            if (admission != null) admission.Changed += Wake;
+        }
+
+        // An explicit accept retries now instead of waiting out the retry delay.
+        private void Wake()
+        {
+            nextPollAt = 0;
+            lock (gate) Monitor.PulseAll(gate);
+        }
 
         public Task RefreshAsync()
         {
@@ -206,7 +218,7 @@ namespace DeviceCompanion
                     if (failureLogged)
                     {
                         failureLogged = false;
-                        Log(DiagnosticLevel.Info, "plugin", "recovered", "model=" + definition.PersistedId + " elapsed=" + (Now - started),
+                        Log(DiagnosticLevel.Info, "plugin", "plugin-recovered", "model=" + definition.PersistedId + " elapsed=" + (Now - started),
                             L.Get("Views.Diagnostics.PluginRecovered", definition.DisplayName));
                     }
                     return true;
