@@ -42,7 +42,8 @@ jobs:
         shell: pwsh
         run: |
           $version = $env:INPUT_VERSION
-          if (-not $version) { $version = $env:TAG -replace '^v', '' }
+          if ($version) { $version = $version -replace '^v', '' }
+          else { $version = $env:TAG -replace '^v', '' }
           if ($version -notmatch '^\d+\.\d+\.\d+$') { throw "Version '$version' is not major.minor.build." }
           "RELEASE_VERSION=$version" >> $env:GITHUB_ENV
       - name: Download the released installer
