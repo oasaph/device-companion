@@ -41,6 +41,7 @@ internal static class Verify
             TestCases.Suite("device-ui", DeviceUiTests.Run);
             TestCases.Suite("device-config", ConfigTests.Run);
             TestCases.Suite("device-plugins", PluginProtocolTests.Run);
+            TestCases.Suite("issues", IssueFormTests.Run);
             TestCases.Suite("application-behavior", ApplicationBehaviorTests.Run);
             TestCases.Suite("desktop-lifecycle", DesktopLifecycleTests.Run);
             TestCases.Suite("history-view", BatteryHistoryViewTests.Run);

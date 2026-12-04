@@ -14,6 +14,7 @@ using Avalonia.Interactivity;
 using Avalonia.LogicalTree;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
+using System.Text.Json;
 
 namespace DeviceCompanion
 {
@@ -33,6 +34,10 @@ namespace DeviceCompanion
             TestCases.Run("settings.device-decisions", DeviceDecisions);
             TestCases.Run("shell.add-device-dialog", AddDeviceDialog);
             TestCases.Run("shell.tray-status", TrayStatus);
+            TestCases.Run("shell.generic-profiles", GenericProfiles);
+            TestCases.Run("history.descriptor-battery", DescriptorBattery);
+            TestCases.Run("shell.device-support-card", DeviceSupportCard);
+            TestCases.Run("shell.support-report-devices", SupportReportDevices);
         }
 
         private static void Check(bool value, string message)
@@ -68,6 +73,8 @@ namespace DeviceCompanion
         private static bool HasText(Control root, string value) => Controls<TextBlock>(root).Any(block => block.Text == value);
         private static bool ShowsText(Control root, string value) =>
             Controls<TextBlock>(root).Any(block => block.Text == value && block.IsEffectivelyVisible);
+        private static bool ShowsPart(Control root, string value) =>
+            Controls<TextBlock>(root).Any(block => block.Text != null && block.Text.Contains(value, StringComparison.Ordinal) && block.IsEffectivelyVisible);
 
         private static void Click(Button button)
         {
@@ -390,6 +397,109 @@ namespace DeviceCompanion
             }
         }
 
+        private static Button NamedButton(Control root, string name) =>
+            Visuals<Button>(root).FirstOrDefault(button => AutomationProperties.GetName(button) == name);
+
+        private static void GenericProfiles()
+        {
+            DescriptorFixtureSession descriptor = TestHosts.Descriptor("acme.keyboard", "Acme Keyboard", "keyboard");
+            using var fixture = new ShellFixture(addHeadset: true, connectHeadset: true, descriptor: descriptor);
+            var window = fixture.Window;
+            Pump(() => ShowsText(window, "IF-603") && ShowsText(window, descriptor.Profile.DisplayName));
+            descriptor.Publish(80, false);
+            Pump(() => fixture.DescriptorView.Card.IsVisible);
+            Check(window.Views.Count == 3, "three profiles render one view each");
+
+            Navigate(window, 1);
+            foreach (PeripheralView view in window.Views)
+                Check(VisualButton(window, "device-chip-" + view.Profile.Id).IsVisible, "every seen profile owns a chip: " + view.Profile.Id);
+            Check(ShowsText(window, L.Get("Shell.CategoryKeyboard")), "the descriptor card states its category");
+
+            Click(VisualButton(window, "device-chip-" + descriptor.Profile.Id));
+            Pump(() => fixture.DescriptorView.SettingsPanel.IsVisible);
+            Check(!fixture.MouseView.SettingsPanel.IsVisible && !fixture.HeadsetView.SettingsPanel.IsVisible,
+                "selecting a descriptor hides the other settings panels");
+            var history = ViewTestSupport.Field<BatteryHistoryView>(window, "historyView");
+            Check(ViewTestSupport.Field<string>(history, "modelId") == descriptor.Profile.Id, "history follows the selected session");
+            Check(DiagnosticsRows(ViewTestSupport.Field<DiagnosticsView>(window, "diagnosticsView"))
+                .Any(row => row.Contains("Acme Keyboard", StringComparison.Ordinal)), "diagnostics lists every seen session");
+            InputTester tester = ViewTestSupport.Field<InputTester>(window, "tester");
+            Check(String.IsNullOrEmpty(ViewTestSupport.Field<string>(tester, "physicalId")),
+                "selecting a non-pointer session unbinds the input tester");
+
+            Check(fixture.History.Snapshot().Samples.Any(sample =>
+                sample.ModelId == descriptor.Profile.Id && sample.Percent == 80), "descriptor readings enter battery history");
+
+            var tray = TrayItems(window);
+            Check(tray.Count == 3 && tray.ContainsKey(descriptor.Profile.Id), "one tray row per seen session");
+            Check(tray[descriptor.Profile.Id].Header.Contains("Acme Keyboard", StringComparison.Ordinal), "the tray row names the descriptor");
+            var summary = window.TraySummary;
+            Check(summary.HasValue && summary.Value.FirstPercent == 89 && summary.Value.SecondPercent == 90,
+                "the gauge takes the first two battery sessions in profile order");
+            Check(summary.Value.Stage == 1, "the stage badge follows the first seen pointer when a descriptor is selected");
+        }
+
+        private static void DescriptorBattery()
+        {
+            DescriptorFixtureSession descriptor = TestHosts.Descriptor("acme.health", "Acme Health", "other");
+            using var fixture = new ShellFixture(addHeadset: false, descriptor: descriptor);
+            var window = fixture.Window;
+            Pump(() => ShowsText(window, "IF-603"));
+            descriptor.Publish(10, false);
+            Pump(() => fixture.DescriptorView.Card.IsVisible && fixture.History.Snapshot().Samples.Any(sample =>
+                sample.ModelId == descriptor.Profile.Id && sample.Percent == 10));
+            var lowNotified = ViewTestSupport.Field<HashSet<string>>(window, "lowNotified");
+            Pump(() => lowNotified.Contains(descriptor.Profile.Id));
+            descriptor.Publish(90, true);
+            Pump(() => !lowNotified.Contains(descriptor.Profile.Id));
+            Check(fixture.History.Snapshot().Samples.Count(sample => sample.ModelId == descriptor.Profile.Id) >= 2,
+                "descriptor history keeps each observation");
+            descriptor.Disconnect();
+            Check(fixture.DescriptorView.Card.IsVisible, "a seen descriptor keeps its card while offline");
+        }
+
+        private static void DeviceSupportCard()
+        {
+            DescriptorFixtureSession descriptor = TestHosts.Descriptor("acme.support", "Acme Support", "controller");
+            var issues = new[] { new PluginIssue("bad.json", "invalid-json"), new PluginIssue("big.json", "file-too-large") };
+            using var fixture = new ShellFixture(addHeadset: false, descriptor: descriptor, issues: issues);
+            var window = fixture.Window;
+            Pump(() => ShowsText(window, "IF-603"));
+            descriptor.Publish(70, false);
+            Navigate(window, 1);
+            Check(ShowsText(window, L.Get("Shell.DeviceSupport")), "the Device support card is always visible");
+            Check(ShowsText(window, fixture.MouseView.Profile.DisplayName) && ShowsText(window, fixture.HeadsetView.Profile.DisplayName),
+                "built-in profiles are listed");
+            Check(ShowsText(window, "Acme Support") && ShowsText(window, L.Get("Shell.PluginReadOnly")), "accepted descriptors are listed");
+            Check(ShowsPart(window, "bad.json") && ShowsPart(window, L.Get("Shell.PluginInvalid")), "a rejected file keeps its name and reason");
+            Check(ShowsPart(window, "big.json") && ShowsPart(window, L.Get("Shell.PluginErrorTooLarge")), "oversized descriptors state the limit");
+            Check(NamedButton(window, L.Get("Shell.OpenDevicesFolder")) != null, "the devices folder action is available");
+        }
+
+        private static void SupportReportDevices()
+        {
+            DescriptorFixtureSession descriptor = TestHosts.Descriptor("acme.report", "Acme Report", "keyboard");
+            using var fixture = new ShellFixture(addHeadset: true, connectHeadset: true, descriptor: descriptor);
+            var window = fixture.Window;
+            Pump(() => ShowsText(window, "IF-603"));
+            descriptor.Publish(66, false);
+            Pump(() => fixture.DescriptorView.Card.IsVisible);
+            var method = typeof(MainWindow).GetMethod("CreateSupportJson", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+            string json = (string)method.Invoke(window, null);
+            using JsonDocument document = JsonDocument.Parse(json);
+            JsonElement root = document.RootElement;
+            string[] ids = root.GetProperty("Devices").EnumerateArray().Select(device => device.GetProperty("Id").GetString()).ToArray();
+            Check(ids.Contains(fixture.Model.Id) && ids.Contains(DeviceConfigCatalog.G535.Id) && ids.Contains(descriptor.Profile.Id),
+                "the support report lists every seen device");
+            Check(root.GetProperty("Devices").EnumerateArray().Any(device =>
+                device.GetProperty("Id").GetString() == descriptor.Profile.Id &&
+                device.GetProperty("Category").GetString() == "Keyboard" &&
+                device.GetProperty("BatteryPercent").GetInt32() == 66), "descriptor rows carry category and battery");
+            Check(root.GetProperty("Exclusions").GetString().Contains("Descriptor", StringComparison.Ordinal),
+                "the exclusions text covers descriptor contents");
+            Check(!json.Contains("00A1010000000000", StringComparison.Ordinal), "raw descriptor queries never reach the report");
+        }
+
         private static void TrayStatus()
         {
             string app = AppIdentity.Name;
@@ -658,12 +768,16 @@ namespace DeviceCompanion
             internal readonly DialogLog Dialogs = new DialogLog();
             internal readonly MainWindow Window;
             internal readonly string SettingsPath;
+            internal readonly BatteryHistoryStore History;
+            internal readonly DescriptorFixtureSession Descriptor;
+            internal readonly IReadOnlyList<PluginIssue> Issues;
             internal DeviceAdmission Admission => ViewTestSupport.Field<DeviceAdmission>(Window, "admission");
             internal PeripheralView MouseView => Window.Views.Single(view => view.Profile.Id == Model.Id);
             internal PeripheralView HeadsetView => Window.Views.Single(view => view.Profile.Id == DeviceConfigCatalog.G535.Id);
 
             internal ShellFixture(bool addMouse = true, bool addHeadset = false, bool connectHeadset = false,
-                int headsetPercent = 90, bool headsetCharging = true, bool declineHeadset = false)
+                int headsetPercent = 90, bool headsetCharging = true, bool declineHeadset = false,
+                DescriptorFixtureSession descriptor = null, PluginIssue[] issues = null)
             {
                 Directory.CreateDirectory(root);
                 SettingsPath = System.IO.Path.Combine(root, "settings.json");
@@ -671,15 +785,22 @@ namespace DeviceCompanion
                 if (addMouse) settings.AddedDevices.Add(Model.Id);
                 if (addHeadset) settings.AddedDevices.Add(DeviceConfigCatalog.G535.Id);
                 if (declineHeadset) settings.DeclinedDevices.Add(DeviceConfigCatalog.G535.Id);
+                Descriptor = descriptor;
+                if (descriptor != null) settings.AddedDevices.Add(descriptor.Profile.Id);
+                Issues = issues ?? Array.Empty<PluginIssue>();
                 settings.Save(SettingsPath);
                 MouseBackend.Pending.Enqueue(new TestDriver(Model));
                 monitor = new PointerMonitor(new PeripheralRegistry(MouseBackend, Model));
                 if (connectHeadset) Headset.Script(headsetPercent, headsetCharging);
-                Window = new MainWindow(settings, false, TestHosts.Create(Model, monitor, Headset), new BatteryHistoryStore(root),
+                History = new BatteryHistoryStore(root);
+                Window = new MainWindow(settings, false, TestHosts.Create(Model, monitor, Headset,
+                    descriptor == null ? null : new IPeripheralSession[] { descriptor }, Issues), History,
                     new InputTester(new SilentSource(), () => 0), null, false,
                     () => { stopped = true; Window.Close(); }, SettingsPath, new StartupBoundary(), Dialogs);
                 Window.Show();
             }
+
+            internal PeripheralView DescriptorView => Descriptor == null ? null : Window.Views.Single(view => view.Profile.Id == Descriptor.Profile.Id);
 
             public void Dispose()
             {
