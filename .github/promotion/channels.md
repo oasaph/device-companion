@@ -13,7 +13,7 @@ green, the repository description, topics and homepage are set, and
 | --- | --- | --- |
 | git-hub.dev | Submitted, under review | 2026-12-03 |
 | awesome-avalonia | Pull request [#317](https://github.com/AvaloniaCommunity/awesome-avalonia/pull/317) open | 2026-12-03 |
-| WinGet | Pull request [#496955](https://github.com/microsoft/winget-pkgs/pull/496955) open: CLA signed, validation running | 2026-12-04 |
+| WinGet | Pull request [#496955](https://github.com/microsoft/winget-pkgs/pull/496955) open: validation passed, awaiting moderator review | 2026-12-04 |
 | Show HN | Drafted, not posted | — |
 | r/opensource | Drafted, not posted | — |
 | r/MouseReview | Drafted, not posted | — |
@@ -62,9 +62,11 @@ submission.
 - On 2026-12-04 the repository owner signed the individual Microsoft CLA by replying
   `@microsoft-github-policy-service agree` on the open pull request. The agreement is
   comment-based, with no PDF to sign or upload, and account-level; `license/cla` now passes.
-- Validation on [#496955](https://github.com/microsoft/winget-pkgs/pull/496955): manifest, URL,
-  domain and manifest-policy checks pass; installation and installer-metadata validation were
-  still running when this line was written.
+- Validation on [#496955](https://github.com/microsoft/winget-pkgs/pull/496955) is complete and
+  green: pull request, manifest, URL, URL domain, manifest policy, catalog content, installer
+  scan, installation (29m29s in the pipeline's VM), installer metadata and validation completed
+  all pass, with `license/cla` green. Labels `Azure-Pipeline-Passed`, `Validation-Completed` and
+  `New-Package` are set; merge waits on a volunteer moderator's approval.
 - Do not advertise the `winget install` command in the README or the site until the package is
   merged and visible to clients.
 
