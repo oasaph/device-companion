@@ -1,0 +1,110 @@
+name: WinGet submission
+
+# Re-run this after a release with the tag's version (without the v prefix). It
+# downloads the released MSI, regenerates and validates the manifests from
+# packaging/windows/winget, and opens the pull request against microsoft/winget-pkgs
+# from the owner's fork. The PR is always a deliberate dispatch, never a side effect
+# of a tag: the maintainer has to answer the repository's validation bot.
+# Requires a classic personal access token with the public_repo scope stored as
+# WINGET_PKGS_TOKEN, and an existing fork of microsoft/winget-pkgs on this account.
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Released version without the v prefix, for example 0.3.0
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: winget-${{ inputs.version }}
+  cancel-in-progress: false
+
+jobs:
+  submit:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    env:
+      VERSION: ${{ inputs.version }}
+      REPO: ${{ github.repository }}
+      OWNER: ${{ github.repository_owner }}
+      UPSTREAM: microsoft/winget-pkgs
+      API: https://api.github.com
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - name: Download the released installer
+        shell: pwsh
+        run: |
+          if ($env:VERSION -notmatch '^\d+\.\d+\.\d+$') { throw 'Version must be major.minor.build.' }
+          $installer = "DeviceCompanion-$env:VERSION-win-x64.msi"
+          gh release download "v$env:VERSION" --repo $env:REPO --pattern $installer --pattern SHA256SUMS --dir dist --clobber
+          $expected = (Select-String -LiteralPath dist/SHA256SUMS -Pattern ([regex]::Escape($installer))).Line.Split()[0]
+          $actual = (Get-FileHash -LiteralPath "dist/$installer" -Algorithm SHA256).Hash
+          if ($expected -ne $actual) { throw 'Downloaded installer does not match SHA256SUMS.' }
+      - name: Generate and validate the manifests
+        shell: pwsh
+        run: ./tools/windows/winget-manifests.ps1 -Version $env:VERSION -Msi "dist/DeviceCompanion-$env:VERSION-win-x64.msi"
+      - name: Check for a duplicate submission
+        id: duplicate
+        shell: pwsh
+        run: |
+          $head = "$($env:OWNER):device-companion-$($env:VERSION)"
+          $uri = "$($env:API)/repos/$($env:UPSTREAM)/pulls?state=all&per_page=1&head=$head"
+          $existing = Invoke-RestMethod -Uri $uri -Headers @{ 'User-Agent' = 'device-companion-release' }
+          if ($existing) {
+              Write-Host "Already submitted: $($existing[0].html_url)"
+              "skip=true" >> $env:GITHUB_OUTPUT
+          }
+      - name: Upload the generated manifests
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: winget-manifests-${{ inputs.version }}
+          path: artifacts/winget/**
+          if-no-files-found: error
+      - name: Create the fork branch and open the pull request
+        if: steps.duplicate.outputs.skip != 'true'
+        shell: pwsh
+        env:
+          WINGET_PKGS_TOKEN: ${{ secrets.WINGET_PKGS_TOKEN }}
+        run: |
+          if (-not $env:WINGET_PKGS_TOKEN) {
+              throw 'Add a classic personal access token with the public_repo scope as the WINGET_PKGS_TOKEN secret.'
+          }
+          $env:GH_TOKEN = $env:WINGET_PKGS_TOKEN
+          $fork = "$($env:OWNER)/winget-pkgs"
+          gh api "repos/$fork" --silent
+          if ($LASTEXITCODE -ne 0) { throw "Fork $fork is missing; fork $($env:UPSTREAM) on $($env:OWNER) first." }
+          $branch = "device-companion-$($env:VERSION)"
+          $base = gh api "repos/$fork/git/ref/heads/master" --jq .object.sha
+          gh api -X POST "repos/$fork/git/refs" -f "ref=refs/heads/$branch" -f "sha=$base" --silent
+          if ($LASTEXITCODE -ne 0) { throw "Branch $branch already exists on $fork; delete it or submit manually." }
+          $folder = "manifests/o/oasaph/DeviceCompanion/$($env:VERSION)"
+          foreach ($file in Get-ChildItem -LiteralPath "artifacts/winget/$($env:VERSION)" -Filter '*.yaml') {
+              $content = [Convert]::ToBase64String([IO.File]::ReadAllBytes($file.FullName))
+              gh api -X PUT "repos/$fork/contents/$folder/$($file.Name)" `
+                  -f "message=Add oasaph.DeviceCompanion version $($env:VERSION)" `
+                  -f "content=$content" -f "branch=$branch" --silent
+              if ($LASTEXITCODE -ne 0) { throw "Upload failed for $($file.Name)." }
+          }
+          $prefix = 'New package'
+          try {
+              $root = "$($env:API)/repos/$($env:UPSTREAM)/contents/manifests/o/oasaph/DeviceCompanion"
+              Invoke-RestMethod -Uri $root -Headers @{ 'User-Agent' = 'device-companion-release' } | Out-Null
+              $prefix = 'New version'
+          } catch {
+              if ($_.Exception.Response.StatusCode -ne 404) { throw }
+          }
+          $body = @'
+          PackageIdentifier: `oasaph.DeviceCompanion`
+          Version: `VERSION`
+          Installer: `DeviceCompanion-VERSION-win-x64.msi` (x64, WiX, per-user)
+          License: AGPL-3.0-only
+
+          The manifests are generated from the release's own MSI and SHA256SUMS and validated with `winget validate --manifest` before this pull request was opened.
+          '@
+          $body = $body.Replace('VERSION', $env:VERSION)
+          gh pr create --repo $env:UPSTREAM --head "$($env:OWNER):$branch" --base master `
+              --title "${prefix}: oasaph.DeviceCompanion version $($env:VERSION)" --body $body

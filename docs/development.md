@@ -324,6 +324,24 @@ Every release attaches `DeviceCompanion-<version>-win-x64.msi` with its `.sha256
 a normal pull request to `main` and a new tag; never move or reuse a tag. The MSI accepts
 `major.minor.build` with major/minor at most 255 and build at most 65535.
 
+WinGet submissions are dispatched, never automatic, because the maintainer has to answer the
+repository's validation bot and the CLA is a personal legal act:
+
+```bash
+gh workflow run winget-submit.yml -f version=<version>
+```
+
+[`winget-submit.yml`](../.github/workflows/winget-submit.yml) downloads the released MSI and
+`SHA256SUMS`, checks that the hash matches, regenerates the three manifests from
+[`packaging/windows/winget`](../packaging/windows/winget) with
+[`winget-manifests.ps1`](../tools/windows/winget-manifests.ps1), validates them with
+`winget validate --manifest`, and opens a pull request against `microsoft/winget-pkgs` from the
+owner's fork with the `New package:` or `New version:` title the repository expects. A version that
+was already submitted is detected and skipped, so a re-run is a no-op. The workflow needs the
+`WINGET_PKGS_TOKEN` secret (classic token, `public_repo` scope); without it the manifests are still
+generated, validated and attached to the run for a manual submission. Record channel state in
+[`.github/promotion/channels.md`](../.github/promotion/channels.md).
+
 ## Change application assets intentionally
 
 The tracked icon is [`assets/device-companion.ico`](../assets/device-companion.ico). Regenerate it only when changing the artwork, using the existing Windows asset tool:
