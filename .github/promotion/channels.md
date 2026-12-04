@@ -13,7 +13,7 @@ green, the repository description, topics and homepage are set, and
 | --- | --- | --- |
 | git-hub.dev | Submitted, under review | 2026-12-03 |
 | awesome-avalonia | Pull request [#317](https://github.com/AvaloniaCommunity/awesome-avalonia/pull/317) open | 2026-12-03 |
-| WinGet | Pull request [#496501](https://github.com/microsoft/winget-pkgs/pull/496501) closed: Microsoft CLA unsigned | 2026-12-03 |
+| WinGet | Pull request [#496955](https://github.com/microsoft/winget-pkgs/pull/496955) open: CLA signed, validation running | 2026-12-04 |
 | Show HN | Drafted, not posted | — |
 | r/opensource | Drafted, not posted | — |
 | r/MouseReview | Drafted, not posted | — |
@@ -52,18 +52,21 @@ submission.
 ## 3. WinGet
 
 - URL: https://github.com/microsoft/winget-pkgs
-- Artifact: `manifests/o/oasaph/DeviceCompanion/0.2.0` with installer, locale and version YAML;
-  pull request title `New package: oasaph.DeviceCompanion version 0.2.0`.
+- Artifact: `manifests/o/oasaph/DeviceCompanion/0.3.0` with installer, locale and version YAML;
+  pull request title `New package: oasaph.DeviceCompanion version 0.3.0`.
 - Prerequisite: `winget validate` passes locally against the release MSI, its SHA-256 and the
   AGPL-3.0-only license metadata.
+- The 0.2.0 submission ([#496501](https://github.com/microsoft/winget-pkgs/pull/496501)) was
+  closed on 2026-12-03 because the Microsoft CLA was unsigned; its three manifest files stay on
+  branch `device-companion-0.2.0` of `oasaph/winget-pkgs` as the record.
+- On 2026-12-04 the repository owner signed the individual Microsoft CLA by replying
+  `@microsoft-github-policy-service agree` on the open pull request. The agreement is
+  comment-based, with no PDF to sign or upload, and account-level; `license/cla` now passes.
+- Validation on [#496955](https://github.com/microsoft/winget-pkgs/pull/496955): manifest, URL,
+  domain and manifest-policy checks pass; installation and installer-metadata validation were
+  still running when this line was written.
 - Do not advertise the `winget install` command in the README or the site until the package is
   merged and visible to clients.
-- Blocked on 2026-12-03: `microsoft-github-policy-service` refused to merge with "This PR cannot be
-  merged until you sign the Contributor License Agreement (CLA)." Accepting it is a legal act for
-  the repository owner, so the pull request was closed with that reason and the three manifest
-  files were kept on branch `device-companion-0.2.0` of `oasaph/winget-pkgs`. `winget validate
-  --manifest` passes on those files; reopen the pull request after replying
-  `@microsoft-github-policy-service agree` in it.
 
 ## 4. Show HN
 
