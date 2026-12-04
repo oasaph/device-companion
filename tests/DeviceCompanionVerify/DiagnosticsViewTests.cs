@@ -208,7 +208,9 @@ namespace DeviceCompanion
                 int start = opened.IndexOf(marker, StringComparison.Ordinal);
                 string timeline = start < 0 ? string.Empty : Uri.UnescapeDataString(opened.Substring(start + marker.Length));
                 IssuePrefill expected = IssuePrefill.Create(MouseTransport.WirelessReceiver);
-                Check(!string.IsNullOrEmpty(expected.Version) && expected.Platform == IssuePrefill.Windows && expected.Connection == IssuePrefill.WirelessReceiver,
+                string hostPlatform = OperatingSystem.IsWindows() ? IssuePrefill.Windows
+                    : OperatingSystem.IsLinux() ? IssuePrefill.Linux : "";
+                Check(!string.IsNullOrEmpty(expected.Version) && expected.Platform == hostPlatform && expected.Connection == IssuePrefill.WirelessReceiver,
                     "prefill values are incomplete for the required form fields");
                 Check(timeline.StartsWith(expected.Facts() + "\n\n" + L.Get("Views.Diagnostics.ClipboardNotice"), StringComparison.Ordinal),
                     "dropdown facts or clipboard notice missing from the prefilled form");
