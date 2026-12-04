@@ -46,7 +46,7 @@ jobs:
           fi
           echo "token account: $(GH_TOKEN="$WINGET_PKGS_TOKEN" gh api user --jq .login)"
           GH_TOKEN="$WINGET_PKGS_TOKEN" gh api "repos/$OWNER/winget-pkgs" --jq '"fork: " + .full_name'
-          gh api "repos/microsoft/winget-pkgs" --jq '"upstream: " + .full_name'
+          GH_TOKEN="$WINGET_PKGS_TOKEN" gh api "repos/microsoft/winget-pkgs" --jq '"upstream: " + .full_name'
 
   submit:
     if: (github.event_name == 'workflow_dispatch' || !github.event.release.prerelease) && inputs.check_only != true
