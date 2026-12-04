@@ -39,9 +39,13 @@ Built-in profiles and user descriptors share one validated JSON format. The two 
 
 ## Screenshots
 
+![Settings page showing the Device support card with both built-in profiles and the devices folder action](docs/images/device-support.png)
+
+*Settings: the Device support card lists the built-in profiles and any accepted or rejected descriptor files.*
+
 ![Device Companion input tester showing the IF-603 mouse, button labels and a full-width movement grid](docs/images/input-tester.png)
 
-*Input tester on Windows, shown in Brazilian Portuguese. English is also included.*
+*Input tester on Windows with the IF-603 bound over its receiver.*
 
 ![Tray icon states: unknown reading, split gauge with two device batteries, charging device, full battery](docs/images/tray-states.png)
 
