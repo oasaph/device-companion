@@ -69,7 +69,7 @@ namespace DeviceCompanion
                     snapshot.Sessions[1].ObservedSeconds == 0 && !snapshot.Sessions[1].StartAt.HasValue,
                     "headset starts its own session with an unknown charge start");
                 Check(snapshot.Samples.Count(sample => sample.ModelId == otherModel) == 1, "headset sample is recorded separately");
-                store.MarkGap("Mouse connection: MouseOffline / UsbCable", If603Definition.Instance.Id);
+                store.MarkGap("Mouse connection: PointerOffline / UsbCable", If603Definition.Instance.Id);
                 BatteryHistorySnapshot scoped = store.Snapshot();
                 Check(scoped.Sessions[0].State == "Incomplete" && scoped.Sessions[1].State == "Active",
                     "a mouse gap closes only the mouse session");

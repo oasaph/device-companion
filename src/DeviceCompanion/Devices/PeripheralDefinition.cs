@@ -23,7 +23,7 @@ namespace DeviceCompanion
 
     public sealed class PeripheralTransportIdentity
     {
-        public MouseTransport Transport { get; }
+        public PointerTransport Transport { get; }
         public ushort VendorId { get; }
         public ushort ProductId { get; }
         public int InterfaceNumber { get; }
@@ -33,7 +33,7 @@ namespace DeviceCompanion
         public int InputPayloadBytes { get; }
         public int OutputPayloadBytes { get; }
         public int FeaturePayloadBytes { get; }
-        internal PeripheralTransportIdentity(MouseTransport transport, ushort vendor, ushort product, int interfaceNumber,
+        internal PeripheralTransportIdentity(PointerTransport transport, ushort vendor, ushort product, int interfaceNumber,
             ushort usagePage, ushort usage, byte reportId, int inputBytes, int outputBytes, int featureBytes)
         {
             Transport = transport; VendorId = vendor; ProductId = product; InterfaceNumber = interfaceNumber;
@@ -50,12 +50,12 @@ namespace DeviceCompanion
         public abstract PeripheralCapabilities Capabilities { get; }
         public abstract PeripheralSettings Settings { get; }
         public abstract IReadOnlyList<PeripheralTransportIdentity> SupportedTransports { get; }
-        public abstract bool SupportsDpiNotifications(MouseTransport transport);
-        public abstract bool SupportsSettingsWrites(MouseTransport transport, string firmware);
+        public abstract bool SupportsDpiNotifications(PointerTransport transport);
+        public abstract bool SupportsSettingsWrites(PointerTransport transport, string firmware);
         internal abstract bool TryMatch(HidEndpoint endpoint, out PeripheralTransportIdentity identity);
-        internal abstract bool TryMatchInput(PeripheralInputIdentity input, out MouseTransport transport);
+        internal abstract bool TryMatchInput(PeripheralInputIdentity input, out PointerTransport transport);
         internal abstract PeripheralCandidate SelectDevice(IReadOnlyList<PeripheralCandidate> candidates);
-        internal abstract void ValidateRequested(MouseSnapshot expected, int[] dpi, int stage, int polling);
+        internal abstract void ValidateRequested(PointerSnapshot expected, int[] dpi, int stage, int polling);
         internal abstract IPeripheralDriver Open(PeripheralCandidate candidate, IHidReportTransport transport);
     }
 
@@ -71,7 +71,7 @@ namespace DeviceCompanion
     internal interface IPeripheralDriver : IDisposable
     {
         PeripheralDefinition Model { get; }
-        MouseTransport Transport { get; }
+        PointerTransport Transport { get; }
         bool IsConnected { get; }
         DeviceConnectionState Connection { get; }
         BatteryState Battery { get; }
@@ -79,8 +79,8 @@ namespace DeviceCompanion
         event Action<int> StageChanged;
         event Action<BatteryReading> BatteryChanged;
         event Action<ConnectionReading> ConnectionChanged;
-        MouseSnapshot ReadSnapshot();
-        MouseSnapshot Apply(MouseSnapshot expected, int[] dpi, int activeStage, int pollingCode);
+        PointerSnapshot ReadSnapshot();
+        PointerSnapshot Apply(PointerSnapshot expected, int[] dpi, int activeStage, int pollingCode);
         bool ReadNotification(int timeoutMilliseconds);
         void AttachDiagnostics(IDiagnosticSink sink);
     }

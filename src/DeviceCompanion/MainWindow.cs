@@ -16,7 +16,7 @@ namespace DeviceCompanion
     public sealed partial class MainWindow : Window
     {
         private CompanionSettings settings;
-        private readonly MouseMonitor monitor;
+        private readonly PointerMonitor monitor;
         private readonly IHeadsetMonitor headset;
         private readonly DeviceAdmission admission;
         private readonly BatteryHistoryStore history;
@@ -79,10 +79,10 @@ namespace DeviceCompanion
         private readonly TextBlock modelName = Ui.Text("", 28, Ui.Ink);
         private Control batteryMetric, dpiMetric, pollingMetric, stagesCard, customizeButton;
         private readonly Control[] pages;
-        private MouseSnapshot snapshot, editorSnapshot;
+        private PointerSnapshot snapshot, editorSnapshot;
         private BatteryReading battery = new BatteryReading { Percent = -1 };
-        private MouseConnectionState connection = MouseConnectionState.Unknown;
-        private MouseTransport transport = MouseTransport.Unknown;
+        private PointerConnectionState connection = PointerConnectionState.Unknown;
+        private PointerTransport transport = PointerTransport.Unknown;
         private string connectionModelId;
         private string connectionPhysicalId;
         private bool current, stale = true, hardwareDirty, profileDirty, filling, savingLive, busy, confirming, writing, reloadEditor;
@@ -94,15 +94,15 @@ namespace DeviceCompanion
         private MouseObservationStatus lastObservationStatus = MouseObservationStatus.Stopped;
 
         public MainWindow(CompanionSettings initial, bool startInTray)
-            : this(initial, startInTray, new MouseMonitor(), new BatteryHistoryStore(), new InputTester(),
+            : this(initial, startInTray, new PointerMonitor(), new BatteryHistoryStore(), new InputTester(),
                 PlatformServices.Current.CreateMappingController(), PlatformServices.Current.CloseToTray, null) { }
 
         internal MainWindow(CompanionSettings initial, bool startInTray, DiagnosticsState diagnostics)
-            : this(initial, startInTray, new MouseMonitor(), new BatteryHistoryStore(), new InputTester(),
+            : this(initial, startInTray, new PointerMonitor(), new BatteryHistoryStore(), new InputTester(),
                 PlatformServices.Current.CreateMappingController(), PlatformServices.Current.CloseToTray, null,
                 null, null, null, diagnostics) { }
 
-        internal MainWindow(CompanionSettings initial, bool startInTray, MouseMonitor monitor,
+        internal MainWindow(CompanionSettings initial, bool startInTray, PointerMonitor monitor,
             BatteryHistoryStore history, InputTester tester, IInputMappingController input, bool closeToTray, Action shutdown,
             string settingsPath = null, IStartupRegistration startupRegistration = null, ViewDialogs dialogs = null,
             DiagnosticsState diagnosticsState = null, IHeadsetMonitor headsetMonitor = null)

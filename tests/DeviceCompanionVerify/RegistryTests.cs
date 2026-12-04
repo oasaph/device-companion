@@ -61,8 +61,8 @@ namespace DeviceCompanion
                 {
                     Check(backend.Enumerations == 1 && backend.Opens.SequenceEqual(new[] { transport.Endpoint }), "Opens only selected cable or sole receiver");
                     Check(transport.Writes.Count == 0 && !transport.Disposed, "Construction transfers ownership without probing or closing");
-                    MouseSnapshot snapshot = driver.ReadSnapshot();
-                    Check(snapshot.Transport == (cable ? MouseTransport.UsbCable : MouseTransport.WirelessReceiver) &&
+                    PointerSnapshot snapshot = driver.ReadSnapshot();
+                    Check(snapshot.Transport == (cable ? PointerTransport.UsbCable : PointerTransport.WirelessReceiver) &&
                         snapshot.PhysicalId == transport.Endpoint.PhysicalId && ReferenceEquals(snapshot.SessionIdentity, transport.SessionIdentity),
                         "Selected real driver publishes opened endpoint/session identity");
                     transport.Complete();
@@ -170,18 +170,18 @@ namespace DeviceCompanion
             public override PeripheralCapabilities Capabilities => If603Definition.Instance.Capabilities;
             public override PeripheralSettings Settings => If603Definition.Instance.Settings;
             public override IReadOnlyList<PeripheralTransportIdentity> SupportedTransports => If603Definition.Instance.SupportedTransports;
-            public override bool SupportsDpiNotifications(MouseTransport transport) => false;
-            public override bool SupportsSettingsWrites(MouseTransport transport, string firmware) => false;
+            public override bool SupportsDpiNotifications(PointerTransport transport) => false;
+            public override bool SupportsSettingsWrites(PointerTransport transport, string firmware) => false;
             internal override bool TryMatch(HidEndpoint endpoint, out PeripheralTransportIdentity identity)
             {
                 identity = null;
                 return (vendor == 0 || endpoint.VendorId == vendor) && If603Definition.Instance.TryMatch(endpoint, out identity);
             }
-            internal override bool TryMatchInput(PeripheralInputIdentity input, out MouseTransport transport)
-            { transport = MouseTransport.Unknown; return false; }
+            internal override bool TryMatchInput(PeripheralInputIdentity input, out PointerTransport transport)
+            { transport = PointerTransport.Unknown; return false; }
             internal override PeripheralCandidate SelectDevice(IReadOnlyList<PeripheralCandidate> candidates) => ReturnForeignSelection
                 ? new PeripheralCandidate(candidates[0].Endpoint, this, candidates[0].Identity) : candidates[0];
-            internal override void ValidateRequested(MouseSnapshot expected, int[] dpi, int stage, int polling) => throw new NotSupportedException();
+            internal override void ValidateRequested(PointerSnapshot expected, int[] dpi, int stage, int polling) => throw new NotSupportedException();
             internal override IPeripheralDriver Open(PeripheralCandidate candidate, IHidReportTransport transport)
             {
                 OpenCalls++;

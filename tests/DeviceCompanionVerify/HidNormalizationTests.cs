@@ -105,7 +105,7 @@ namespace DeviceCompanion
         {
             var original = new ScriptedHidTransport().Snapshot(true);
             using MouseDevice first = original.Device();
-            MouseSnapshot snapshot = first.ReadSnapshot(); original.Complete();
+            PointerSnapshot snapshot = first.ReadSnapshot(); original.Complete();
             Check(ReferenceEquals(snapshot.SessionIdentity, original.SessionIdentity) && snapshot.PhysicalId == original.Endpoint.PhysicalId, "snapshot captures native session and physical group");
             var next = new ScriptedHidTransport();
             using MouseDevice reopened = next.Device();
@@ -130,7 +130,7 @@ namespace DeviceCompanion
         {
             var script = new ScriptedHidTransport(false).Snapshot(false, notification: P("AA FA AE 24 0A 01 01 01 10 05 02"));
             using MouseDevice device = script.Device();
-            MouseSnapshot snapshot = device.ReadSnapshot();
+            PointerSnapshot snapshot = device.ReadSnapshot();
             Check(snapshot.ActiveStage == 3 && device.Notifications.TryGetAfter(snapshot.NotificationRevision, out int latest) && latest == 5, "newer DPI follows complete settings snapshot");
             script.Complete();
             var interrupted = new ScriptedHidTransport(false);
@@ -140,7 +140,7 @@ namespace DeviceCompanion
             Check(interruptedDevice.ReadSnapshot() == null, "offline-online within exchange invalidates complete-read generation"); interrupted.Complete();
             var cable = new ScriptedHidTransport().Snapshot(true, notification: P("aa fa 00 cf 0a 01 01 00 10 04 03"));
             using MouseDevice cableDevice = cable.Device();
-            MouseSnapshot cableSnapshot = cableDevice.ReadSnapshot();
+            PointerSnapshot cableSnapshot = cableDevice.ReadSnapshot();
             Check(cableDevice.Notifications.TryGetAfter(cableSnapshot.NotificationRevision, out int cableStage) && cableStage == 4,
                 "DPI during the first complete cable snapshot retains receive order");
             cable.Complete();
@@ -152,11 +152,11 @@ namespace DeviceCompanion
                 if (fault == "backup") throw new IOException("Synthesized durable backup failure");
                 return "scripted-backup";
             });
-            MouseSnapshot snapshot = device.ReadSnapshot();
+            PointerSnapshot snapshot = device.ReadSnapshot();
             byte[] changedFirmware = ScriptedHidTransport.Firmware(true); changedFirmware[63] = (byte)'6';
             byte[] changedSettings = ScriptedHidTransport.Settings(); changedSettings[12] = 4;
             script.Snapshot(true, fault == "settings" ? changedSettings : null, fault == "firmware" ? changedFirmware : null);
-            byte[] write = Protocol.BuildSettingsWrite(snapshot.RawSettings, snapshot.Dpi, 2, snapshot.PollingCode, MouseTransport.UsbCable);
+            byte[] write = Protocol.BuildSettingsWrite(snapshot.RawSettings, snapshot.Dpi, 2, snapshot.PollingCode, PointerTransport.UsbCable);
             bool mayWrite = fault == "short-output" || fault == "missing-ack" || fault == "transport-timeout" || fault == "readback";
             if (fault == "queued-dpi") script.Receive(P("aa fa 00 cf 0a 01 01 00 10 04 03"));
             if (mayWrite)
@@ -185,13 +185,13 @@ namespace DeviceCompanion
             foreach (bool cable in new[] { true, false })
             {
                 var script = new ScriptedHidTransport(cable).Snapshot(cable);
-                MouseSnapshot backedUp = null;
+                PointerSnapshot backedUp = null;
                 using MouseDevice device = new MouseDevice(script.Candidate, script, snapshot => {
                     backedUp = snapshot;
                     script.Trace.Add("backup");
                     return "scripted-durable-backup";
                 });
-                MouseSnapshot before = device.ReadSnapshot();
+                PointerSnapshot before = device.ReadSnapshot();
                 script.Trace.Clear();
                 byte[] write = Protocol.BuildSettingsWrite(before.RawSettings, before.Dpi, 2, before.PollingCode, before.Transport);
                 if (cable) script.Snapshot(true);
@@ -203,7 +203,7 @@ namespace DeviceCompanion
                 script.Idle().Expect(write, P("aa 0f"));
                 byte[] readback = ScriptedHidTransport.Settings(); write.AsSpan(8).CopyTo(readback.AsSpan(8));
                 script.Snapshot(cable, readback);
-                MouseSnapshot after = device.Apply(before, before.Dpi, 2, before.PollingCode);
+                PointerSnapshot after = device.Apply(before, before.Dpi, 2, before.PollingCode);
                 Check(backedUp != null && after.ActiveStage == 2 && script.Writes.Count(x => x[1] == 0x0f) == 1 && !script.Disposed,
                     "Successful guarded apply preserves one-write/readback contract on each transport");
                 Check(cable ? script.Writes.All(x => x[1] != 0xed) : script.Writes.Any(x => x[1] == 0xed), "Transport-specific ED behavior");
@@ -223,7 +223,7 @@ namespace DeviceCompanion
             var script = new ScriptedHidTransport(false).Snapshot(false);
             int backups = 0;
             using var device = new MouseDevice(script.Candidate, script, snapshot => { backups++; return "isolated-test-backup"; });
-            MouseSnapshot before = device.ReadSnapshot();
+            PointerSnapshot before = device.ReadSnapshot();
             byte[] ed = P("55 ed 00 01 2e 00 00 00");
             byte[] offline = P("aa ed 00 02 01 00 00 00 01"), unknown = P("aa ed 00 01 01 00 00 00 00");
             byte[] wentOffline = P("aa ed ae 05 01 01 01 01 01"), wentOnline = P("aa ed ae 06 01 01 01 01 02");
@@ -292,14 +292,14 @@ namespace DeviceCompanion
             {
                 var script = new ScriptedHidTransport().Snapshot(true);
                 string backupPath = null;
-                MouseSnapshot saved = null;
+                PointerSnapshot saved = null;
                 using var device = new MouseDevice(script.Candidate, script, snapshot => {
                     saved = snapshot;
                     backupPath = MouseDevice.SaveBackup(snapshot, Path.Combine(root, "backups"));
                     script.Trace.Add("durable-backup");
                     return backupPath;
                 });
-                MouseSnapshot before = device.ReadSnapshot();
+                PointerSnapshot before = device.ReadSnapshot();
                 byte[] write = Protocol.BuildSettingsWrite(before.RawSettings, before.Dpi, 2, before.PollingCode, before.Transport);
                 byte[] readback = ScriptedHidTransport.Settings(); write.AsSpan(8).CopyTo(readback.AsSpan(8));
                 script.Snapshot(true).Idle().Expect(P("55 0e"), ScriptedHidTransport.Settings()).Idle().Expect(write, P("aa 0f")).Snapshot(true, readback);
@@ -325,7 +325,7 @@ namespace DeviceCompanion
                 string blocked = Path.Combine(root, "not-a-directory"); File.WriteAllText(blocked, "owned fixture");
                 var failed = new ScriptedHidTransport().Snapshot(true);
                 using var failedDevice = new MouseDevice(failed.Candidate, failed, snapshot => MouseDevice.SaveBackup(snapshot, blocked));
-                MouseSnapshot original = failedDevice.ReadSnapshot();
+                PointerSnapshot original = failedDevice.ReadSnapshot();
                 failed.Snapshot(true);
                 Reject<IOException>(() => failedDevice.Apply(original, original.Dpi, 2, original.PollingCode));
                 failed.Complete();

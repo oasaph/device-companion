@@ -47,50 +47,50 @@ namespace DeviceCompanion
             connection = reading.State; transport = reading.Transport; connectionModelId = reading.ModelId; connectionPhysicalId = reading.PhysicalId; diagnostics.SetConnection(connection);
             if (MouseConnected && !mouseSeen) { mouseSeen = true; BuildTrayMenu(); }
             if (transportChanged) diagnostics.Write(DiagnosticLevel.Info, "transport", "changed", transport.ToString(), TransportName());
-            if (!changed && (connection != MouseConnectionState.MouseOnline || current)) return;
-            current = false; stale = true; if (modelChanged || transportChanged || connection != MouseConnectionState.MouseOnline) history.MarkGap("Mouse connection: " + connection + " / " + transport, MouseModelId);
-            if (reading.Transport == MouseTransport.Bluetooth)
+            if (!changed && (connection != PointerConnectionState.PointerOnline || current)) return;
+            current = false; stale = true; if (modelChanged || transportChanged || connection != PointerConnectionState.PointerOnline) history.MarkGap("Mouse connection: " + connection + " / " + transport, MouseModelId);
+            if (reading.Transport == PointerTransport.Bluetooth)
             {
-                if (connection == MouseConnectionState.MouseOnline) tester.SetDevice(reading.PhysicalId);
+                if (connection == PointerConnectionState.PointerOnline) tester.SetDevice(reading.PhysicalId);
                 else tester.SetDevice(null);
             }
-            else if (modelChanged || transportChanged || connection != MouseConnectionState.MouseOnline) tester.SetDevice(null);
+            else if (modelChanged || transportChanged || connection != PointerConnectionState.PointerOnline) tester.SetDevice(null);
             PresentConnection(); UpdateActions(); NormalizeDeviceSelection(); UpdateDeviceChrome();
         }
         private void PresentConnection()
         {
-            if (transport == MouseTransport.Bluetooth)
+            if (transport == PointerTransport.Bluetooth)
             {
-                status.Text = L.Get(connection == MouseConnectionState.MouseOnline ? "Shell.BluetoothOnline" : "Shell.BluetoothOffline");
+                status.Text = L.Get(connection == PointerConnectionState.PointerOnline ? "Shell.BluetoothOnline" : "Shell.BluetoothOffline");
                 batteryValue.Text = "—"; dpiValue.Text = "—"; rateValue.Text = "—";
                 lowBattery.IsVisible = false;
                 details.Text = L.Get("Shell.BluetoothInputOnly");
                 UpdateTray(0); UpdateDeviceChrome();
                 return;
             }
-            status.Text = connection switch { MouseConnectionState.MouseOffline => transport == MouseTransport.UsbCable ? L.Get("Shell.CableOffline") : L.Get("Shell.ReceiverOffline"), MouseConnectionState.ReceiverMissing => L.Get("Shell.Missing"), MouseConnectionState.ReceiverUnavailable => L.Get("Shell.Unavailable"), MouseConnectionState.MouseOnline => L.Get("Shell.OnlineRefreshing"), _ => L.Get("Shell.CheckingConnection") };
+            status.Text = connection switch { PointerConnectionState.PointerOffline => transport == PointerTransport.UsbCable ? L.Get("Shell.CableOffline") : L.Get("Shell.ReceiverOffline"), PointerConnectionState.ReceiverMissing => L.Get("Shell.Missing"), PointerConnectionState.ReceiverUnavailable => L.Get("Shell.Unavailable"), PointerConnectionState.PointerOnline => L.Get("Shell.OnlineRefreshing"), _ => L.Get("Shell.CheckingConnection") };
             batteryValue.Text = battery.Percent < 0 ? "—" : L.Get("Shell.BatteryLastKnown", battery.Percent);
             dpiValue.Text = snapshot == null || displayedStage < 1 || displayedStage > snapshot.Dpi.Length ? "—" : L.Get("Shell.DpiLastKnown", snapshot.Dpi[displayedStage - 1]); rateValue.Text = "—";
             details.Text = L.Get("Shell.ConnectHelp"); UpdateTray(0); UpdateDeviceChrome();
         }
-        private void AcceptSnapshot(MouseSnapshot value)
+        private void AcceptSnapshot(PointerSnapshot value)
         {
-            if (connection != MouseConnectionState.MouseOnline) return;
+            if (connection != PointerConnectionState.PointerOnline) return;
             if (snapshot?.Model.Id != value.Model.Id) historyView.SetModel(value.Model.Id);
             current = true; snapshot = value; transport = value.Transport; diagnostics.ReadSucceeded(); displayedStage = value.ActiveStage; battery = new BatteryReading { ModelId = value.Model.Id, Percent = value.BatteryPercent, Charging = value.Charging, ObservedAt = value.ObservedAt }; stale = false; lastRead = value.ObservedAt;
             tester.SetDevice(value.PhysicalId);
             if (reloadEditor || !hardwareDirty) FillEditor(value); reloadEditor = false; PresentSnapshot(); UpdateActions();
-            tester.UpdateDpiContext(settings.LiveUpdates && current && value.SupportsDpiNotifications, displayedStage, transport == MouseTransport.UsbCable);
+            tester.UpdateDpiContext(settings.LiveUpdates && current && value.SupportsDpiNotifications, displayedStage, transport == PointerTransport.UsbCable);
         }
         private void AcceptStage(int value)
         {
-            if (!current || snapshot == null || connection != MouseConnectionState.MouseOnline) return;
+            if (!current || snapshot == null || connection != PointerConnectionState.PointerOnline) return;
             diagnostics.Stage(); displayedStage = value; stale = true; PresentSnapshot(); if (!hardwareDirty) { filling = true; stage.Value = value; filling = false; } UpdateActions();
             tester.ObserveDpiStage(value);
         }
         private void AcceptBattery(BatteryReading value)
         {
-            if (!current || snapshot == null || connection != MouseConnectionState.MouseOnline || (!string.IsNullOrEmpty(value.ModelId) && value.ModelId != snapshot.Model.Id)) return;
+            if (!current || snapshot == null || connection != PointerConnectionState.PointerOnline || (!string.IsNullOrEmpty(value.ModelId) && value.ModelId != snapshot.Model.Id)) return;
             if (string.IsNullOrEmpty(value.ModelId)) value.ModelId = snapshot.Model.Id;
             battery = value; diagnostics.Battery(value.IsNotification); history.Observe(value); PresentSnapshot();
         }
@@ -154,7 +154,7 @@ namespace DeviceCompanion
             string reading = lastRead == default ? L.Get("Shell.NoRead") : L.Get("Shell.ReadAge", Math.Max(0, (int)(DateTime.UtcNow - lastRead).TotalSeconds));
             freshness.Text = L.Get(busy ? "Shell.FreshnessRefreshing" : "Shell.Freshness", reading, L.Get(settings.LiveUpdates ? "Shell.LiveOn" : "Shell.LivePaused"), L.Get(current ? "Shell.ReadingsCurrent" : "Shell.ReadingsLastKnown"));
         }
-        private string TransportName() => L.Get(transport == MouseTransport.UsbCable ? "Shell.TransportUsb" : transport == MouseTransport.WirelessReceiver ? "Shell.TransportWireless" : transport == MouseTransport.Bluetooth ? "Shell.TransportBluetooth" : "Shell.TransportUnknown");
+        private string TransportName() => L.Get(transport == PointerTransport.UsbCable ? "Shell.TransportUsb" : transport == PointerTransport.WirelessReceiver ? "Shell.TransportWireless" : transport == PointerTransport.Bluetooth ? "Shell.TransportBluetooth" : "Shell.TransportUnknown");
         private static string FormatDpi(int[] values) => string.Join(" / ", values.Select(value => value.ToString(L.Culture)));
         private bool HasCapability(PeripheralCapabilities capability) => ((snapshot?.Model ?? monitor.ActiveModel ?? editorModel).Capabilities & capability) != 0;
     }

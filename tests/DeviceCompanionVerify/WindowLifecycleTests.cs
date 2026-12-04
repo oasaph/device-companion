@@ -25,7 +25,7 @@ namespace DeviceCompanion
         {
             string root = Path.Combine(Path.GetTempPath(), "device-companion-window-" + Guid.NewGuid().ToString("N"));
             var backend = new EmptyBackend();
-            var monitor = new MouseMonitor(new PeripheralRegistry(backend, If603Definition.Instance));
+            var monitor = new PointerMonitor(new PeripheralRegistry(backend, If603Definition.Instance));
             var source = new Source();
             var tester = new InputTester(source, () => 0);
             var mapping = new Mapping();

@@ -174,7 +174,7 @@ namespace DeviceCompanion
                     "the headset sample stays in its own series");
                 BatteryChargeSession session = snapshot.Sessions.Single();
                 Check(session.ModelId == HeadsetDefinition.Instance.Id && session.State == "Active", "the headset owns the only charge session");
-                store.MarkGap("Mouse connection: MouseOffline / UsbCable", If603Definition.Instance.Id);
+                store.MarkGap("Mouse connection: PointerOffline / UsbCable", If603Definition.Instance.Id);
                 Check(store.Snapshot().Sessions.Single().State == "Active", "a mouse gap never clears the headset session");
                 var view = new BatteryHistoryView(store, HeadsetDefinition.Instance.Id);
                 try
@@ -204,7 +204,7 @@ namespace DeviceCompanion
                 backend.Pending.Enqueue(failing);
             }
             backend.Pending.Enqueue(new TestDriver(model));
-            var monitor = new MouseMonitor(new PeripheralRegistry(backend, model), () => clock.Now, clock.Wait, state);
+            var monitor = new PointerMonitor(new PeripheralRegistry(backend, model), () => clock.Now, clock.Wait, state);
             using var recovered = new ManualResetEventSlim();
             monitor.SnapshotReceived += _ => recovered.Set();
             monitor.Start();
@@ -244,7 +244,7 @@ namespace DeviceCompanion
             var model = new TestDefinition();
             mouseBackend.Pending.Enqueue(new TestDriver(model));
             var headsetBackend = new HeadsetBackend();
-            var monitor = new MouseMonitor(new PeripheralRegistry(mouseBackend, model), () => clock.Now, clock.Wait);
+            var monitor = new PointerMonitor(new PeripheralRegistry(mouseBackend, model), () => clock.Now, clock.Wait);
             var headset = new HeadsetMonitor(headsetBackend);
             monitor.SetAdmission(admission);
             headset.SetAdmission(admission);
@@ -429,7 +429,7 @@ namespace DeviceCompanion
 
         private sealed class TestDefinition : PeripheralDefinition
         {
-            private readonly PeripheralTransportIdentity identity = new(MouseTransport.UsbCable, 1, 2, 2, 0xff01, 0x10, 0, 64, 64, 0);
+            private readonly PeripheralTransportIdentity identity = new(PointerTransport.UsbCable, 1, 2, 2, 0xff01, 0x10, 0, 64, 64, 0);
             public override string Id => "device-ui-mouse";
             public override string DisplayName => "IF-603";
             public override string Manufacturer => "Tests";
@@ -437,12 +437,12 @@ namespace DeviceCompanion
                 PeripheralCapabilities.Polling | PeripheralCapabilities.Settings | PeripheralCapabilities.InputTester;
             public override PeripheralSettings Settings { get; } = new(100, 8000, 100, 6, 125, 250, 500, 1000);
             public override IReadOnlyList<PeripheralTransportIdentity> SupportedTransports => new[] { identity };
-            public override bool SupportsDpiNotifications(MouseTransport transport) => true;
-            public override bool SupportsSettingsWrites(MouseTransport transport, string firmware) => true;
+            public override bool SupportsDpiNotifications(PointerTransport transport) => true;
+            public override bool SupportsSettingsWrites(PointerTransport transport, string firmware) => true;
             internal override bool TryMatch(HidEndpoint endpoint, out PeripheralTransportIdentity match) { match = identity; return endpoint.VendorId == 1 && endpoint.ProductId == 2; }
-            internal override bool TryMatchInput(PeripheralInputIdentity input, out MouseTransport transport) { transport = MouseTransport.Unknown; return false; }
+            internal override bool TryMatchInput(PeripheralInputIdentity input, out PointerTransport transport) { transport = PointerTransport.Unknown; return false; }
             internal override PeripheralCandidate SelectDevice(IReadOnlyList<PeripheralCandidate> candidates) => candidates[0];
-            internal override void ValidateRequested(MouseSnapshot snapshot, int[] dpi, int stage, int polling) { }
+            internal override void ValidateRequested(PointerSnapshot snapshot, int[] dpi, int stage, int polling) { }
             internal override IPeripheralDriver Open(PeripheralCandidate candidate, IHidReportTransport transport) => ((TestTransport)transport).Driver;
         }
 
@@ -477,10 +477,10 @@ namespace DeviceCompanion
         {
             internal readonly HidEndpoint Endpoint = new("device-ui", "device-ui-physical", HidBus.Usb, 1, 2, 0, 2, 0xff01, 0x10, 0, 64, 64, 0);
             internal readonly object Session = new object();
-            internal Func<TestDriver, MouseSnapshot> Snapshot;
+            internal Func<TestDriver, PointerSnapshot> Snapshot;
             internal TestDriver(TestDefinition model) { Model = model; Snapshot = driver => driver.Fresh(); }
             public PeripheralDefinition Model { get; }
-            public MouseTransport Transport => MouseTransport.UsbCable;
+            public PointerTransport Transport => PointerTransport.UsbCable;
             public bool IsConnected => true;
             public DeviceConnectionState Connection { get; } = new DeviceConnectionState();
             public BatteryState Battery => Connection.Battery;
@@ -489,15 +489,15 @@ namespace DeviceCompanion
             public event Action<BatteryReading> BatteryChanged { add { } remove { } }
             public event Action<ConnectionReading> ConnectionChanged;
             public void AttachDiagnostics(IDiagnosticSink sink) { }
-            public MouseSnapshot ReadSnapshot()
+            public PointerSnapshot ReadSnapshot()
             {
-                if (Connection.Observe(MouseConnectionState.MouseOnline))
-                    ConnectionChanged?.Invoke(new ConnectionReading { State = MouseConnectionState.MouseOnline, Transport = Transport, ModelId = Model.Id });
+                if (Connection.Observe(PointerConnectionState.PointerOnline))
+                    ConnectionChanged?.Invoke(new ConnectionReading { State = PointerConnectionState.PointerOnline, Transport = Transport, ModelId = Model.Id });
                 Connection.EstablishSnapshot(Connection.Generation);
                 Battery.Observe(89, false, true, Model.Id);
                 return Snapshot(this);
             }
-            internal MouseSnapshot Fresh() => new MouseSnapshot
+            internal PointerSnapshot Fresh() => new PointerSnapshot
             {
                 Model = Model, DevicePath = Endpoint.NativePath, PhysicalId = Endpoint.PhysicalId,
                 SessionIdentity = Session, Firmware = "fixture", Transport = Transport,
@@ -506,7 +506,7 @@ namespace DeviceCompanion
                 ActiveStage = 1, PollingCode = 1, BatteryPercent = 89, ObservedAt = DateTime.UtcNow,
                 NotificationRevision = Notifications.Revision
             };
-            public MouseSnapshot Apply(MouseSnapshot expected, int[] dpi, int activeStage, int pollingCode) => Fresh();
+            public PointerSnapshot Apply(PointerSnapshot expected, int[] dpi, int activeStage, int pollingCode) => Fresh();
             public bool ReadNotification(int timeoutMilliseconds) { Thread.Sleep(5); return false; }
             public void Dispose() { }
         }
@@ -637,7 +637,7 @@ namespace DeviceCompanion
         private sealed class ShellFixture : IDisposable
         {
             private readonly string root = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "device-companion-device-ui-" + Guid.NewGuid().ToString("N"));
-            private readonly MouseMonitor monitor;
+            private readonly PointerMonitor monitor;
             private bool stopped;
             internal readonly TestDefinition Model = new TestDefinition();
             internal readonly CountedBackend MouseBackend = new CountedBackend();
@@ -658,7 +658,7 @@ namespace DeviceCompanion
                 if (declineHeadset) settings.DeclinedDevices.Add(HeadsetDefinition.Instance.Id);
                 settings.Save(SettingsPath);
                 MouseBackend.Pending.Enqueue(new TestDriver(Model));
-                monitor = new MouseMonitor(new PeripheralRegistry(MouseBackend, Model));
+                monitor = new PointerMonitor(new PeripheralRegistry(MouseBackend, Model));
                 if (connectHeadset) Headset.Script(headsetPercent, headsetCharging);
                 Window = new MainWindow(settings, false, monitor, new BatteryHistoryStore(root),
                     new InputTester(new SilentSource(), () => 0), null, false,

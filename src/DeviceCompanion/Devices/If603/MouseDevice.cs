@@ -12,9 +12,9 @@ namespace DeviceCompanion
         private const int TimeoutMilliseconds = 2000;
         private readonly object gate = new object();
         private string devicePath;
-        private readonly MouseTransport transport;
+        private readonly PointerTransport transport;
         private readonly IHidReportTransport hid;
-        private readonly Func<MouseSnapshot, string> saveBackup;
+        private readonly Func<PointerSnapshot, string> saveBackup;
         private readonly Func<long> monotonicMilliseconds;
         private IDiagnosticSink diagnostics;
         public PeripheralDefinition Model => If603Definition.Instance;
@@ -29,8 +29,8 @@ namespace DeviceCompanion
         public event Action<ConnectionReading> ConnectionChanged;
         internal readonly DeviceConnectionState Connection = new DeviceConnectionState();
         internal BatteryState Battery { get { return Connection.Battery; } }
-        public MouseConnectionState ConnectionState { get { lock (gate) { return Connection.State; } } }
-        public MouseTransport Transport { get { return transport; } }
+        public PointerConnectionState ConnectionState { get { lock (gate) { return Connection.State; } } }
+        public PointerTransport Transport { get { return transport; } }
         public bool IsConnected { get { lock (gate) { return !disposed; } } }
         void IPeripheralDriver.AttachDiagnostics(IDiagnosticSink sink) { diagnostics = sink; }
 
@@ -52,7 +52,7 @@ namespace DeviceCompanion
                 }
                 catch
                 {
-                    if (transport == MouseTransport.UsbCable) ObserveConnection(MouseConnectionState.MouseOffline);
+                    if (transport == PointerTransport.UsbCable) ObserveConnection(PointerConnectionState.PointerOffline);
                     Dispose();
                     throw;
                 }
@@ -68,8 +68,8 @@ namespace DeviceCompanion
         private bool RouteNotification()
         {
             // Cable ED/battery events remain unvalidated; only DPI is routed.
-            MouseConnectionState state;
-            if (transport == MouseTransport.WirelessReceiver && Protocol.TryDecodeConnection(reportPayload, 0, true, out state))
+            PointerConnectionState state;
+            if (transport == PointerTransport.WirelessReceiver && Protocol.TryDecodeConnection(reportPayload, 0, true, out state))
             {
                 ObserveConnection(state);
                 return true;
@@ -77,14 +77,14 @@ namespace DeviceCompanion
             int stage;
             if (Protocol.TryDecodeStageNotification(reportPayload, 0, transport, out stage))
             {
-                if (Connection.State != MouseConnectionState.MouseOnline &&
-                    !(transport == MouseTransport.UsbCable && Connection.State == MouseConnectionState.Unknown)) return true;
+                if (Connection.State != PointerConnectionState.PointerOnline &&
+                    !(transport == PointerTransport.UsbCable && Connection.State == PointerConnectionState.Unknown)) return true;
                 Notifications.Observe(stage);
                 Action<int> handler = StageChanged;
                 if (handler != null && Connection.TelemetryCurrent) handler(stage);
                 return true;
             }
-            if (transport == MouseTransport.UsbCable)
+            if (transport == PointerTransport.UsbCable)
                 return reportPayload[1] == 0xed || reportPayload[1] == 0xfa;
             int percent; bool charging;
             if (!Protocol.TryDecodeBatteryNotification(reportPayload, 0, out percent, out charging)) return false;
@@ -99,7 +99,7 @@ namespace DeviceCompanion
 
         private MouseDevice(PeripheralCandidate candidate) : this(candidate, PeripheralRegistry.Default.OpenTransport(candidate)) { }
 
-        internal MouseDevice(PeripheralCandidate candidate, IHidReportTransport reportTransport, Func<MouseSnapshot, string> backup = null,
+        internal MouseDevice(PeripheralCandidate candidate, IHidReportTransport reportTransport, Func<PointerSnapshot, string> backup = null,
             Func<long> monotonicMilliseconds = null)
         {
             try
@@ -116,7 +116,7 @@ namespace DeviceCompanion
             catch { reportTransport.Dispose(); throw; }
         }
 
-        private void ObserveConnection(MouseConnectionState state)
+        private void ObserveConnection(PointerConnectionState state)
         {
             if (!Connection.Observe(state)) return;
             Action<ConnectionReading> handler = ConnectionChanged;
@@ -126,16 +126,16 @@ namespace DeviceCompanion
         private bool QueryOnline()
         {
             byte[] reply = Exchange(new byte[] { 0x55, 0xed, 0, 1, 0x2e, 0, 0, 0 });
-            MouseConnectionState state;
+            PointerConnectionState state;
             if (!Protocol.TryDecodeConnectionReply(reply, out state))
                 throw new InvalidDataException(L.Get("Device.OnlineFraming"));
             ObserveConnection(state);
-            return state == MouseConnectionState.MouseOnline;
+            return state == PointerConnectionState.PointerOnline;
         }
 
         // Returns null while ED reports offline/unknown, or if a connection
         // transition interrupts this read. No telemetry is usable in that case.
-        public MouseSnapshot ReadSnapshot()
+        public PointerSnapshot ReadSnapshot()
         {
             lock (gate)
             {
@@ -143,22 +143,22 @@ namespace DeviceCompanion
                 try { return ReadSnapshotCore(); }
                 catch
                 {
-                    if (transport == MouseTransport.UsbCable) ObserveConnection(MouseConnectionState.MouseOffline);
+                    if (transport == PointerTransport.UsbCable) ObserveConnection(PointerConnectionState.PointerOffline);
                     Dispose();
                     throw;
                 }
             }
         }
 
-        private MouseSnapshot ReadSnapshotCore()
+        private PointerSnapshot ReadSnapshotCore()
         {
-            if (transport == MouseTransport.UsbCable) return ReadWiredSnapshot();
+            if (transport == PointerTransport.UsbCable) return ReadWiredSnapshot();
             if (!QueryOnline()) return null;
             long generation = Connection.Generation;
             byte[] rawFirmware;
             string firmware = ReadFirmware(out rawFirmware);
             if (!Connection.IsOnlineGeneration(generation)) return null;
-            MouseSnapshot snapshot = ReadSettings();
+            PointerSnapshot snapshot = ReadSettings();
             if (!Connection.IsOnlineGeneration(generation)) return null;
             snapshot.Firmware = firmware;
             snapshot.RawFirmware = rawFirmware;
@@ -178,15 +178,15 @@ namespace DeviceCompanion
             return snapshot;
         }
 
-        private MouseSnapshot ReadWiredSnapshot()
+        private PointerSnapshot ReadWiredSnapshot()
         {
             byte[] rawFirmware;
             string firmware = ReadFirmware(out rawFirmware);
-            MouseSnapshot snapshot = ReadSettings();
+            PointerSnapshot snapshot = ReadSettings();
             byte[] battery = Exchange(new byte[] { 0x55, 0x30, 0xa5, 0x0b, 0x2e, 1, 1, 0, 0, 0 });
             // No ED query: a validated direct handle plus the complete successful
             // read sequence proves cable availability, not radio mouse presence.
-            ObserveConnection(MouseConnectionState.MouseOnline);
+            ObserveConnection(PointerConnectionState.PointerOnline);
             Battery.Observe(battery[8], battery[9] == 1, false, Model.Id);
             Connection.EstablishSnapshot(Connection.Generation);
             snapshot.ConnectionIdentity = Connection;
@@ -205,9 +205,9 @@ namespace DeviceCompanion
             return Protocol.DecodeFirmware(rawFirmware, transport);
         }
 
-        private MouseSnapshot ReadSettings()
+        private PointerSnapshot ReadSettings()
         {
-            MouseSnapshot snapshot = Protocol.DecodeSettings(Exchange(new byte[] { 0x55, 0x0e }));
+            PointerSnapshot snapshot = Protocol.DecodeSettings(Exchange(new byte[] { 0x55, 0x0e }));
             snapshot.Model = Model;
             snapshot.DevicePath = devicePath;
             snapshot.PhysicalId = hid.Endpoint.PhysicalId;
@@ -222,12 +222,12 @@ namespace DeviceCompanion
             return snapshot;
         }
 
-        public MouseSnapshot Apply(MouseSnapshot expected, int[] dpi, int activeStage, int pollingCode)
+        public PointerSnapshot Apply(PointerSnapshot expected, int[] dpi, int activeStage, int pollingCode)
         {
             lock (gate)
             {
                 ThrowIfDisposed();
-                DeviceIdentity.RequireSettingsWrite(transport, expected == null ? MouseTransport.Unknown : expected.Transport);
+                DeviceIdentity.RequireSettingsWrite(transport, expected == null ? PointerTransport.Unknown : expected.Transport);
                 if (expected?.Model == null || !ReferenceEquals(expected.Model, Model) || expected.SessionIdentity == null)
                     throw new InvalidOperationException(L.Get("Device.UnknownSnapshotModel"));
                 if (hid.RequiresContinuousSessionForWrites && !ReferenceEquals(expected.SessionIdentity, hid.SessionIdentity))
@@ -243,8 +243,8 @@ namespace DeviceCompanion
                 if (!String.Equals(devicePath, expected.DevicePath, StringComparison.OrdinalIgnoreCase) ||
                     String.IsNullOrEmpty(expected.PhysicalId) || !String.Equals(hid.Endpoint.PhysicalId, expected.PhysicalId, StringComparison.Ordinal))
                 { Refuse("different-device"); throw new InvalidOperationException(L.Get("Device.DifferentDevice")); }
-                MouseSnapshot cableBaseline = transport == MouseTransport.UsbCable ? ReadWiredSnapshot() : null;
-                if (transport == MouseTransport.WirelessReceiver && !QueryOnline())
+                PointerSnapshot cableBaseline = transport == PointerTransport.UsbCable ? ReadWiredSnapshot() : null;
+                if (transport == PointerTransport.WirelessReceiver && !QueryOnline())
                 { Refuse("not-online"); throw new InvalidOperationException(L.Get("Device.NotOnline")); }
                 long generation = Connection.Generation;
                 if (Object.ReferenceEquals(expected.ConnectionIdentity, Connection) && expected.ConnectionGeneration != generation)
@@ -255,7 +255,7 @@ namespace DeviceCompanion
                 if (!Protocol.SupportsSettingsWrites(transport, firmware) ||
                     !String.Equals(firmware, expectedFirmware, StringComparison.Ordinal))
                 { Refuse("firmware"); throw new InvalidOperationException(L.Get("Device.WriteFirmware")); }
-                MouseSnapshot fresh = cableBaseline ?? ReadSettings();
+                PointerSnapshot fresh = cableBaseline ?? ReadSettings();
                 RequireOnlineGeneration(generation);
                 fresh.Firmware = firmware;
                 fresh.RawFirmware = rawFirmware;
@@ -264,7 +264,7 @@ namespace DeviceCompanion
                 byte[] write = Protocol.BuildSettingsWrite(fresh.RawSettings, requestedDpi, activeStage, pollingCode, transport);
                 if (BytesEqual(write, fresh.RawSettings, 8))
                 {
-                    MouseSnapshot unchanged = ReadSnapshotCore();
+                    PointerSnapshot unchanged = ReadSnapshotCore();
                     RequireOnlineGeneration(generation);
                     if (unchanged == null) { Refuse("readback-connection"); throw new InvalidOperationException(L.Get("Device.ReadbackConnection")); }
                     return unchanged;
@@ -273,7 +273,7 @@ namespace DeviceCompanion
                 // Reject queued DPI/connection changes. Wireless additionally checks
                 // ED; cable re-reads settings on the same validated direct handle.
                 DrainBeforeWrite(generation, fresh.NotificationRevision);
-                if (transport == MouseTransport.WirelessReceiver)
+                if (transport == PointerTransport.WirelessReceiver)
                 {
                     if (!QueryOnline())
                     { Refuse("no-longer-online"); throw new InvalidOperationException(L.Get("Device.NoLongerOnline")); }
@@ -288,7 +288,7 @@ namespace DeviceCompanion
                 {
                     Exchange(write);
                     RequireOnlineGeneration(generation);
-                    MouseSnapshot after = ReadSnapshotCore();
+                    PointerSnapshot after = ReadSnapshotCore();
                     RequireOnlineGeneration(generation);
                     if (after == null || !BytesEqual(write, after.RawSettings, 8))
                         throw new InvalidDataException(L.Get("Device.ReadbackMismatch"));
@@ -315,7 +315,7 @@ namespace DeviceCompanion
                 L.Get("Views.Diagnostics.WriteGuard", reason));
         }
 
-        private string SaveBackupLogging(MouseSnapshot snapshot)
+        private string SaveBackupLogging(PointerSnapshot snapshot)
         {
             try
             {
@@ -358,9 +358,9 @@ namespace DeviceCompanion
                 throw new InvalidOperationException(L.Get("Device.StageChanged"));
         }
 
-        private static string SaveBackup(MouseSnapshot snapshot) => SaveBackup(snapshot, Path.Combine(AppPaths.DataDirectory, "backups"));
+        private static string SaveBackup(PointerSnapshot snapshot) => SaveBackup(snapshot, Path.Combine(AppPaths.DataDirectory, "backups"));
 
-        internal static string SaveBackup(MouseSnapshot snapshot, string directory)
+        internal static string SaveBackup(PointerSnapshot snapshot, string directory)
         {
             Directory.CreateDirectory(directory);
             string path = Path.Combine(directory, DateTime.UtcNow.ToString("yyyyMMdd-HHmmss-fffffff", CultureInfo.InvariantCulture) + "-" + Guid.NewGuid().ToString("N") + ".txt");
@@ -401,7 +401,7 @@ namespace DeviceCompanion
                     ReadReport();
                     if (RouteNotification() || reportPayload[1] != command) continue;
                     byte[] payload = (byte[])reportPayload.Clone();
-                    if (transport == MouseTransport.UsbCable && command == 0x30) Protocol.ValidateWiredBatteryReply(payload);
+                    if (transport == PointerTransport.UsbCable && command == 0x30) Protocol.ValidateWiredBatteryReply(payload);
                     else Protocol.ValidateReply(payload, command);
                     return payload;
                 }

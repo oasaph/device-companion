@@ -31,7 +31,7 @@ internal static class Verify
             TestCases.Suite("runner", TestRunnerTests.Run);
             TestCases.Suite("settings-persistence", SettingsPersistenceTests.Run);
             TestCases.Suite("csv", BatteryHistoryCsvTests.Run);
-            TestCases.Suite("monitor", MouseMonitorTests.Run);
+            TestCases.Suite("monitor", PointerMonitorTests.Run);
             TestCases.Suite("headset", HeadsetTests.Run);
             TestCases.Suite("registry", RegistryTests.Run);
             TestCases.Suite("observation", ObservationLifecycleTests.Run);
@@ -57,16 +57,16 @@ internal static class Verify
             {
                 using (var device = new MouseDevice())
                 {
-                    MouseSnapshot before = device.ReadSnapshot();
+                    PointerSnapshot before = device.ReadSnapshot();
                     if (before == null) throw new InvalidOperationException("Receiver responded but mouse online state is not confirmed. No hardware writes attempted.");
                     Console.WriteLine("LIVE: transport={0}; firmware={1}; battery={2}; stage={3}; dpi={4}; poll-code={5}", before.Transport, before.Firmware, before.BatteryPercent, before.ActiveStage, before.Dpi[before.ActiveStage - 1], before.PollingCode);
                     if (Array.IndexOf(args, "--hardware-roundtrip") >= 0)
                     {
                         int temporaryStage = before.ActiveStage == 1 ? 2 : before.ActiveStage - 1;
                         Console.WriteLine("AUTHORIZED HARDWARE TEST: stage {0} -> {1}, then restore", before.ActiveStage, temporaryStage);
-                        MouseSnapshot temporary = device.Apply(before, before.Dpi, temporaryStage, before.PollingCode);
+                        PointerSnapshot temporary = device.Apply(before, before.Dpi, temporaryStage, before.PollingCode);
                         Console.WriteLine("PASS: temporary stage readback = " + temporary.ActiveStage);
-                        MouseSnapshot restored = device.Apply(temporary, before.Dpi, before.ActiveStage, before.PollingCode);
+                        PointerSnapshot restored = device.Apply(temporary, before.Dpi, before.ActiveStage, before.PollingCode);
                         Require(restored.RawSettings.Skip(8).SequenceEqual(before.RawSettings.Skip(8)), "Original settings body was not restored");
                         Console.WriteLine("PASS: original settings body restored exactly; stage=" + restored.ActiveStage);
                     }
@@ -85,20 +85,20 @@ internal static class Verify
     {
             byte[] original = Hex("aa 0e 00 e4 38 00 00 00 00 01 02 06 04 20 03 b0 04 40 06 60 09 a0 0f 40 1f 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 02 01 0a ff ff 00 00 00 00 00 00 00 00 00 00");
             byte[] baseline = (byte[])original.Clone();
-            MouseSnapshot decoded = Protocol.DecodeSettings(original);
+            PointerSnapshot decoded = Protocol.DecodeSettings(original);
             Require(decoded.Dpi.SequenceEqual(new[] {800,1200,1600,2400,4000,8000}) && decoded.ActiveStage == 4 && decoded.PollingCode == 2, "Recorded IF-603 decoding");
-            byte[] write = Protocol.BuildSettingsWrite(original, decoded.Dpi, 3, 2, MouseTransport.WirelessReceiver);
+            byte[] write = Protocol.BuildSettingsWrite(original, decoded.Dpi, 3, 2, PointerTransport.WirelessReceiver);
             Require(original.SequenceEqual(baseline), "Write construction must not mutate the saved profile");
             Require(write.Take(8).SequenceEqual(Hex("55 0f ae 0a 2f 01 01 01")), "Family write envelope");
             for (int i = 8; i < 64; i++) Require(write[i] == (i == 12 ? 3 : original[i]), "Stage change corrupted preserved byte " + i);
-            byte[] changed = Protocol.BuildSettingsWrite(original, new[] {200,500,1000,2000,4000,8000}, 6, 4, MouseTransport.WirelessReceiver);
+            byte[] changed = Protocol.BuildSettingsWrite(original, new[] {200,500,1000,2000,4000,8000}, 6, 4, PointerTransport.WirelessReceiver);
             changed[0] = 0xaa; changed[1] = 0x0e; Array.Copy(original, 2, changed, 2, 6);
             var roundtrip = Protocol.DecodeSettings(changed);
             Require(roundtrip.Dpi.SequenceEqual(new[] {200,500,1000,2000,4000,8000}) && roundtrip.ActiveStage == 6 && roundtrip.PollingCode == 4, "DPI encoding round trip");
-            Reject(delegate { Protocol.BuildSettingsWrite(original, new[] {0,1200,1600,2400,4000,8000}, 4, 2, MouseTransport.WirelessReceiver); });
-            Reject(delegate { Protocol.BuildSettingsWrite(original, new[] {850,1200,1600,2400,4000,8000}, 4, 2, MouseTransport.WirelessReceiver); });
-            Reject(delegate { Protocol.BuildSettingsWrite(original, decoded.Dpi, 0, 2, MouseTransport.WirelessReceiver); });
-            Reject(delegate { Protocol.BuildSettingsWrite(original, decoded.Dpi, 4, 5, MouseTransport.WirelessReceiver); });
+            Reject(delegate { Protocol.BuildSettingsWrite(original, new[] {0,1200,1600,2400,4000,8000}, 4, 2, PointerTransport.WirelessReceiver); });
+            Reject(delegate { Protocol.BuildSettingsWrite(original, new[] {850,1200,1600,2400,4000,8000}, 4, 2, PointerTransport.WirelessReceiver); });
+            Reject(delegate { Protocol.BuildSettingsWrite(original, decoded.Dpi, 0, 2, PointerTransport.WirelessReceiver); });
+            Reject(delegate { Protocol.BuildSettingsWrite(original, decoded.Dpi, 4, 5, PointerTransport.WirelessReceiver); });
             Reject(delegate { Protocol.DecodeSettings(new byte[63]); });
             byte[] bad = (byte[])original.Clone(); bad[12] = 7;
             Reject(delegate { Protocol.DecodeSettings(bad); });

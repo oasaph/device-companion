@@ -14,7 +14,7 @@ for ($i=0; $i -lt 12; $i++) {
 }
 $rows = @()
 try {
-    if ($device.Transport -ne [DeviceCompanion.MouseTransport]::WirelessReceiver) { throw 'This discovery script is receiver-only. Disconnect the mouse cable and connect its receiver.' }
+    if ($device.Transport -ne [DeviceCompanion.PointerTransport]::WirelessReceiver) { throw 'This discovery script is receiver-only. Disconnect the mouse cable and connect its receiver.' }
     $queries = @(
         @{Name='version'; Query=[DeviceCompanion.If603ReadQuery]::Firmware; Bytes=[byte[]](0x55,0x03); Source='Previously verified IF-603 read'},
         @{Name='settings'; Query=[DeviceCompanion.If603ReadQuery]::Settings; Bytes=[byte[]](0x55,0x0e); Source='Previously verified IF-603 read'},

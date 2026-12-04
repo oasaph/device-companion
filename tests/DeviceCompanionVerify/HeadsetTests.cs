@@ -275,7 +275,7 @@ namespace DeviceCompanion
                 : throw new System.IO.IOException("fixture mouse unavailable");
 
             var registry = new PeripheralRegistry(backend, If603Definition.Instance);
-            var mouseMonitor = new MouseMonitor(registry);
+            var mouseMonitor = new PointerMonitor(registry);
             var headsetMonitor = new HeadsetMonitor(backend);
             var read = new ManualResetEventSlim();
             int percent = -1;

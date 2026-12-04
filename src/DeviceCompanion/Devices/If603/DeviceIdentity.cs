@@ -18,8 +18,8 @@ namespace DeviceCompanion
             {
                 if (!candidate.Model.TryMatch(candidate.Endpoint, out PeripheralTransportIdentity identity) || identity != candidate.Identity)
                     throw new ArgumentException(L.Get("Device.InvalidCandidate"), nameof(candidates));
-                if (identity.Transport == MouseTransport.UsbCable) { cable = candidate; cables++; }
-                else if (identity.Transport == MouseTransport.WirelessReceiver) { receiver = candidate; receivers++; }
+                if (identity.Transport == PointerTransport.UsbCable) { cable = candidate; cables++; }
+                else if (identity.Transport == PointerTransport.WirelessReceiver) { receiver = candidate; receivers++; }
                 else throw new ArgumentException(L.Get("Device.InvalidCandidate"), nameof(candidates));
             }
             if (cables > 1 || (cables == 0 && receivers > 1))
@@ -29,9 +29,9 @@ namespace DeviceCompanion
             throw new ReceiverNotFoundException(L.Get("Device.NoIf603"));
         }
 
-        internal static void RequireSettingsWrite(MouseTransport transport, MouseTransport snapshotTransport)
+        internal static void RequireSettingsWrite(PointerTransport transport, PointerTransport snapshotTransport)
         {
-            if ((transport != MouseTransport.WirelessReceiver && transport != MouseTransport.UsbCable) || transport != snapshotTransport)
+            if ((transport != PointerTransport.WirelessReceiver && transport != PointerTransport.UsbCable) || transport != snapshotTransport)
                 throw new InvalidOperationException(L.Get("Device.SnapshotTransport"));
         }
     }

@@ -42,7 +42,7 @@ namespace DeviceCompanion
         private readonly Queue<DeviceCandidate> addQueue = new Queue<DeviceCandidate>();
         private bool addPromptOpen, addToastShown;
 
-        private bool MouseConnected => connection == MouseConnectionState.MouseOnline;
+        private bool MouseConnected => connection == PointerConnectionState.PointerOnline;
         private string MouseModelId => snapshot?.Model.Id ?? monitor.ActiveModel?.Id ?? If603Definition.Instance.Id;
         private string MouseName => snapshot?.Model.DisplayName ?? monitor.ActiveModel?.DisplayName ?? If603Definition.Instance.DisplayName;
         private string HeadsetName => HeadsetDefinition.Instance.DisplayName;

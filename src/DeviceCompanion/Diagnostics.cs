@@ -212,7 +212,7 @@ namespace DeviceCompanion
         // A graceful exit removes the session marker so the next start is not flagged.
         internal void MarkCleanExit() { journal?.MarkCleanExit(); }
 
-        internal void SetConnection(MouseConnectionState state)
+        internal void SetConnection(PointerConnectionState state)
         {
             string value = state.ToString();
             lock (gate)
@@ -247,8 +247,8 @@ namespace DeviceCompanion
 
         internal static string ConnectionLabel(string connection) => connection switch
         {
-            "MouseOnline" => L.Get("Views.Connection.MouseOnline"),
-            "MouseOffline" => L.Get("Views.Connection.MouseOffline"),
+            "PointerOnline" => L.Get("Views.Connection.PointerOnline"),
+            "PointerOffline" => L.Get("Views.Connection.PointerOffline"),
             "ReceiverMissing" => L.Get("Views.Connection.ReceiverMissing"),
             "ReceiverUnavailable" => L.Get("Views.Connection.ReceiverUnavailable"),
             "Unknown" => L.Get("Views.Connection.Unknown"),
@@ -273,8 +273,8 @@ namespace DeviceCompanion
         private static string EventKind(string kind) =>
             !string.IsNullOrEmpty(kind) && L.TryGet("Views.Diagnostics.Kind." + kind, out string value) ? value : L.Get("Views.Diagnostics.Kind.Other");
 
-        internal string CreateSupportJson(CompanionSettings settings, MouseSnapshot snapshot, BatteryReading battery, int activeStage,
-            bool telemetryCurrent = false, MouseTransport transport = MouseTransport.Unknown, bool autostart = false, bool closeToTray = false,
+        internal string CreateSupportJson(CompanionSettings settings, PointerSnapshot snapshot, BatteryReading battery, int activeStage,
+            bool telemetryCurrent = false, PointerTransport transport = PointerTransport.Unknown, bool autostart = false, bool closeToTray = false,
             ReportEnvironment environment = null)
         {
             DiagnosticEvent[] items;

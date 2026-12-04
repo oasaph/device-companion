@@ -49,7 +49,7 @@ internal sealed class OnlineCapture:Form
         start.Enabled=false;prompt.Text="Opening receiver...";
         try{
             var device=await Task.Run(delegate{for(int attempt=0;;attempt++){try{return new If603CaptureSession();}catch(System.ComponentModel.Win32Exception e){if((e.NativeErrorCode!=32&&e.NativeErrorCode!=33)||attempt>=24)throw;Thread.Sleep(200);}}});
-            if(device.Transport!=MouseTransport.WirelessReceiver){device.Dispose();throw new InvalidOperationException("This online-status capture is receiver-only. Unplug the mouse cable and connect its receiver.");}
+            if(device.Transport!=PointerTransport.WirelessReceiver){device.Dispose();throw new InvalidOperationException("This online-status capture is receiver-only. Unplug the mouse cable and connect its receiver.");}
             elapsed.Start();recording=true;start.Visible=false;worker=Task.Run(delegate{CaptureReports(device);});Console.WriteLine("ONLINE_STARTED duration=80s");Console.Out.Flush();
         }catch(Exception e){Record("start_error",e.GetBaseException().Message);prompt.Text="Not recording: "+e.GetBaseException().Message;start.Enabled=true;Console.WriteLine("ONLINE_ERROR "+e.GetBaseException().Message);}
     }
@@ -72,7 +72,7 @@ internal sealed class OnlineCapture:Form
             {
                 int currentPhase=phase;if(currentPhase<0){Thread.Sleep(20);continue;}
                 long now=elapsed.ElapsedMilliseconds;
-                if(device==null){if(now<nextQuery){Thread.Sleep(50);continue;}try{device=new If603CaptureSession();if(device.Transport!=MouseTransport.WirelessReceiver){device.Dispose();device=null;throw new InvalidOperationException("Receiver-only capture: disconnect the mouse cable.");}Record("receiver_open","metadata/open succeeded");}catch(Exception e){Record("open_error",e.GetBaseException().Message);nextQuery=now+3000;Thread.Sleep(50);continue;}}
+                if(device==null){if(now<nextQuery){Thread.Sleep(50);continue;}try{device=new If603CaptureSession();if(device.Transport!=PointerTransport.WirelessReceiver){device.Dispose();device=null;throw new InvalidOperationException("Receiver-only capture: disconnect the mouse cable.");}Record("receiver_open","metadata/open succeeded");}catch(Exception e){Record("open_error",e.GetBaseException().Message);nextQuery=now+3000;Thread.Sleep(50);continue;}}
                 if(currentPhase!=previousPhase){previousPhase=currentPhase;nextQuery=Math.Max(nextQuery,now+1000);}
                 try{
                     if(pendingAt<0&&now>=nextQuery){

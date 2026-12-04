@@ -183,10 +183,10 @@ namespace DeviceCompanion
             var decoded = Protocol.DecodeSettings(fewer);
             Check(decoded.ActiveStage == 2 && decoded.Dpi[2] == 0, "inactive zero slot is legal for read-only short table");
             Check(Throws<InvalidOperationException>(() => Protocol.BuildSettingsWrite(fewer, new[] { 800, 1200, 1600, 2400, 4000, 8000 }, 1, 3,
-                MouseTransport.UsbCable)).Message == L.Get("Device.WriteStageCount"), "short stage table must not be rewritten as six-stage schema");
+                PointerTransport.UsbCable)).Message == L.Get("Device.WriteStageCount"), "short stage table must not be rewritten as six-stage schema");
             foreach (int[] dpi in new[] { null, Array.Empty<int>(), new[] { 800 }, new int[7] })
                 Check(Throws<ArgumentException>(() => Protocol.BuildSettingsWrite(ScriptedHidTransport.Settings(), dpi, 1, 3,
-                    MouseTransport.WirelessReceiver)).ParamName == "dpi", "DPI shape is checked before indexing caller array");
+                    PointerTransport.WirelessReceiver)).ParamName == "dpi", "DPI shape is checked before indexing caller array");
         }
         private static void DescriptorBoundaries()
         {
@@ -229,7 +229,7 @@ namespace DeviceCompanion
             var transport = new ScriptedHidTransport(false);
             foreach (var item in cases) transport.Expect(item.Request, item.Reply);
             using var capture = new If603CaptureSession(transport.Candidate, transport);
-            Check(capture.Transport == MouseTransport.WirelessReceiver, "facade exposes matched transport");
+            Check(capture.Transport == PointerTransport.WirelessReceiver, "facade exposes matched transport");
             foreach (var item in cases)
                 Check(capture.Query(item.Query, 2000).SequenceEqual(item.Reply), "fixed query returns exact matching payload: " + item.Query);
             Check(transport.Writes.Count == cases.Length && transport.WriteTimeouts.All(t => t > 0 && t <= 2000),
@@ -240,7 +240,7 @@ namespace DeviceCompanion
         {
             var transport = new ScriptedHidTransport();
             using var capture = new If603CaptureSession(transport.Candidate, transport);
-            Check(capture.Transport == MouseTransport.UsbCable, "cable identity retained");
+            Check(capture.Transport == PointerTransport.UsbCable, "cable identity retained");
             foreach (int timeout in new[] { -1, 0, 2001 })
             {
                 Throws<ArgumentOutOfRangeException>(() => capture.SendQuery(If603ReadQuery.Firmware, timeout));

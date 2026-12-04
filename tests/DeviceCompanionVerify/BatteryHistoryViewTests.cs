@@ -191,12 +191,12 @@ namespace DeviceCompanion
                     Check(row.GetLogicalDescendants().OfType<TextBlock>().Any(text => text.Text ==
                         L.Get("Views.History.State." + (state == "unexpected" ? "Unknown" : state))), "session state label incorrect");
                 }
-                foreach (string reason in new[] { "Mouse connection: MouseOffline / WirelessReceiver", "Mouse connection: no separator", "custom reason" })
+                foreach (string reason in new[] { "Mouse connection: PointerOffline / WirelessReceiver", "Mouse connection: no separator", "custom reason" })
                 {
                     var row = list.ItemTemplate.Build(new BatteryChargeSession { FirstObservedAt = DateTime.UtcNow,
                         LastObservedAt = DateTime.UtcNow, State = "Incomplete", Reason = reason });
                     string expected = reason.Contains(" / ") ? L.Get("Views.History.ConnectionReason",
-                        DiagnosticsState.ConnectionLabel("MouseOffline"), DiagnosticsState.TransportLabel("WirelessReceiver")) : reason;
+                        DiagnosticsState.ConnectionLabel("PointerOffline"), DiagnosticsState.TransportLabel("WirelessReceiver")) : reason;
                     Check(row.GetLogicalDescendants().OfType<TextBlock>().Any(text => text.Text ==
                         L.Get("Views.History.SessionStateReason", L.Get("Views.History.State.Incomplete"), expected)), "connection/custom reason presentation incorrect");
                 }

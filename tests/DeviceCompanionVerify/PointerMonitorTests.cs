@@ -9,7 +9,7 @@ using System.Threading.Tasks;
 
 namespace DeviceCompanion
 {
-    public static class MouseMonitorTests
+    public static class PointerMonitorTests
     {
         public static void Run()
         {
@@ -51,7 +51,7 @@ namespace DeviceCompanion
             driver.Snapshot = d =>
             {
                 d.Stage(1); // Older than the settings response: do not replay it.
-                MouseSnapshot snapshot = d.Fresh();
+                PointerSnapshot snapshot = d.Fresh();
                 d.BatteryEvent(40);
                 d.BatteryEvent(61);
                 d.Stage(3);
@@ -89,14 +89,14 @@ namespace DeviceCompanion
             Wait(driver.Idle, "online snapshot");
             driver.Notify(d =>
             {
-                d.ConnectionEvent(MouseConnectionState.MouseOffline);
+                d.ConnectionEvent(PointerConnectionState.PointerOffline);
                 d.Stage(2);
-                d.ConnectionEvent(MouseConnectionState.MouseOnline);
+                d.ConnectionEvent(PointerConnectionState.PointerOnline);
                 d.Stage(3);
                 d.BatteryEvent(50);
             });
             Wait(reconcile.Entered, "wake reconciliation");
-            Check(String.Join(",", events) == "connection:Unknown,connection:MouseOnline,snapshot,connection:MouseOffline,connection:MouseOnline", "connection gap is visible and telemetry stays stale before a fresh snapshot");
+            Check(String.Join(",", events) == "connection:Unknown,connection:PointerOnline,snapshot,connection:PointerOffline,connection:PointerOnline", "connection gap is visible and telemetry stays stale before a fresh snapshot");
             using var fresh = new ManualResetEventSlim();
             f.Monitor.BatteryChanged += _ => fresh.Set();
             reconcile.Release.Set();
@@ -118,8 +118,8 @@ namespace DeviceCompanion
                 if (++reads == 1)
                 {
                     d.Fresh();
-                    d.ConnectionEvent(MouseConnectionState.MouseOffline);
-                    d.ConnectionEvent(MouseConnectionState.MouseOnline);
+                    d.ConnectionEvent(PointerConnectionState.PointerOffline);
+                    d.ConnectionEvent(PointerConnectionState.PointerOnline);
                     d.Stage(2);
                     d.BatteryEvent(42);
                     return null; // Real drivers discard a response spanning a connection epoch.
@@ -133,7 +133,7 @@ namespace DeviceCompanion
             f.Monitor.BatteryChanged += _ => events.Enqueue("battery");
             f.Monitor.Start();
             Wait(secondRead.Entered, "discarded command reconciliation");
-            Check(String.Join(",", events) == "Unknown,MouseOnline,MouseOffline,MouseOnline", "command-time connection edges survive while stale snapshot and telemetry are withheld");
+            Check(String.Join(",", events) == "Unknown,PointerOnline,PointerOffline,PointerOnline", "command-time connection edges survive while stale snapshot and telemetry are withheld");
             secondRead.Release.Set();
             Wait(driver.Idle, "fresh command-gap snapshot");
             Check(String.Join(",", events).EndsWith("snapshot,battery", StringComparison.Ordinal) && reads == 2 && f.Backend.Opens == 1, "discarded online read reconciles without reconnect or duplicate stage");
@@ -147,7 +147,7 @@ namespace DeviceCompanion
             Block reading = f.Block();
             Block applying = f.Block();
             first.Snapshot = d => { reading.Hold(); return d.Fresh(); };
-            MouseSnapshot expected = first.Fresh();
+            PointerSnapshot expected = first.Fresh();
             object session = expected.SessionIdentity;
             DeviceConnectionState connection = expected.ConnectionIdentity;
             byte[] raw = expected.RawSettings;
@@ -158,7 +158,7 @@ namespace DeviceCompanion
                 calls.Enqueue("apply:" + stage);
                 Check(frozen.Model == f.Model && frozen.DevicePath == "first" && frozen.PhysicalId == "physical-first", "Apply freezes model and locator identity");
                 Check(ReferenceEquals(frozen.SessionIdentity, session) && ReferenceEquals(frozen.ConnectionIdentity, connection) && frozen.ConnectionGeneration == 1, "Apply preserves exact session and connection epoch");
-                Check(frozen.Transport == MouseTransport.WirelessReceiver && frozen.Firmware == "fixture", "Apply freezes transport and firmware");
+                Check(frozen.Transport == PointerTransport.WirelessReceiver && frozen.Firmware == "fixture", "Apply freezes transport and firmware");
                 Check(frozen.RawSettings[0] == 17 && !ReferenceEquals(frozen.RawSettings, raw) && values[0] == 400 && !ReferenceEquals(values, dpi), "Apply clones caller-owned settings and requested DPI");
                 Check(polling == 2, "Apply forwards polling");
                 if (stage == 0) applying.Hold();
@@ -167,9 +167,9 @@ namespace DeviceCompanion
             second.Snapshot = d => { calls.Enqueue("refresh"); return d.Fresh(); };
             f.Monitor.Start();
             Wait(reading.Entered, "blocked snapshot");
-            Task<MouseSnapshot> apply1 = f.Monitor.ApplyAsync(expected, dpi, 0, 2);
-            Task<MouseSnapshot> apply2 = f.Monitor.ApplyAsync(expected, dpi, 1, 2);
-            Task<MouseSnapshot> refresh = f.Monitor.RefreshAsync();
+            Task<PointerSnapshot> apply1 = f.Monitor.ApplyAsync(expected, dpi, 0, 2);
+            Task<PointerSnapshot> apply2 = f.Monitor.ApplyAsync(expected, dpi, 1, 2);
+            Task<PointerSnapshot> refresh = f.Monitor.RefreshAsync();
             raw[0] = 99;
             dpi[0] = 9900;
             expected.Model = null;
@@ -179,7 +179,7 @@ namespace DeviceCompanion
             expected.ConnectionIdentity = new DeviceConnectionState();
             expected.ConnectionGeneration = 999;
             expected.Firmware = "mutated";
-            expected.Transport = MouseTransport.Unknown;
+            expected.Transport = PointerTransport.Unknown;
             Check(!apply1.IsCompleted && !apply2.IsCompleted && !refresh.IsCompleted && f.Backend.Opens == 1, "requests wait behind the active read");
             reading.Release.Set();
             Wait(applying.Entered, "blocked Apply");
@@ -241,12 +241,12 @@ namespace DeviceCompanion
             using var f = new Fixture();
             Driver driver = f.Add("blocked");
             Block reading = f.Block();
-            driver.Snapshot = d => { reading.Hold(); d.Stage(4); d.BatteryEvent(70); d.ConnectionEvent(MouseConnectionState.MouseOffline); return d.Fresh(); };
+            driver.Snapshot = d => { reading.Hold(); d.Stage(4); d.BatteryEvent(70); d.ConnectionEvent(PointerConnectionState.PointerOffline); return d.Fresh(); };
             f.Monitor.Configure(false, 30);
             f.Monitor.Start();
-            Task<MouseSnapshot> active = f.Monitor.RefreshAsync();
+            Task<PointerSnapshot> active = f.Monitor.RefreshAsync();
             Wait(reading.Entered, "in-flight read");
-            Task<MouseSnapshot> pending = f.Monitor.RefreshAsync();
+            Task<PointerSnapshot> pending = f.Monitor.RefreshAsync();
             int events = 0;
             f.Monitor.SnapshotReceived += _ => Interlocked.Increment(ref events);
             f.Monitor.StageChanged += _ => Interlocked.Increment(ref events);
@@ -264,7 +264,7 @@ namespace DeviceCompanion
             Check(ReferenceEquals(stop, f.Monitor.StopAsync()), "repeated stop returns the same completion");
             driver.Stage(1);
             driver.BatteryEvent(20);
-            driver.ConnectionEvent(MouseConnectionState.MouseOnline);
+            driver.ConnectionEvent(PointerConnectionState.PointerOnline);
             Check(events == 0, "disposed driver callbacks are unsubscribed");
             try { f.Monitor.RefreshAsync(); throw new InvalidOperationException("refresh accepted after stop"); }
             catch (ObjectDisposedException) { }
@@ -285,7 +285,7 @@ namespace DeviceCompanion
             f.Monitor.ConnectionChanged += _ => throw new InvalidOperationException("synthetic connection subscriber failure");
             f.Monitor.ConnectionChanged += _ => observed.Enqueue("connection");
             f.Monitor.Unavailable += _ => Interlocked.Increment(ref unavailable);
-            driver.Snapshot = d => { MouseSnapshot s = d.Fresh(); d.BatteryEvent(30); d.Stage(2); return s; };
+            driver.Snapshot = d => { PointerSnapshot s = d.Fresh(); d.BatteryEvent(30); d.Stage(2); return s; };
             f.Monitor.Start();
             Wait(driver.Idle, "surviving subscribers");
             Check(String.Join(",", observed) == "connection,connection,snapshot,battery,stage" && unavailable == 0 && !driver.Disposed.IsSet, "subscriber exceptions neither starve other consumers nor disconnect");
@@ -349,13 +349,13 @@ namespace DeviceCompanion
         private static void BluetoothInputConnection()
         {
             var backend = new BluetoothBackend();
-            var monitor = new MouseMonitor(new PeripheralRegistry(backend, If603Definition.Instance));
+            var monitor = new PointerMonitor(new PeripheralRegistry(backend, If603Definition.Instance));
             using var signal = new ManualResetEventSlim();
             ConnectionReading observed = default;
             bool seen = false;
             monitor.ConnectionChanged += r =>
             {
-                if (r.Transport != MouseTransport.Bluetooth || r.State != MouseConnectionState.MouseOnline) return;
+                if (r.Transport != PointerTransport.Bluetooth || r.State != PointerConnectionState.PointerOnline) return;
                 observed = r; seen = true; signal.Set();
             };
             monitor.Start();
@@ -371,13 +371,13 @@ namespace DeviceCompanion
         private static void ReceiverOfflineBluetooth()
         {
             var backend = new HybridBackend();
-            var monitor = new MouseMonitor(new PeripheralRegistry(backend, backend.Model));
+            var monitor = new PointerMonitor(new PeripheralRegistry(backend, backend.Model));
             using var signal = new ManualResetEventSlim();
             ConnectionReading observed = default;
             bool seen = false;
             monitor.ConnectionChanged += r =>
             {
-                if (r.Transport != MouseTransport.Bluetooth || r.State != MouseConnectionState.MouseOnline) return;
+                if (r.Transport != PointerTransport.Bluetooth || r.State != PointerConnectionState.PointerOnline) return;
                 observed = r; seen = true; signal.Set();
             };
             monitor.Start();
@@ -393,27 +393,27 @@ namespace DeviceCompanion
         private sealed class HybridDefinition : PeripheralDefinition
         {
             internal static readonly HybridDefinition Instance = new HybridDefinition();
-            private readonly PeripheralTransportIdentity identity = new(MouseTransport.WirelessReceiver, 1, 2, 2, 0xff01, 0x10, 0, 64, 64, 0);
+            private readonly PeripheralTransportIdentity identity = new(PointerTransport.WirelessReceiver, 1, 2, 2, 0xff01, 0x10, 0, 64, 64, 0);
             public override string Id => "hybrid-fixture";
             public override string DisplayName => "Hybrid fixture";
             public override string Manufacturer => "Test";
             public override PeripheralCapabilities Capabilities => PeripheralCapabilities.InputTester;
             public override PeripheralSettings Settings { get; } = new(100, 8000, 100, 1, 125);
             public override IReadOnlyList<PeripheralTransportIdentity> SupportedTransports => new[] { identity };
-            public override bool SupportsDpiNotifications(MouseTransport transport) => false;
-            public override bool SupportsSettingsWrites(MouseTransport transport, string firmware) => false;
+            public override bool SupportsDpiNotifications(PointerTransport transport) => false;
+            public override bool SupportsSettingsWrites(PointerTransport transport, string firmware) => false;
             internal override bool TryMatch(HidEndpoint endpoint, out PeripheralTransportIdentity match)
             { match = identity; return endpoint.VendorId == 1 && endpoint.ProductId == 2; }
-            internal override bool TryMatchInput(PeripheralInputIdentity input, out MouseTransport transport)
+            internal override bool TryMatchInput(PeripheralInputIdentity input, out PointerTransport transport)
             {
-                transport = MouseTransport.Unknown;
+                transport = PointerTransport.Unknown;
                 if (input == null || input.Bus != HidBus.Bluetooth || input.VendorId != 3 || input.ProductId != 4 ||
                     !input.IsMouse || !input.HasRelativeX || !input.HasRelativeY ||
                     !input.HasLeft || !input.HasRight || !input.HasMiddle || String.IsNullOrEmpty(input.PhysicalId)) return false;
-                transport = MouseTransport.Bluetooth; return true;
+                transport = PointerTransport.Bluetooth; return true;
             }
             internal override PeripheralCandidate SelectDevice(IReadOnlyList<PeripheralCandidate> candidates) => candidates[0];
-            internal override void ValidateRequested(MouseSnapshot expected, int[] dpi, int stage, int polling) { }
+            internal override void ValidateRequested(PointerSnapshot expected, int[] dpi, int stage, int polling) { }
             internal override IPeripheralDriver Open(PeripheralCandidate candidate, IHidReportTransport transport) => (IPeripheralDriver)transport;
         }
 
@@ -444,7 +444,7 @@ namespace DeviceCompanion
             public void AttachDiagnostics(IDiagnosticSink sink) { Diagnostics = sink; }
             internal bool Disposed { get; private set; }
             public PeripheralDefinition Model => backend.Model;
-            public MouseTransport Transport => MouseTransport.WirelessReceiver;
+            public PointerTransport Transport => PointerTransport.WirelessReceiver;
             public bool IsConnected => !Disposed;
             public DeviceConnectionState Connection { get; } = new DeviceConnectionState();
             public BatteryState Battery => Connection.Battery;
@@ -454,12 +454,12 @@ namespace DeviceCompanion
             public event Action<ConnectionReading> ConnectionChanged { add { } remove { } }
             public bool TryReadPayload(Span<byte> destination, int timeoutMilliseconds) => false;
             public void WritePayload(ReadOnlySpan<byte> payload, int timeoutMilliseconds) => throw new InvalidOperationException("fixture has no control I/O");
-            public MouseSnapshot ReadSnapshot()
+            public PointerSnapshot ReadSnapshot()
             {
-                Connection.Observe(MouseConnectionState.MouseOffline);
+                Connection.Observe(PointerConnectionState.PointerOffline);
                 return null;
             }
-            public MouseSnapshot Apply(MouseSnapshot expected, int[] dpi, int activeStage, int pollingCode) => throw new InvalidOperationException("fixture has no writes");
+            public PointerSnapshot Apply(PointerSnapshot expected, int[] dpi, int activeStage, int pollingCode) => throw new InvalidOperationException("fixture has no writes");
             public bool ReadNotification(int timeoutMilliseconds) => false;
             public void Dispose() { Disposed = true; }
         }
@@ -508,13 +508,13 @@ namespace DeviceCompanion
         {
             internal readonly Backend Backend = new();
             internal readonly Definition Model;
-            internal readonly MouseMonitor Monitor;
+            internal readonly PointerMonitor Monitor;
             private readonly List<Driver> drivers = new();
             private readonly List<Block> blocks = new();
             internal Fixture(Scheduler scheduler = null, IDiagnosticSink diagnostics = null)
             {
                 Model = new Definition();
-                Monitor = new MouseMonitor(new PeripheralRegistry(Backend, Model),
+                Monitor = new PointerMonitor(new PeripheralRegistry(Backend, Model),
                     scheduler == null ? () => 0 : () => scheduler.Now,
                     scheduler == null ? null : scheduler.WaitForWork, diagnostics);
             }
@@ -574,7 +574,7 @@ namespace DeviceCompanion
 
         private sealed class Definition : PeripheralDefinition
         {
-            private readonly PeripheralTransportIdentity identity = new(MouseTransport.WirelessReceiver, 1, 2, 2, 0xff01, 0x10, 0, 64, 64, 0);
+            private readonly PeripheralTransportIdentity identity = new(PointerTransport.WirelessReceiver, 1, 2, 2, 0xff01, 0x10, 0, 64, 64, 0);
             internal Definition() { }
             public override string Id => "monitor-fixture";
             public override string DisplayName => "Monitor fixture";
@@ -582,15 +582,15 @@ namespace DeviceCompanion
             public override PeripheralCapabilities Capabilities => PeripheralCapabilities.Settings | PeripheralCapabilities.Battery | PeripheralCapabilities.Dpi;
             public override PeripheralSettings Settings { get; } = new(100, 8000, 100, 2, 125, 1000);
             public override IReadOnlyList<PeripheralTransportIdentity> SupportedTransports => new[] { identity };
-            public override bool SupportsDpiNotifications(MouseTransport transport) => true;
-            public override bool SupportsSettingsWrites(MouseTransport transport, string firmware) => true;
+            public override bool SupportsDpiNotifications(PointerTransport transport) => true;
+            public override bool SupportsSettingsWrites(PointerTransport transport, string firmware) => true;
             internal override bool TryMatch(HidEndpoint endpoint, out PeripheralTransportIdentity match)
             { match = identity; return endpoint.VendorId == 1 && endpoint.ProductId == 2; }
-            internal override bool TryMatchInput(PeripheralInputIdentity input, out MouseTransport transport)
-            { transport = MouseTransport.Unknown; return false; }
+            internal override bool TryMatchInput(PeripheralInputIdentity input, out PointerTransport transport)
+            { transport = PointerTransport.Unknown; return false; }
             internal override PeripheralCandidate SelectDevice(IReadOnlyList<PeripheralCandidate> candidates)
             { Check(candidates.Count == 1, "fixture discovery must be unambiguous"); return candidates[0]; }
-            internal override void ValidateRequested(MouseSnapshot expected, int[] dpi, int stage, int polling)
+            internal override void ValidateRequested(PointerSnapshot expected, int[] dpi, int stage, int polling)
             { Check(dpi != null && dpi.Length == 2, "invalid fixture DPI request"); }
             internal override IPeripheralDriver Open(PeripheralCandidate candidate, IHidReportTransport transport) => ((Transport)transport).Driver;
         }
@@ -606,15 +606,15 @@ namespace DeviceCompanion
             private volatile bool releaseReads;
             internal int WorkerThread;
             internal int DisposeThread;
-            internal Func<Driver, MouseSnapshot> Snapshot = d => d.Fresh();
-            internal Func<Driver, MouseSnapshot, int[], int, int, MouseSnapshot> Applying;
+            internal Func<Driver, PointerSnapshot> Snapshot = d => d.Fresh();
+            internal Func<Driver, PointerSnapshot, int[], int, int, PointerSnapshot> Applying;
             internal Driver(Definition model, string path)
             {
                 Model = model;
                 Endpoint = new HidEndpoint(path, "physical-" + path, HidBus.Usb, 1, 2, 0, 2, 0xff01, 0x10, 0, 64, 64, 0);
             }
             public PeripheralDefinition Model { get; }
-            public MouseTransport Transport => MouseTransport.WirelessReceiver;
+            public PointerTransport Transport => PointerTransport.WirelessReceiver;
             public bool IsConnected => !Disposed.IsSet;
             public DeviceConnectionState Connection { get; } = new();
             public BatteryState Battery => Connection.Battery;
@@ -630,8 +630,8 @@ namespace DeviceCompanion
             }
             public void AttachDiagnostics(IDiagnosticSink sink) { Diagnostics = sink; }
             internal IDiagnosticSink Diagnostics;
-            public MouseSnapshot ReadSnapshot() { CheckWorker(); return Snapshot(this); }
-            public MouseSnapshot Apply(MouseSnapshot expected, int[] dpi, int activeStage, int pollingCode)
+            public PointerSnapshot ReadSnapshot() { CheckWorker(); return Snapshot(this); }
+            public PointerSnapshot Apply(PointerSnapshot expected, int[] dpi, int activeStage, int pollingCode)
             { CheckWorker(); return Applying(this, expected, dpi, activeStage, pollingCode); }
             public bool ReadNotification(int timeoutMilliseconds)
             {
@@ -644,11 +644,11 @@ namespace DeviceCompanion
             }
             internal void Notify(Action<Driver> action) { notifications.Enqueue(action); notificationReady.Set(); }
             internal void ReleaseReads() { releaseReads = true; notificationReady.Set(); }
-            internal MouseSnapshot Fresh()
+            internal PointerSnapshot Fresh()
             {
-                ConnectionEvent(MouseConnectionState.MouseOnline);
+                ConnectionEvent(PointerConnectionState.PointerOnline);
                 Connection.EstablishSnapshot(Connection.Generation);
-                return new MouseSnapshot
+                return new PointerSnapshot
                 {
                     Model = Model, DevicePath = Endpoint.NativePath, PhysicalId = Endpoint.PhysicalId,
                     SessionIdentity = Session, Firmware = "fixture", Transport = Transport,
@@ -659,7 +659,7 @@ namespace DeviceCompanion
             }
             internal void Stage(int stage) { Notifications.Observe(stage); StageChanged?.Invoke(stage); }
             internal void BatteryEvent(int percent) { Battery.Observe(percent, false, true, Model.Id); BatteryChanged?.Invoke(Battery.Current); }
-            internal void ConnectionEvent(MouseConnectionState state)
+            internal void ConnectionEvent(PointerConnectionState state)
             {
                 if (Connection.Observe(state)) ConnectionChanged?.Invoke(new ConnectionReading { State = state, Transport = Transport, ModelId = Model.Id });
             }

@@ -23,15 +23,15 @@ namespace DeviceCompanion
         internal string Platform { get; private set; } = "";
         internal string Connection { get; private set; } = "";
 
-        internal static IssuePrefill Create(MouseTransport transport) => new IssuePrefill
+        internal static IssuePrefill Create(PointerTransport transport) => new IssuePrefill
         {
             Version = String.Join(" · ", NonEmpty(AppInfo.Version, AppInfo.Commit, AppInfo.Runtime)),
             Platform = PlatformName(),
             Connection = transport switch
             {
-                MouseTransport.UsbCable => UsbCable,
-                MouseTransport.WirelessReceiver => WirelessReceiver,
-                MouseTransport.Bluetooth => Bluetooth,
+                PointerTransport.UsbCable => UsbCable,
+                PointerTransport.WirelessReceiver => WirelessReceiver,
+                PointerTransport.Bluetooth => Bluetooth,
                 _ => NoDevice
             }
         };

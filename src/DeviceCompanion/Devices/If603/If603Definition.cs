@@ -14,8 +14,8 @@ namespace DeviceCompanion
         internal const ushort BluetoothVendorId = 0x2717;
         internal const ushort BluetoothProductId = 0x32b0;
         private static readonly IReadOnlyList<PeripheralTransportIdentity> identities = Array.AsReadOnly(new[] {
-            new PeripheralTransportIdentity(MouseTransport.UsbCable, 0xa8a4, 0x2255, 2, 0xff01, 0x10, 0, 64, 64, 0),
-            new PeripheralTransportIdentity(MouseTransport.WirelessReceiver, 0xa8a5, 0x2255, 2, 0xff01, 0x10, 0, 64, 64, 0)
+            new PeripheralTransportIdentity(PointerTransport.UsbCable, 0xa8a4, 0x2255, 2, 0xff01, 0x10, 0, 64, 64, 0),
+            new PeripheralTransportIdentity(PointerTransport.WirelessReceiver, 0xa8a5, 0x2255, 2, 0xff01, 0x10, 0, 64, 64, 0)
         });
         private If603Definition() { }
         public override string Id => "hrebos.osiris-if603"; // Persisted device key; changing it would orphan battery history.
@@ -25,18 +25,18 @@ namespace DeviceCompanion
             PeripheralCapabilities.Polling | PeripheralCapabilities.Settings | PeripheralCapabilities.InputTester;
         public override PeripheralSettings Settings => settings;
         public override IReadOnlyList<PeripheralTransportIdentity> SupportedTransports => identities;
-        public override bool SupportsSettingsWrites(MouseTransport transport, string firmware) => Protocol.SupportsSettingsWrites(transport, firmware);
-        public override bool SupportsDpiNotifications(MouseTransport transport) =>
-            transport == MouseTransport.WirelessReceiver || transport == MouseTransport.UsbCable;
-        internal override bool TryMatchInput(PeripheralInputIdentity input, out MouseTransport transport)
+        public override bool SupportsSettingsWrites(PointerTransport transport, string firmware) => Protocol.SupportsSettingsWrites(transport, firmware);
+        public override bool SupportsDpiNotifications(PointerTransport transport) =>
+            transport == PointerTransport.WirelessReceiver || transport == PointerTransport.UsbCable;
+        internal override bool TryMatchInput(PeripheralInputIdentity input, out PointerTransport transport)
         {
-            transport = MouseTransport.Unknown;
+            transport = PointerTransport.Unknown;
             if (input == null || !input.IsMouse || !input.HasRelativeX || !input.HasRelativeY ||
                 !input.HasLeft || !input.HasRight || !input.HasMiddle || String.IsNullOrEmpty(input.PhysicalId)) return false;
             if (input.Bus == HidBus.Bluetooth)
             {
                 if (input.VendorId != BluetoothVendorId || input.ProductId != BluetoothProductId) return false;
-                transport = MouseTransport.Bluetooth; return true;
+                transport = PointerTransport.Bluetooth; return true;
             }
             if (input.Bus != HidBus.Usb || input.InterfaceNumber != 0) return false;
             foreach (PeripheralTransportIdentity candidate in identities)
@@ -60,7 +60,7 @@ namespace DeviceCompanion
             return false;
         }
         internal override PeripheralCandidate SelectDevice(IReadOnlyList<PeripheralCandidate> candidates) => DeviceIdentity.SelectDevice(candidates);
-        internal override void ValidateRequested(MouseSnapshot expected, int[] dpi, int stage, int polling)
+        internal override void ValidateRequested(PointerSnapshot expected, int[] dpi, int stage, int polling)
         {
             DeviceIdentity.RequireSettingsWrite(expected.Transport, expected.Transport);
             Protocol.ValidateRequested(dpi, stage, polling);

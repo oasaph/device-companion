@@ -4,13 +4,13 @@ using System.IO;
 
 namespace DeviceCompanion
 {
-    public enum MouseConnectionState { Unknown, ReceiverMissing, ReceiverUnavailable, MouseOffline, MouseOnline }
-    public enum MouseTransport { Unknown, WirelessReceiver, UsbCable, Bluetooth }
+    public enum PointerConnectionState { Unknown, ReceiverMissing, ReceiverUnavailable, PointerOffline, PointerOnline }
+    public enum PointerTransport { Unknown, WirelessReceiver, UsbCable, Bluetooth }
     public struct ConnectionReading
     {
         public string ModelId;
-        public MouseConnectionState State;
-        public MouseTransport Transport;
+        public PointerConnectionState State;
+        public PointerTransport Transport;
         public string PhysicalId;
         public DateTime ObservedAt;
     }
@@ -24,13 +24,13 @@ namespace DeviceCompanion
     // every earlier snapshot and battery value. A wake needs a new full read.
     internal sealed class DeviceConnectionState
     {
-        internal MouseConnectionState State { get; private set; }
+        internal PointerConnectionState State { get; private set; }
         internal long Generation { get; private set; }
         private long snapshotGeneration = -1;
         internal readonly BatteryState Battery = new BatteryState();
         internal bool TelemetryCurrent { get { return IsOnlineGeneration(snapshotGeneration); } }
 
-        internal bool Observe(MouseConnectionState state)
+        internal bool Observe(PointerConnectionState state)
         {
             if (State == state) return false;
             State = state;
@@ -42,7 +42,7 @@ namespace DeviceCompanion
 
         internal bool IsOnlineGeneration(long generation)
         {
-            return State == MouseConnectionState.MouseOnline && Generation == generation;
+            return State == PointerConnectionState.PointerOnline && Generation == generation;
         }
 
         internal bool EstablishSnapshot(long generation)
@@ -53,14 +53,14 @@ namespace DeviceCompanion
         }
     }
 
-    public class MouseSnapshot
+    public class PointerSnapshot
     {
         public PeripheralDefinition Model;
         public string DevicePath;
         public string PhysicalId;
         internal object SessionIdentity;
         public string Firmware;
-        public MouseTransport Transport;
+        public PointerTransport Transport;
         public bool SupportsDpiNotifications { get { return Model != null && Model.SupportsDpiNotifications(Transport); } }
         public byte[] RawFirmware;
         // The 64-byte protocol payload, without Windows' zero report-ID byte.
